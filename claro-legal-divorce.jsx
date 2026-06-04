@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient.js";
-import { generateAllDocuments } from "./docGenerator.js";
+import { generateAllDocuments } from "./docGenerator.jsx";
 
 // ── Bilingual UI Sections & Questions ────────────────────────────────────────
 const SECTIONS = [
