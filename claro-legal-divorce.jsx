@@ -653,6 +653,8 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState("idle"); // idle | saving | saved | error
   const saveTimerRef = useRef(null);
   const lastSavedRef = useRef("");
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError]     = useState([]);
 
   // Initial load: fetch user + their saved row (if any)
   useEffect(() => {
@@ -743,9 +745,6 @@ export default function App() {
       </div>
     );
   }
-
-  const [generating, setGenerating] = useState(false);
-  const [genError, setGenError]     = useState([]);
 
   async function downloadAll() {
     setGenerating(true);
