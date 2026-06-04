@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient.js";
+import { generateAllDocuments } from "./docGenerator.js";
 
 // ── Bilingual UI Sections & Questions ────────────────────────────────────────
 const SECTIONS = [
@@ -24,8 +25,12 @@ const SECTIONS = [
       { id: "p_phone", label: "Número de Teléfono", englishLabel: "Phone Number", type: "tel" },
       { id: "p_email", label: "Correo Electrónico", englishLabel: "Email", type: "email" },
       { id: "p_dob", label: "Fecha de Nacimiento", englishLabel: "Date of Birth", type: "date", required: true },
-      { id: "p_ssn_last4", label: "Últimos 4 dígitos del Seguro Social", englishLabel: "Last 4 digits of SSN", type: "text",
-        hint: "Solo se usa para registros del tribunal", englishHint: "Used only for court records" },
+      { id: "p_has_ssn", label: "¿Tiene número de Seguro Social?", englishLabel: "Do you have a Social Security Number?", type: "radio", required: true,
+        options: ["Sí", "No"], englishOptions: ["Yes", "No"],
+        hint: "Si no tiene SSN, déjelo en blanco — el tribunal lo aceptará así", englishHint: "If you don't have an SSN, it will be left blank on court forms" },
+      { id: "p_ssn", label: "Número de Seguro Social", englishLabel: "Social Security Number", type: "text",
+        showIf: { id: "p_has_ssn", value: "Sí" },
+        hint: "Formato: 123-45-6789 — Solo se usa para registros del tribunal", englishHint: "Format: 123-45-6789 — Used only for court records" },
     ],
   },
   {
@@ -46,6 +51,12 @@ const SECTIONS = [
       { id: "d_zip", label: "Código Postal", englishLabel: "ZIP Code", type: "text", required: true },
       { id: "d_phone", label: "Número de Teléfono", englishLabel: "Phone Number", type: "tel" },
       { id: "d_dob", label: "Fecha de Nacimiento", englishLabel: "Date of Birth", type: "date" },
+      { id: "d_has_ssn", label: "¿Tiene número de Seguro Social?", englishLabel: "Does your spouse have a Social Security Number?", type: "radio",
+        options: ["Sí", "No"], englishOptions: ["Yes", "No"],
+        hint: "Si no tiene SSN, déjelo en blanco — el tribunal lo aceptará así", englishHint: "If they don't have an SSN, it will be left blank on court forms" },
+      { id: "d_ssn", label: "Número de Seguro Social del Cónyuge", englishLabel: "Spouse's Social Security Number", type: "text",
+        showIf: { id: "d_has_ssn", value: "Sí" },
+        hint: "Formato: 123-45-6789", englishHint: "Format: 123-45-6789" },
     ],
   },
   {
@@ -58,6 +69,13 @@ const SECTIONS = [
     fields: [
       { id: "m_date", label: "Fecha del Matrimonio", englishLabel: "Date of Marriage", type: "date", required: true },
       { id: "m_city", label: "Ciudad donde se casaron", englishLabel: "City where you were married", type: "text", required: true },
+      { id: "m_county", label: "Condado donde se casaron", englishLabel: "County where you were married", type: "select",
+        options: ["Albany", "Allegany", "Bronx", "Broome", "Cattaraugus", "Cayuga", "Chautauqua", "Chemung", "Chenango", "Clinton", "Columbia", "Cortland", "Delaware", "Dutchess", "Erie", "Essex", "Franklin", "Fulton", "Genesee", "Greene", "Hamilton", "Herkimer", "Jefferson", "Kings (Brooklyn)", "Lewis", "Livingston", "Madison", "Monroe", "Montgomery", "Nassau", "New York (Manhattan)", "Niagara", "Oneida", "Onondaga", "Ontario", "Orange", "Orleans", "Oswego", "Otsego", "Putnam", "Queens", "Rensselaer", "Richmond (Staten Island)", "Rockland", "St. Lawrence", "Saratoga", "Schenectady", "Schoharie", "Schuyler", "Seneca", "Steuben", "Suffolk", "Sullivan", "Tioga", "Tompkins", "Ulster", "Warren", "Washington", "Wayne", "Westchester", "Wyoming", "Yates", "Fuera de Nueva York"],
+        englishOptions: ["Albany", "Allegany", "Bronx", "Broome", "Cattaraugus", "Cayuga", "Chautauqua", "Chemung", "Chenango", "Clinton", "Columbia", "Cortland", "Delaware", "Dutchess", "Erie", "Essex", "Franklin", "Fulton", "Genesee", "Greene", "Hamilton", "Herkimer", "Jefferson", "Kings (Brooklyn)", "Lewis", "Livingston", "Madison", "Monroe", "Montgomery", "Nassau", "New York (Manhattan)", "Niagara", "Oneida", "Onondaga", "Ontario", "Orange", "Orleans", "Oswego", "Otsego", "Putnam", "Queens", "Rensselaer", "Richmond (Staten Island)", "Rockland", "St. Lawrence", "Saratoga", "Schenectady", "Schoharie", "Schuyler", "Seneca", "Steuben", "Suffolk", "Sullivan", "Tioga", "Tompkins", "Ulster", "Warren", "Washington", "Wayne", "Westchester", "Wyoming", "Yates", "Outside New York"] },
+      { id: "m_county_other", label: "Condado donde se casaron", englishLabel: "County where you were married",
+        type: "text", showIf: { id: "m_county", value: "Fuera de Nueva York" },
+        hint: "Puede encontrarlo en su certificado de matrimonio — generalmente aparece en la parte superior del documento.",
+        englishHint: "You can find this on your marriage certificate — it's usually listed at the top of the document." },
       { id: "m_state", label: "Estado/País donde se casaron", englishLabel: "State/Country where you were married", type: "text", required: true },
       { id: "m_type", label: "Tipo de Ceremonia", englishLabel: "Type of Ceremony", type: "select", required: true,
         options: ["Civil (Alcaldía/Tribunal)", "Religiosa", "Otra"],
@@ -180,6 +198,36 @@ const SECTIONS = [
     ],
   },
   {
+    id: "attorney",
+    title: "Representación Legal",
+    englishTitle: "Legal Representation",
+    subtitle: "Un divorcio no disputado puede presentarse sin abogado — pero si necesita uno, podemos ayudarle a encontrar uno.",
+    englishSubtitle: "An uncontested divorce can be filed without an attorney — but if you need one, we can connect you with one.",
+    icon: "⚖️",
+    fields: [
+      { id: "representation", label: "¿Cómo planea presentar su caso?", englishLabel: "How do you plan to file your case?", type: "radio", required: true,
+        options: ["Me represento yo mismo/a (Pro Se)", "Contrataré un abogado/a"],
+        englishOptions: ["I will represent myself (Pro Se)", "I will file with an attorney"],
+        hint: "La mayoría de los divorcios no disputados en Nueva York pueden presentarse sin abogado. Si desea asistencia legal, Claro puede conectarle con un abogado de nuestra red.",
+        englishHint: "Most uncontested divorces in New York can be filed without an attorney. If you'd like legal assistance, Claro can connect you with an attorney from our network." },
+      { id: "atty_name", label: "Nombre del Abogado/a", englishLabel: "Attorney Name", type: "text",
+        showIf: { id: "representation", value: "Contrataré un abogado/a" } },
+      { id: "atty_firm", label: "Nombre del Bufete (si aplica)", englishLabel: "Firm Name (if applicable)", type: "text",
+        showIf: { id: "representation", value: "Contrataré un abogado/a" } },
+      { id: "atty_address", label: "Dirección del Abogado/a", englishLabel: "Attorney Address", type: "text",
+        showIf: { id: "representation", value: "Contrataré un abogado/a" } },
+      { id: "atty_city_state_zip", label: "Ciudad, Estado, ZIP del Abogado/a", englishLabel: "Attorney City, State, ZIP", type: "text",
+        showIf: { id: "representation", value: "Contrataré un abogado/a" } },
+      { id: "atty_phone", label: "Teléfono del Abogado/a", englishLabel: "Attorney Phone", type: "tel",
+        showIf: { id: "representation", value: "Contrataré un abogado/a" } },
+      { id: "atty_fax", label: "Fax del Abogado/a (si aplica)", englishLabel: "Attorney Fax (if applicable)", type: "tel",
+        showIf: { id: "representation", value: "Contrataré un abogado/a" } },
+      { id: "atty_bar", label: "Número de Registro del Abogado/a (NY)", englishLabel: "Attorney Bar Registration Number (NY)", type: "text",
+        showIf: { id: "representation", value: "Contrataré un abogado/a" },
+        hint: "Número de registro ante el estado de Nueva York", englishHint: "NY State bar registration number" },
+    ],
+  },
+  {
     id: "misc",
     title: "Detalles Finales",
     englishTitle: "Final Details",
@@ -245,6 +293,25 @@ function generateDoc(docType, rawData) {
   const fmt = (v) => v ? new Date(v).toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"}) : "___";
   const hr = "─".repeat(60);
 
+  // SSN helpers — blank if user selected No SSN
+  const pSSN = d.p_has_ssn === "Yes" ? (d.p_ssn || "___-__-____") : "";
+  const dSSN = d.d_has_ssn === "Yes" ? (d.d_ssn || "___-__-____") : "";
+
+  // Marriage location — compose from city, county, state
+  // If outside NY, use the free-text county they typed; otherwise use the dropdown value
+  const isOutsideNY = d.m_county === "Outside New York" || d.m_county === "Fuera de Nueva York";
+  const resolvedCounty = isOutsideNY ? (d.m_county_other || "") : d.m_county;
+  const mCountyPart = resolvedCounty ? `, County of ${resolvedCounty}` : "";
+  const marriageLocation = `${d.m_city||"___"}${mCountyPart}, ${d.m_state||"___"}`;
+
+  // Attorney block — pro se or represented
+  const isProSe = d.representation !== "I will file with an attorney";
+  const attyName = isProSe ? `${pName}, Pro Se` : (d.atty_name || "___");
+  const attyAddress = isProSe ? `${d.p_address||""}, ${d.p_city||""}, ${d.p_state||"NY"} ${d.p_zip||""}` : `${d.atty_address||""}, ${d.atty_city_state_zip||""}`;
+  const attyPhone = isProSe ? (d.p_phone || "___") : (d.atty_phone || "___");
+  const attyBar = isProSe ? "" : (d.atty_bar || "___");
+  const attyLine = isProSe ? `${pName}\nPlaintiff Pro Se\n${attyAddress}\nTel: ${attyPhone}` : `${attyName}\nAttorney for Plaintiff\n${attyAddress}\nTel: ${attyPhone}${attyBar ? `\nReg. No.: ${attyBar}` : ""}`;
+
   const header = `SUPREME COURT OF THE STATE OF NEW YORK
 COUNTY OF ${county.toUpperCase()}
 ${hr}
@@ -272,10 +339,7 @@ ${d.name_change==="Yes"&&d.former_name?`\nPlaintiff also seeks restoration of fo
 Dated: ${today}                    County of ${county}, New York
 
 _______________________________
-${pName}, Plaintiff Pro Se
-${d.p_address||""}
-${d.p_city||""}, ${d.p_state||"New York"} ${d.p_zip||""}
-Tel: ${d.p_phone||"___"}`;
+${attyLine}`;
 
   if (docType==="complaint") return `${header}
 
@@ -291,7 +355,7 @@ Plaintiff ${pName} alleges:
    Plaintiff has resided in New York for ${d.ny_resident_years||"2+ years"}, satisfying DRL §230.
 
 3. MARRIAGE
-   The parties were married on ${fmt(d.m_date)} in ${d.m_city||"___"}, ${d.m_state||"___"} (${d.m_type||"civil"} ceremony).
+   The parties were married on ${fmt(d.m_date)} in ${marriageLocation} (${d.m_type||"civil"} ceremony).
 
 4. SEPARATION
    The parties have lived separate and apart since ${fmt(d.sep_date)}.
@@ -313,7 +377,7 @@ Plaintiff ${pName} alleges:
 Dated: ${today}
 
 _______________________________
-${pName}, Plaintiff Pro Se`;
+${attyLine}`;
 
   if (docType==="affidavit") return `${header}
 
@@ -326,7 +390,7 @@ COUNTY OF ${county.toUpperCase()} )
 ${pName}, being duly sworn, deposes and says:
 
 1. I am the Plaintiff in this action.
-2. I was married to ${dName} on ${fmt(d.m_date)} in ${d.m_city||"___"}, ${d.m_state||"___"}.
+2. I was married to ${dName} on ${fmt(d.m_date)} in ${marriageLocation}.
 3. I am a resident of ${county} County, New York, and have resided in New York for ${d.ny_resident_years||"2+ years"}.
 4. The marriage has broken down irretrievably for at least six months. We have lived separate and apart since ${fmt(d.sep_date)}.
 5. ${d.has_children==="Yes"
@@ -476,8 +540,7 @@ ${d.name_change==="Yes"&&d.former_name?`Name restoration: ${d.former_name}`:""}
 Dated: ${today}
 
 _______________________________
-${pName}, Plaintiff Pro Se
-${d.p_address||""}, ${d.p_city||""}, ${d.p_state||"NY"} ${d.p_zip||""}`;
+${attyLine}`;
 
   return "";
 }
@@ -681,26 +744,21 @@ export default function App() {
     );
   }
 
-  function downloadDoc(docId) {
-    const engData = buildEnglishData(data);
-    const text = generateDoc(docId, data);
-    const doc = DOCS.find(d => d.id === docId);
-    const pSlug = `${engData.p_first||"p"}-${engData.p_last||""}`.toLowerCase().replace(/\s+/g,"-");
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${doc.labelEn} — Claro Legal</title>
-<style>body{font-family:'Courier New',monospace;font-size:12px;line-height:1.7;max-width:720px;margin:40px auto;padding:0 40px;color:#000}pre{white-space:pre-wrap;word-wrap:break-word}.hd,.ft{text-align:center;font-size:11px;color:#666;padding:10px 0}.hd{border-bottom:1px solid #ccc;margin-bottom:24px}.ft{border-top:1px solid #ccc;margin-top:40px;color:#999}@media print{body{margin:0}}</style>
-</head><body><div class="hd">CLARO LEGAL — ${doc.labelEn.toUpperCase()} — ${t("docDraftBanner", lang)}</div><pre>${text}</pre><div class="ft">${t("docDisclaimer", lang)} / Not legal advice.</div></body></html>`;
-    const url = URL.createObjectURL(new Blob([html],{type:"text/html"}));
-    const a = document.createElement("a"); a.href=url; a.download=`claro-legal-${docId}-${pSlug}.html`; a.click();
-    URL.revokeObjectURL(url);
-  }
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError]     = useState([]);
 
-  function downloadAll() {
-    const eng = buildEnglishData(data);
-    DOCS.forEach((doc,i) => {
-      if (doc.id==="childsupport" && eng.has_children!=="Yes") return;
-      if (doc.id==="qdro" && eng.has_pension!=="Yes") return;
-      setTimeout(()=>downloadDoc(doc.id), i*350);
-    });
+  async function downloadAll() {
+    setGenerating(true);
+    setGenError([]);
+    try {
+      const failed = await generateAllDocuments(data);
+      if (failed.length > 0) setGenError(failed);
+    } catch (err) {
+      console.error("Document generation failed:", err);
+      setGenError(["Unexpected error — please try again"]);
+    } finally {
+      setGenerating(false);
+    }
   }
 
   // Language toggle button — appears in TopBar
@@ -901,25 +959,39 @@ export default function App() {
                 {t("docsHint", lang)}
               </p>
             </div>
+            {/* Document list — read only, no individual clicks */}
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"12px",marginBottom:"24px"}}>
-              {DOCS.map(doc=>{
-                const skip=(doc.id==="childsupport"&&eng.has_children!=="Yes")||(doc.id==="qdro"&&eng.has_pension!=="Yes");
-                return (
-                  <div key={doc.id}
-                    style={{border:`1px solid ${sand}`,borderRadius:"2px",padding:"16px",cursor:skip?"default":"pointer",background:"#fafaf8",opacity:skip?0.4:1,transition:"border-color 0.2s,background 0.2s"}}
-                    onClick={()=>!skip&&downloadDoc(doc.id)}
-                    onMouseEnter={e=>{if(!skip){e.currentTarget.style.borderColor=navy;e.currentTarget.style.background="#f0ede8";}}}
-                    onMouseLeave={e=>{e.currentTarget.style.borderColor=sand;e.currentTarget.style.background="#fafaf8";}}>
-                    <div style={{fontSize:"14px",fontWeight:"600",marginBottom:"2px"}}>{lang==="en" ? doc.labelEn : doc.label}</div>
-                    <div style={{fontSize:"11px",color:"#88aabb",fontStyle:"italic",marginBottom:"4px"}}>{lang==="en" ? doc.label : doc.labelEn}</div>
-                    <div style={{fontSize:"12px",color:muted}}>{skip?t("notApplicable", lang):(lang==="en" ? doc.descEn : doc.desc)}</div>
-                    {!skip&&<div style={{fontSize:"11px",color:"#88aabb",marginTop:"8px"}}>{t("downloadLabel", lang)}</div>}
-                  </div>
-                );
-              })}
+              {DOCS.map(doc=>(
+                <div key={doc.id} style={{border:`1px solid ${sand}`,borderRadius:"2px",padding:"16px",background:"#fafaf8"}}>
+                  <div style={{fontSize:"14px",fontWeight:"600",marginBottom:"2px"}}>{lang==="en" ? doc.labelEn : doc.label}</div>
+                  <div style={{fontSize:"11px",color:"#88aabb",fontStyle:"italic",marginBottom:"4px"}}>{lang==="en" ? doc.label : doc.labelEn}</div>
+                  <div style={{fontSize:"12px",color:muted}}>{lang==="en" ? doc.descEn : doc.desc}</div>
+                </div>
+              ))}
             </div>
+
+            {/* Error list if any templates failed */}
+            {genError.length > 0 && (
+              <div style={{background:"#fff0f0",border:"1px solid #ffaaaa",borderRadius:"2px",padding:"12px",marginBottom:"16px",fontSize:"13px",color:"#aa3333"}}>
+                {lang==="en" ? "Some documents could not be generated:" : "Algunos documentos no pudieron generarse:"}<br/>
+                {genError.map(e=><div key={e}>• {e}</div>)}
+              </div>
+            )}
+
             <div style={{textAlign:"center",marginBottom:"24px"}}>
-              <button style={{...btnP,padding:"14px 40px"}} onClick={downloadAll}>{t("downloadAllBtn", lang)}</button>
+              <button
+                style={{...btnP, padding:"14px 40px", opacity: generating ? 0.7 : 1, cursor: generating ? "wait" : "pointer"}}
+                onClick={downloadAll}
+                disabled={generating}>
+                {generating
+                  ? (lang==="en" ? "⏳ Generating documents…" : "⏳ Generando documentos…")
+                  : t("downloadAllBtn", lang)}
+              </button>
+              <div style={{fontSize:"11px",color:muted,marginTop:"8px",fontStyle:"italic"}}>
+                {lang==="en"
+                  ? "All 13 court forms will download as a single ZIP file"
+                  : "Los 13 formularios del tribunal se descargarán como un solo archivo ZIP"}
+              </div>
             </div>
             <div style={{background:"#f8f5f0",border:"1px solid #e8e0d0",borderRadius:"2px",padding:"16px",fontSize:"13px",color:"#665544",marginBottom:"16px"}}>
               <strong>{t("nextStepsBold", lang)}</strong> {t("nextSteps", lang)} <strong>{data.p_county||t("yourCounty", lang)}</strong>{t("nextStepsSuffix", lang)}
