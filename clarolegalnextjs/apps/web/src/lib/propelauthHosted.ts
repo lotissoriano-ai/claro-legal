@@ -8,9 +8,14 @@ export function propelAuthBaseUrl(): string {
   return base.replace(/\/$/, "");
 }
 
-export function hostedForgotPasswordUrl(): string {
-  const base = propelAuthBaseUrl();
-  return base ? `${base}/forgot_password` : "";
+/** Claro in-app reset — never the PropelAuth hosted /forgot_password page. */
+export function hostedForgotPasswordUrl(locale = "en"): string {
+  const app = process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.APP_PUBLIC_URL?.trim();
+  const path = `/${locale}/forgot-password`;
+  if (app) {
+    return `${app.replace(/\/$/, "")}${path}`;
+  }
+  return path;
 }
 
 export function hostedLoginUrl(): string {

@@ -27,6 +27,10 @@ function normalizeReturnTo(returnToPath: string, locale = DEFAULT_LOCALE): strin
     : defaultDashboardPath(locale);
 }
 
+export function forgotPasswordPath(locale = DEFAULT_LOCALE): string {
+  return `/${locale}/forgot-password`;
+}
+
 export function signInPath(
   locale = DEFAULT_LOCALE,
   returnToPath = "/",

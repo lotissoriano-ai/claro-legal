@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRefreshAuth, useUser } from "@propelauth/nextjs/client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { forgotPasswordPath } from "@/lib/signIn";
 
 type LoginSuccess = { login_state?: string; refresh_token?: string };
 type LoginError = { error_code?: string; user_facing_error?: string; user_facing_errors?: Record<string, string> };
@@ -135,7 +136,7 @@ export function SignInForm({
         {pending ? "Signing in…" : "Sign in"}
       </button>
       <p className="signin-meta">
-        <Link href={`/${locale}/forgot-password`}>Forgot password</Link>
+        <Link href={forgotPasswordPath(locale)}>Forgot password</Link>
         {" · "}
         <Link href={`/${locale}/support/access`}>Paid but can&apos;t get in?</Link>
       </p>
