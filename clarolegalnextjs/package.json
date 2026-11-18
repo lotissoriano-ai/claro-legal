@@ -1,0 +1,19 @@
+{
+  "name": "claro-legal",
+  "private": true,
+  "version": "0.0.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "audit": "npm audit --workspaces --include-workspace-root",
+    "validate:questionnaire": "tsx scripts/validate-questionnaire.ts",
+    "validate:form-mappings": "tsx scripts/validate-form-mappings.ts",
+    "verify:release": "tsx scripts/verify-release.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3"
+  }
+
+}

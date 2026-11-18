@@ -1,0 +1,261 @@
+name: claro-legal
+
+# Local topology: Next.js UI, the access API, the case API, four placeholder
+# Python processes, and Postgres.
+# WordPress, PropelAuth, SES, WhatsApp, and the e-sign vendor stay external.
+#
+# From repo root: copy .env.example → .env, then:
+#   docker compose --env-file .env -f clarolegalnextjs/infrastructure/docker/compose.yaml up -d
+# env_file paths below are relative to this file (../../../ = monorepo root).
+# Build args and ${VAR} substitution read that file (not committed).
+# entitlement, case, document, and notification only answer /health with
+# implemented=false. That response means the process is up. It does not mean
+# webhooks, questionnaires, PDFs, or notifications work.
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_AUTH_URL: ${NEXT_PUBLIC_AUTH_URL:?Set NEXT_PUBLIC_AUTH_URL in repo root .env}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set NEXT_PUBLIC_APP_URL in repo root .env}
+        NEXT_PUBLIC_WOO_SHOP_URL: ${NEXT_PUBLIC_WOO_SHOP_URL:-}
+        NEXT_PUBLIC_WOO_CHECKOUT_URL: ${NEXT_PUBLIC_WOO_CHECKOUT_URL:-}
+        ACCESS_API_URL: ${ACCESS_API_URL:?Set ACCESS_API_URL in repo root .env}
+        CASE_API_URL: ${CASE_API_URL:?Set CASE_API_URL in repo root .env}
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../../../.env
+    depends_on:
+      api:
+        condition: service_healthy
+      case-api:
+        condition: service_healthy
+      entitlement-service:
+        condition: service_healthy
+      case-service:
+        condition: service_healthy
+      document-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+
+  # Migration jobs are the only containers given migration credentials
+  # (repo root .secrets/migrate-db.env). They exit after applying migrations.
+  access-migrate:
+    build:
+      context: ../../../clarolegalApi
+    command: ["python", "-m", "app.migrate_job"]
+    restart: "no"
+    env_file:
+      - ../../../.env
+      - ../../../.secrets/migrate-db.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  case-migrate:
+    build:
+      context: ../../../clarolegalCase
+    command: ["python", "-m", "app.migrate_job"]
+    restart: "no"
+    env_file:
+      - ../../../.env
+      - ../../../.secrets/migrate-db.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Runtime roles are created by: python -m app.provision_roles (see clarolegalApi).
+  api:
+    build:
+      context: ../../../clarolegalApi
+    ports:
+      - "8010:8000"
+    env_file:
+      - ../../../.env
+      - ../../../.secrets/access-db.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      access-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  case-api:
+    build:
+      context: ../../../clarolegalCase
+    ports:
+      - "8011:8000"
+    env_file:
+      - ../../../.env
+      - ../../../.secrets/case-db.env
+      - ../../../.secrets/case-crypto.env
+      - ../../../.secrets/case-config-db.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      case-migrate:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  entitlement-service:
+    build:
+      context: ../../apps/entitlement-service
+    command: ["python", "-m", "app.main"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: entitlement-service
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  entitlement-worker:
+    build:
+      context: ../../apps/entitlement-service
+    command: ["python", "-m", "app.jobs.worker"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: entitlement-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  case-service:
+    build:
+      context: ../../apps/case-service
+    command: ["python", "-m", "app.main"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: case-service
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  case-worker:
+    build:
+      context: ../../apps/case-service
+    command: ["python", "-m", "app.jobs.worker"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: case-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  document-service:
+    build:
+      context: ../../apps/document-service
+    command: ["python", "-m", "app.main"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: document-service
+    ports:
+      - "8003:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  document-worker:
+    build:
+      context: ../../apps/document-service
+    command: ["python", "-m", "app.jobs.worker"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: document-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: ../../apps/notification-service
+    command: ["python", "-m", "app.main"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: notification-service
+    ports:
+      - "8004:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  notification-worker:
+    build:
+      context: ../../apps/notification-service
+    command: ["python", "-m", "app.jobs.worker"]
+    env_file:
+      - ../../../.env
+    environment:
+      SERVICE_NAME: notification-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: claro
+      POSTGRES_USER: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - claro-pg:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d claro"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  claro-pg:

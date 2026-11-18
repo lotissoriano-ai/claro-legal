@@ -1,0 +1,9 @@
+{
+  "name": "clarolegal-app",
+  "private": true,
+  "scripts": {
+    "stack:up": "docker compose --env-file .env -f infrastructure/docker/compose.yaml up -d --build",
+    "stack:down": "docker compose --env-file .env -f infrastructure/docker/compose.yaml down",
+    "stack:ps": "docker compose --env-file .env -f infrastructure/docker/compose.yaml ps"
+  }
+}

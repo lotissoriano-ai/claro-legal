@@ -1,0 +1,6 @@
+{
+  "name": "@claro-legal/validation-schemas",
+  "private": true,
+  "version": "0.0.0",
+  "description": "JSON Schema shared by BFF request checks and the Python services."
+}

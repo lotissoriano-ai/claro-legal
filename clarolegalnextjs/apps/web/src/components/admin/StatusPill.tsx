@@ -1,0 +1,24 @@
+const TONE: Record<string, string> = {
+  active: "ok",
+  approved: "ok",
+  published: "ok",
+  complete: "ok",
+  activated: "ok",
+  suspended: "warn",
+  pending: "warn",
+  in_progress: "warn",
+  review_ready: "warn",
+  generating: "warn",
+  draft: "muted",
+  retired: "muted",
+  revoked: "bad",
+  closed: "bad",
+};
+
+export function statusText(value: string) {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+export function StatusPill({ value }: { value: string }) {
+  return <span className={`status-pill status-pill--${TONE[value] ?? "muted"}`}>{statusText(value)}</span>;
+}

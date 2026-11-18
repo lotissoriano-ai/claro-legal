@@ -1,0 +1,6 @@
+{
+  "name": "@claro-legal/event-contracts",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Async events between entitlement, case, document, and notification services."
+}

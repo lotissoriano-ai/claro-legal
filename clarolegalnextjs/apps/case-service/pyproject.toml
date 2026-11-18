@@ -1,0 +1,17 @@
+[project]
+name = "case-service"
+version = "0.0.0"
+description = "Matters, questionnaire rules, answers, case data, firms, and analytics."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+case-api = "app.main:main"
+case-worker = "app.jobs.worker:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]

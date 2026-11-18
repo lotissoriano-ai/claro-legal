@@ -1,0 +1,6 @@
+{
+  "name": "@claro-legal/config-types",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Schemas for questionnaire, branching, form-selection, and PDF mapping files in configuration/."
+}

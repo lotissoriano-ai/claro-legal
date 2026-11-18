@@ -1,0 +1,151 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
+import { signOutLandingPath } from "@/lib/signIn";
+import type { ReactNode } from "react";
+
+import { SectionInfoTip } from "@/components/dashboard/SectionInfoTip";
+import { panelHint } from "@/components/dashboard/panelHints";
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon?: string;
+  disabled?: boolean;
+  note?: string;
+};
+
+type DashboardShellProps = {
+  title: string;
+  subtitle: string;
+  role: string;
+  nav: NavItem[];
+  children: ReactNode;
+};
+
+export function DashboardShell({
+  title,
+  subtitle,
+  role,
+  nav,
+  children,
+}: DashboardShellProps) {
+  const pathname = usePathname();
+  const auth = useUser();
+  const logout = useLogoutFunction();
+
+  async function signOut() {
+    await logout();
+    window.location.assign(signOutLandingPath(pathname));
+  }
+
+  return (
+    <div className="app-bg">
+      <div className="shell">
+        <aside className="sidebar">
+          <div className="sidebar-brand">
+            <div className="brand-mark" aria-hidden>
+              C
+            </div>
+            <div className="sidebar-brand-text">
+              <div className="brand-name">Claro Legal</div>
+              <span className="role-badge">{role}</span>
+            </div>
+          </div>
+          <nav className="sidebar-nav" aria-label="Main">
+            {nav.map((item) => {
+              if (item.disabled) {
+                return (
+                  <span key={item.label} className="nav-link nav-link--disabled" aria-disabled="true">
+                    {item.icon ? <span className="nav-icon">{item.icon}</span> : null}
+                    <span>
+                      {item.label}
+                      {item.note ? <span className="nav-note">{item.note}</span> : null}
+                    </span>
+                  </span>
+                );
+              }
+              const active =
+                pathname === item.href ||
+                (item.href !== nav[0]?.href && pathname.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`nav-link${active ? " nav-link--active" : ""}`}
+                >
+                  {item.icon ? <span className="nav-icon">{item.icon}</span> : null}
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="sidebar-footer">
+            {auth.loading ? null : auth.isLoggedIn ? (
+              <p className="sidebar-user">{auth.user.email}</p>
+            ) : null}
+            <button type="button" className="sidebar-signout" onClick={signOut}>
+              Sign out
+            </button>
+            <Link href="/">← Portal home</Link>
+          </div>
+        </aside>
+        <div className="main">
+          <header className="topbar">
+            <div className="topbar-title-row">
+              <h1>{title}</h1>
+              <SectionInfoTip text={subtitle} label={`About ${title}`} />
+            </div>
+          </header>
+          <div className="content">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type StatCardProps = {
+  label: string;
+  value: string;
+  hint?: string;
+};
+
+export function StatCard({ label, value, hint }: StatCardProps) {
+  return (
+    <div className="stat-card">
+      <div className="stat-label stat-label-row">
+        <span>{label}</span>
+        {hint ? <SectionInfoTip text={hint} label={label} /> : null}
+      </div>
+      <div className="stat-value">{value}</div>
+    </div>
+  );
+}
+
+export function Panel({
+  title,
+  hint,
+  action,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const tip = (hint ?? panelHint(title) ?? "").trim();
+  return (
+    <section className="panel">
+      <div className="panel-header">
+        <h2 className="panel-title-row">
+          <span>{title}</span>
+          {tip ? <SectionInfoTip text={tip} label={`About ${title}`} /> : null}
+        </h2>
+        {action}
+      </div>
+      <div className="panel-body">{children}</div>
+    </section>
+  );
+}

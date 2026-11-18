@@ -1,0 +1,17 @@
+[project]
+name = "document-service"
+version = "0.0.0"
+description = "Form selection, PDF fill, packages, and e-sign webhooks."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+document-api = "app.main:main"
+document-worker = "app.jobs.worker:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]

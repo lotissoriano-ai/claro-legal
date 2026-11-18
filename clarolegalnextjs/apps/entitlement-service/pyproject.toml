@@ -1,0 +1,17 @@
+[project]
+name = "entitlement-service"
+version = "0.0.0"
+description = "WooCommerce webhooks, entitlements, PropelAuth provisioning, and launch tokens."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+entitlement-api = "app.main:main"
+entitlement-worker = "app.jobs.worker:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
