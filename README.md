@@ -12,6 +12,8 @@ Next.js UI and BFF on **http://localhost:3000**. It calls the **backend** Access
 4. Pick **with Docker** or **without Docker** below.
 5. Verify sign-in and health endpoints.
 
+**Migrations and demo logins** (individual, SuperAdmin, law firm) are owned by the **backend** repo — the web app only needs healthy **8010** / **8011**. See [Database migrations & questionnaire](https://github.com/jinal09-codaemon/clarolegal_backend/blob/milestone2_split_repos_local_docker/README.md#database-migrations--questionnaire) and [Local demo users](https://github.com/jinal09-codaemon/clarolegal_backend/blob/milestone2_split_repos_local_docker/README.md#local-demo-users-propelyauth--questionnaire) there first.
+
 ---
 
 ## Prerequisites (both setups)
@@ -143,13 +145,56 @@ npm run start
 
 ---
 
+## Database migrations & questionnaire (via backend)
+
+The Next.js app does **not** run SQL migrations. All schema + seed + questionnaire publish happens in **clarolegal_backend**:
+
+| Step | Where |
+|------|--------|
+| Access SQL + demo entitlements / firm seed | `clarolegalApi` — `access-migrate` or `python -m app.migrate_job` |
+| Case SQL + publish questionnaire packs | `clarolegalCase` — `case-migrate` or `python -m app.migrate_job` |
+
+**Docker:** in the backend repo, `npm run stack:up` runs both jobs before APIs start. To re-run after `git pull`:
+
+```powershell
+cd <clarolegal_backend>
+docker compose --env-file .env -f infrastructure/docker/compose.yaml run --rm access-migrate
+docker compose --env-file .env -f infrastructure/docker/compose.yaml run --rm case-migrate
+```
+
+**Without Docker:** same backend repo — run both `migrate_job` commands (see backend README).
+
+Then start or restart this app (`npm run stack:up` or `npm run dev`).
+
+---
+
+## Local demo users & questionnaire (web)
+
+Prerequisites: backend migrations finished (Case migrate printed `published:`), backend **8010/8011** up, PropelAuth users created for the emails below (passwords from your team — not in git).
+
+| Persona | Email | Where in the app |
+|---------|--------|------------------|
+| **SuperAdmin** | `admin.local@codaemonsoftwares.com` | Sign in → Admin console (entitlements, staff, etc.) |
+| **Individual** | `claro.local@codaemonsoftwares.com` | Sign in → client dashboard → matter → **questionnaire wizard** |
+| **Law firm** | `law.firm.local@codaemonsoftwares.com` | Sign in → **`/en/firm/matters`** — demo seed includes client names **Alex Rivera** & **Jordan Lee**; new purchases use **Add client** after slot grants (backend Postman docs) |
+
+Sign-in URL: **http://localhost:3000/en/sign-in**
+
+If the wizard is empty or 503: Case API not healthy, case migrate not run, or missing `CASE_ANSWER_KEY` — fix in backend README.
+
+Optional Woo + Postman flows (individual `claro.local`, firm slots): backend `clarolegalApi/docs/M2_DEMO_HANDOFF.md` and `postman/LAW_FIRM_CLIENT_MATTERS.md`.
+
+---
+
 ## Verify
 
 | Check | Expected |
 |-------|----------|
 | http://localhost:3000/api/health | HTTP 200 |
 | http://localhost:3000/en/sign-in | Sign-in page loads |
-| After login | Client / firm portal per entitlements |
+| After login (individual) | Dashboard with matter; questionnaire sections load |
+| After login (firm) | Firm matters list |
+| After login (SuperAdmin) | Admin navigation available |
 
 ---
 
