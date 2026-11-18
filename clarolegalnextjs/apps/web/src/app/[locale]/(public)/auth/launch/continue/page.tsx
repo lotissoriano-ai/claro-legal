@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { hostedForgotPasswordUrl } from "@/lib/propelauthHosted";
 import { signInPath } from "@/lib/signIn";
 
 const HANDOFF = "claro_launch_handoff";
@@ -27,7 +26,6 @@ export default async function LaunchContinuePage({ params }: ContinuePageProps) 
 
   const returnTo = `/${locale}/dashboard`;
   const signIn = signInPath(locale, returnTo, hint || undefined);
-  const forgot = hostedForgotPasswordUrl();
 
   return (
     <main className="portal launch-page">
@@ -47,22 +45,20 @@ export default async function LaunchContinuePage({ params }: ContinuePageProps) 
         <p>
           Your purchase is linked to this sign-in link.
           {resetSent
-            ? " We emailed PropelAuth instructions to set or reset your password."
-            : " If you are new, use the password link below or sign in with the email you used at checkout."}
+            ? " Check your email for account setup instructions, or reset your password on Claro below."
+            : " If you are new, reset your password below or sign in with the email you used at checkout."}
         </p>
         <p>
           <Link className="portal-signin" href={signIn}>
             Sign in to Claro Legal
           </Link>
         </p>
-        {forgot ? (
-          <p className="portal-note">
-            New here or no password yet?{" "}
-            <a className="portal-signin portal-signin--quiet" href={forgot} rel="noopener noreferrer">
-              Reset or set password in PropelAuth
-            </a>
-          </p>
-        ) : null}
+        <p className="portal-note">
+          New here or no password yet?{" "}
+          <Link className="portal-signin portal-signin--quiet" href={`/${locale}/forgot-password`}>
+            Reset or set your password
+          </Link>
+        </p>
         <p>
           <Link className="portal-signin portal-signin--quiet" href={`/${locale}/support/access`}>
             Paid but can&apos;t get in

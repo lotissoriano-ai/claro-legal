@@ -205,6 +205,16 @@ a {
   color: var(--slate-600);
 }
 
+.signin-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-primary, #1e3a5f);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .signin-meta a {
   color: var(--navy-800);
   font-weight: 600;

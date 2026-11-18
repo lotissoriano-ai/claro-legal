@@ -2,7 +2,6 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { consumeLaunchToken } from "@/lib/launch";
-import { hostedForgotPasswordUrl } from "@/lib/propelauthHosted";
 import { signInPath } from "@/lib/signIn";
 
 type LaunchPageProps = {
@@ -11,7 +10,6 @@ type LaunchPageProps = {
 };
 
 function LaunchError({ title, message, locale }: { title: string; message: string; locale: string }) {
-  const forgot = hostedForgotPasswordUrl();
   return (
     <main className="portal launch-page">
       <header className="portal-header">
@@ -37,14 +35,10 @@ function LaunchError({ title, message, locale }: { title: string; message: strin
           <Link className="portal-signin" href={signInPath(locale, `/${locale}/dashboard`)}>
             Sign in
           </Link>
-          {forgot ? (
-            <>
-              {" · "}
-              <a className="portal-signin portal-signin--quiet" href={forgot} rel="noopener noreferrer">
-                Forgot password
-              </a>
-            </>
-          ) : null}
+          {" · "}
+          <Link className="portal-signin portal-signin--quiet" href={`/${locale}/forgot-password`}>
+            Forgot password
+          </Link>
           {" · "}
           <Link className="portal-signin portal-signin--quiet" href="/">
             Home

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRefreshAuth, useUser } from "@propelauth/nextjs/client";
 import { useEffect, useState } from "react";
-import { hostedForgotPasswordUrl } from "@/lib/propelauthHosted";
+import Link from "next/link";
 
 type LoginSuccess = { login_state?: string; refresh_token?: string };
 type LoginError = { error_code?: string; user_facing_error?: string; user_facing_errors?: Record<string, string> };
@@ -107,8 +107,6 @@ export function SignInForm({
     }
   }
 
-  const forgot = hostedForgotPasswordUrl();
-
   return (
     <form className="signin-form" onSubmit={(event) => void submit(event)}>
       <label>
@@ -136,15 +134,11 @@ export function SignInForm({
       <button className="btn btn--primary signin-submit" type="submit" disabled={pending || auth.loading}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
-      {forgot ? (
-        <p className="signin-meta">
-          <a href={forgot} rel="noopener noreferrer">
-            Forgot password
-          </a>
-          {" · "}
-          <a href={`/${locale}/support/access`}>Paid but can&apos;t get in?</a>
-        </p>
-      ) : null}
+      <p className="signin-meta">
+        <Link href={`/${locale}/forgot-password`}>Forgot password</Link>
+        {" · "}
+        <Link href={`/${locale}/support/access`}>Paid but can&apos;t get in?</Link>
+      </p>
       {message ? <p className="signin-message">{message}</p> : null}
       {errors.length > 0 ? (
         <ul className="signin-errors">
