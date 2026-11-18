@@ -155,9 +155,11 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
         <p className="qa-note">{message ?? "Enter the six-digit code we sent to your email."}</p>
         {devCode ? (
           <p className="signin-message">
-            Local dev code (CLARO_EXPOSE_PASSWORD_RESET_CODE=1): <strong>{devCode}</strong>
+            Your verification code (local — email not configured): <strong>{devCode}</strong>
           </p>
-        ) : null}
+        ) : (
+          <p className="qa-note">No code on screen? Set <code>RESEND_API_KEY</code> in <code>.env</code> for email delivery, or run on localhost without Resend.</p>
+        )}
         <label>
           Verification code
           <input

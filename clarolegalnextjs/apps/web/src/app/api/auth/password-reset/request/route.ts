@@ -4,6 +4,7 @@ import {
   sealChallenge,
 } from "@/lib/passwordResetChallenge";
 import { propelAuthUserIdByEmail } from "@/lib/propelauthBackend";
+import { passwordResetCookieOptions } from "@/lib/passwordResetCookies";
 import { isValidResetEmail, sendPasswordResetCode } from "@/lib/sendPasswordResetCode";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -40,30 +41,20 @@ export async function POST(req: NextRequest) {
     const sealed = sealChallenge(normalized, code);
     const mail = await sendPasswordResetCode(normalized, code);
 
-    response.cookies.set(PASSWORD_RESET_COOKIE, sealed, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 15 * 60,
-    });
-
+    const cookieOpts = passwordResetCookieOptions();
+    const payload: { message: string; dev_code?: string; code_on_screen?: boolean } = {
+      message: mail.sent
+        ? GENERIC
+        : "Enter the verification code below. On localhost we show the code on this page when email is not configured.",
+    };
     if (mail.devHint) {
-      const devResponse = NextResponse.json(
-        { message: GENERIC, dev_code: mail.devHint },
-        { status: 200, headers: { "Cache-Control": "no-store" } },
-      );
-      devResponse.cookies.set(PASSWORD_RESET_COOKIE, sealed, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 15 * 60,
-      });
-      return devResponse;
+      payload.dev_code = mail.devHint;
+      payload.code_on_screen = true;
     }
 
-    return response;
+    const out = NextResponse.json(payload, { status: 200, headers: { "Cache-Control": "no-store" } });
+    out.cookies.set(PASSWORD_RESET_COOKIE, sealed, cookieOpts);
+    return out;
   } catch {
     return NextResponse.json(
       { user_facing_error: "We could not start a password reset. Try again in a moment." },

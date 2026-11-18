@@ -17,28 +17,14 @@ function readUserId(payload: Record<string, unknown>): string | null {
 export async function propelAuthUserIdByEmail(email: string): Promise<string | null> {
   const authUrl = requireEnv("NEXT_PUBLIC_AUTH_URL").replace(/\/$/, "");
   const normalized = email.trim().toLowerCase();
-  const encoded = encodeURIComponent(normalized);
-
-  const direct = await fetch(`${authUrl}/api/backend/v1/user/email/${encoded}`, {
-    headers: authHeaders(),
-    cache: "no-store",
+  const params = new URLSearchParams({
+    email_or_username: normalized,
+    page_number: "0",
+    page_size: "10",
   });
-  if (direct.status === 404) {
-    return null;
-  }
-  if (direct.ok) {
-    const payload = (await direct.json()) as Record<string, unknown>;
-    return readUserId(payload);
-  }
 
-  const query = await fetch(`${authUrl}/api/backend/v1/user/query`, {
-    method: "POST",
+  const query = await fetch(`${authUrl}/api/backend/v1/user/query?${params.toString()}`, {
     headers: authHeaders(),
-    body: JSON.stringify({
-      page_size: 10,
-      page_number: 0,
-      email_or_username: normalized,
-    }),
     cache: "no-store",
   });
   if (!query.ok) {

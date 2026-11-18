@@ -1,5 +1,6 @@
 import { codesMatch, openChallenge, PASSWORD_RESET_COOKIE } from "@/lib/passwordResetChallenge";
 import { propelAuthUpdatePassword, propelAuthUserIdByEmail } from "@/lib/propelauthBackend";
+import { passwordResetCookieOptions } from "@/lib/passwordResetCookies";
 import { isValidResetEmail } from "@/lib/sendPasswordResetCode";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     await propelAuthUpdatePassword(userId, password);
 
     const response = NextResponse.json({ status: "ok" }, { status: 200, headers: { "Cache-Control": "no-store" } });
-    response.cookies.set(PASSWORD_RESET_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
+    response.cookies.set(PASSWORD_RESET_COOKIE, "", { ...passwordResetCookieOptions(), maxAge: 0 });
     return response;
   } catch {
     return NextResponse.json(
