@@ -8,7 +8,7 @@ export function propelAuthBaseUrl(): string {
   return base.replace(/\/$/, "");
 }
 
-/** Claro in-app reset — never the PropelAuth hosted /forgot_password page. */
+/** Claro page that triggers PropelAuth reset email (link flow, not custom OTP). */
 export function hostedForgotPasswordUrl(locale = "en"): string {
   const app = process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.APP_PUBLIC_URL?.trim();
   const path = `/${locale}/forgot-password`;

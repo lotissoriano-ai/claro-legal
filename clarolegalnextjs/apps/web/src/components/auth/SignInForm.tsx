@@ -1,8 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useRefreshAuth, useUser } from "@propelauth/nextjs/client";
-import { useEffect, useState } from "react";
+import { useUser } from "@propelauth/nextjs/client";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { forgotPasswordPath } from "@/lib/signIn";
 
@@ -30,32 +29,31 @@ export function SignInForm({
   returnToPath: string;
   loginHint?: string;
 }) {
-  const router = useRouter();
   const auth = useUser();
-  const refreshAuth = useRefreshAuth();
+  const redirecting = useRef(false);
   const [email, setEmail] = useState(loginHint ?? "");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    if (!auth.loading && auth.isLoggedIn) {
-      router.replace(returnToPath);
-      router.refresh();
-    }
-  }, [auth.loading, auth.isLoggedIn, returnToPath, router]);
-
-  async function completeSession() {
-    const userinfo = await fetch("/api/auth/userinfo", { credentials: "include", cache: "no-store" });
-    if (!userinfo.ok) {
-      setMessage("Sign-in succeeded but your session could not be confirmed. Try again.");
-      setPending(false);
+  function goToApp() {
+    if (redirecting.current) {
       return;
     }
-    await refreshAuth();
-    window.location.assign(returnToPath);
+    redirecting.current = true;
+    const target =
+      returnToPath.startsWith("/") && !returnToPath.startsWith("//")
+        ? returnToPath
+        : `/${locale}/dashboard`;
+    window.location.replace(target);
   }
+
+  useEffect(() => {
+    if (!auth.loading && auth.isLoggedIn) {
+      goToApp();
+    }
+  }, [auth.loading, auth.isLoggedIn, locale, returnToPath]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -79,6 +77,13 @@ export function SignInForm({
           setPending(false);
           return;
         }
+        if (response.status >= 500) {
+          setMessage(
+            "Sign-in is temporarily unavailable. Clear cookies for this site and try again, or contact support.",
+          );
+          setPending(false);
+          return;
+        }
         const lines = readErrors(payload);
         setErrors(lines.length > 0 ? lines : ["We could not sign you in. Check your email and password."]);
         setPending(false);
@@ -86,7 +91,7 @@ export function SignInForm({
       }
 
       if (payload.login_state === FINISHED) {
-        await completeSession();
+        goToApp();
         return;
       }
 
@@ -132,13 +137,11 @@ export function SignInForm({
           required
         />
       </label>
-      <button className="btn btn--primary signin-submit" type="submit" disabled={pending || auth.loading}>
+      <button className="btn btn--primary signin-submit" type="submit" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
       <p className="signin-meta">
         <Link href={forgotPasswordPath(locale)}>Forgot password</Link>
-        {" · "}
-        <Link href={`/${locale}/support/access`}>Paid but can&apos;t get in?</Link>
       </p>
       {message ? <p className="signin-message">{message}</p> : null}
       {errors.length > 0 ? (

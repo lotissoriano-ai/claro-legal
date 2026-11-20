@@ -1,3 +1,4 @@
+import { identityFingerprint, recordAuthEvent } from "@/lib/authAudit";
 import { rewriteResponseCookies } from "@/lib/authCookies";
 import { propelAuthPasswordLogin } from "@/lib/propelauthPasswordLogin";
 import { appendSessionCookiesToResponse, mintSsrSessionTokens } from "@/lib/propelauthSession";
@@ -20,6 +21,12 @@ export async function POST(req: NextRequest) {
 
   const login = await propelAuthPasswordLogin(email, password);
   if (!login.ok) {
+    recordAuthEvent({
+      method: "password_login",
+      outcome: "failure",
+      identityFingerprint: identityFingerprint(email),
+      outcomeCode: "INVALID_CREDENTIALS",
+    });
     return NextResponse.json(login.payload, { status: login.status });
   }
 
@@ -34,8 +41,20 @@ export async function POST(req: NextRequest) {
 
   const tokens = await mintSsrSessionTokens(login.refreshToken, undefined, login.feCookieHeader);
   if (!tokens) {
+    recordAuthEvent({
+      method: "password_login",
+      outcome: "failure",
+      identityFingerprint: identityFingerprint(email),
+      outcomeCode: "SESSION_REFRESH_FAILED",
+    });
     return NextResponse.json({ error: "session_refresh_failed", login_state: loginState }, { status: 401 });
   }
+
+  recordAuthEvent({
+    method: "password_login",
+    outcome: "success",
+    identityFingerprint: identityFingerprint(email),
+  });
 
   const response = NextResponse.json({ login_state: "Finished" }, {
     status: 200,

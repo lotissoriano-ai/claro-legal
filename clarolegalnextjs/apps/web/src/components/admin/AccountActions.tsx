@@ -50,7 +50,12 @@ export function AccountActions({
     }
     if (action === "password-reset") {
       setResetUrl(result.payload.url ?? null);
-      setMessage("Password reset instructions are ready. Claro Legal did not send an email.");
+      const sent = result.payload.email_sent === true;
+      setMessage(
+        sent
+          ? "PropelAuth was asked to email a password reset link to this user."
+          : "Reset page link recorded. PropelAuth did not accept an email send (check the account email).",
+      );
       return;
     }
     if (action === "delete") {

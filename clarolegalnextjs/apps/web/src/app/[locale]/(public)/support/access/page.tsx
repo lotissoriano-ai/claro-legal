@@ -34,8 +34,7 @@ export default async function SupportAccessPage({ params }: SupportAccessPagePro
             <Link href={login}>Sign in</Link> with your checkout email.
           </li>
           <li>
-            <Link href={`/${locale}/forgot-password`}>Reset or set your password</Link> on the Claro sign-in site (six-digit code by
-            email — no PropelAuth redirect).
+            <Link href={`/${locale}/forgot-password`}>Reset or set your password</Link> — PropelAuth emails a secure reset link.
           </li>
           <li>
             Contact support with your <strong>order number</strong> and checkout email if it still fails.

@@ -1,3 +1,4 @@
+import { anonymousFingerprint, recordAuthEvent } from "@/lib/authAudit";
 import { readRefreshFromRequestCookies } from "@/lib/propelauthFeTokens";
 import { establishSessionFromRefresh } from "@/lib/propelauthSession";
 import { type NextRequest, NextResponse } from "next/server";
@@ -16,8 +17,21 @@ export async function POST(req: NextRequest) {
     }
   }
   if (!refreshToken) {
+    recordAuthEvent({
+      method: "session_bind",
+      outcome: "failure",
+      identityFingerprint: anonymousFingerprint,
+      outcomeCode: "MISSING_REFRESH",
+    });
     return new NextResponse(null, { status: 401 });
   }
   const activeOrgId = req.cookies.get(ACTIVE_ORG)?.value;
-  return establishSessionFromRefresh(refreshToken, activeOrgId);
+  const response = await establishSessionFromRefresh(refreshToken, activeOrgId);
+  recordAuthEvent({
+    method: "session_bind",
+    outcome: response.status < 400 ? "success" : "failure",
+    identityFingerprint: anonymousFingerprint,
+    outcomeCode: response.status < 400 ? undefined : "SESSION_BIND_FAILED",
+  });
+  return response;
 }

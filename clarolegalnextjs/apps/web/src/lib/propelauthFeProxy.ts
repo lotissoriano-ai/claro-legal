@@ -10,6 +10,7 @@ const PUBLIC_FE_SLUG_PREFIXES = [
   "login_state",
   "signup",
   "forgot_password",
+  "update_forgotten_password",
   "resend_email_confirmation",
   "passwordless",
 ];

@@ -14,3 +14,24 @@ export function isPublicAppPath(path: string | null | undefined): boolean {
   }
   return PUBLIC_SEGMENTS.some((segment) => path.includes(segment));
 }
+
+/** Auth API routes that establish a session (must not run refresh middleware with stale cookies). */
+const UNAUTHENTICATED_AUTH_API = [
+  "/api/auth/password-login",
+  "/api/auth/forgot-password",
+  "/api/auth/bind-session",
+  "/api/auth/userinfo",
+] as const;
+
+export function shouldBypassAuthMiddleware(pathname: string): boolean {
+  if (isPublicAppPath(pathname)) {
+    return true;
+  }
+  if (UNAUTHENTICATED_AUTH_API.some((segment) => pathname === segment)) {
+    return true;
+  }
+  if (pathname.startsWith("/api/auth/fe/")) {
+    return true;
+  }
+  return false;
+}

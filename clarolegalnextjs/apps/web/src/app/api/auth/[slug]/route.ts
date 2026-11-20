@@ -5,7 +5,7 @@ import { defaultDashboardPath, localeFromPath, signInPath } from "@/lib/signIn";
 import { type NextRequest, NextResponse } from "next/server";
 
 const routeHandlers = getRouteHandlers({
-  postLoginRedirectPathFn: () => signInPath("en", defaultDashboardPath("en")),
+  postLoginRedirectPathFn: () => defaultDashboardPath("en"),
 });
 
 export async function GET(req: NextRequest, context: { params: Promise<{ slug: string }> }) {

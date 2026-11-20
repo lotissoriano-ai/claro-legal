@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
 import { signOutLandingPath } from "@/lib/signIn";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { SectionInfoTip } from "@/components/dashboard/SectionInfoTip";
 import { panelHint } from "@/components/dashboard/panelHints";
@@ -35,6 +35,7 @@ export function DashboardShell({
   const pathname = usePathname();
   const auth = useUser();
   const logout = useLogoutFunction();
+  const [navOpen, setNavOpen] = useState(false);
 
   async function signOut() {
     await logout();
@@ -43,7 +44,7 @@ export function DashboardShell({
 
   return (
     <div className="app-bg">
-      <div className="shell">
+      <div className={`shell${navOpen ? " shell--nav-open" : ""}`}>
         <aside className="sidebar">
           <div className="sidebar-brand">
             <div className="brand-mark" aria-hidden>
@@ -53,8 +54,17 @@ export function DashboardShell({
               <div className="brand-name">Claro Legal</div>
               <span className="role-badge">{role}</span>
             </div>
+            <button
+              type="button"
+              className="shell-nav-toggle"
+              aria-expanded={navOpen}
+              aria-controls="shell-main-nav"
+              onClick={() => setNavOpen((open) => !open)}
+            >
+              {navOpen ? "Close" : "Menu"}
+            </button>
           </div>
-          <nav className="sidebar-nav" aria-label="Main">
+          <nav id="shell-main-nav" className="sidebar-nav" aria-label="Main">
             {nav.map((item) => {
               if (item.disabled) {
                 return (
@@ -75,6 +85,7 @@ export function DashboardShell({
                   key={item.href}
                   href={item.href}
                   className={`nav-link${active ? " nav-link--active" : ""}`}
+                  onClick={() => setNavOpen(false)}
                 >
                   {item.icon ? <span className="nav-icon">{item.icon}</span> : null}
                   {item.label}

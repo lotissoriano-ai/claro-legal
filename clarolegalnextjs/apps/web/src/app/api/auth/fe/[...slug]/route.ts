@@ -63,7 +63,8 @@ async function proxy(req: NextRequest, slugParts: string[]): Promise<NextRespons
   });
   appendUpstreamCookies(upstream, out.headers);
 
-  if (slug === "login" && upstream.ok) {
+  const sessionSlugs = new Set(["login", "update_forgotten_password"]);
+  if (sessionSlugs.has(slug) && upstream.ok) {
     let payload: unknown = {};
     try {
       payload = JSON.parse(text) as unknown;

@@ -50,19 +50,21 @@ export default async function CustomerDashboardPage({
             <dl className="fact-grid">
               <div>
                 <dt>Matter</dt>
-                <dd>{caseKind(current)}</dd>
+                <dd className="text-break">{caseKind(current)}</dd>
               </div>
               <div>
                 <dt>Place</dt>
-                <dd>{placeName(current.jurisdiction_code)}</dd>
+                <dd className="text-break">{placeName(current.jurisdiction_code)}</dd>
               </div>
               <div>
                 <dt>Package</dt>
-                <dd>{current.package_name}</dd>
+                <dd className="text-break">{current.package_name}</dd>
               </div>
-              <div>
+              <div className="fact-grid__wide">
                 <dt>Name on the case</dt>
-                <dd>{current.client_name?.trim() || "Not recorded"}</dd>
+                <dd className="text-break" title={current.client_name?.trim() || undefined}>
+                  {current.client_name?.trim() || "Not recorded"}
+                </dd>
               </div>
             </dl>
             <div className="portal-actions">
