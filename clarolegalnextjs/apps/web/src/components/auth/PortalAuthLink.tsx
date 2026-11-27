@@ -1,29 +1,33 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
-import { signOutLandingPath } from "@/lib/signIn";
+import { useUser } from "@propelauth/nextjs/client";
+import { languageOf, type AppLanguage } from "@/lib/locale";
+import { PortalSignOutButton } from "@/components/auth/PortalSignOutButton";
 
-export function PortalAuthLink() {
+type PortalAuthLinkProps = {
+  /** When the server already confirmed a session (e.g. home `/` with no workspace). */
+  serverEmail?: string | null;
+  language?: AppLanguage;
+};
+
+export function PortalAuthLink({ serverEmail, language }: PortalAuthLinkProps) {
   const pathname = usePathname();
   const auth = useUser();
-  const logout = useLogoutFunction();
+  const lang = language ?? languageOf(pathname.split("/").filter(Boolean)[0]);
 
-  if (auth.loading || !auth.isLoggedIn) {
+  const email = serverEmail ?? (auth.isLoggedIn ? auth.user.email : null);
+  if (!email) {
+    if (auth.loading && !serverEmail) {
+      return null;
+    }
     return null;
-  }
-
-  async function signOut() {
-    await logout();
-    window.location.assign(signOutLandingPath(pathname || "/en/dashboard"));
   }
 
   return (
     <div className="portal-auth">
-      <span className="portal-auth-email">{auth.user.email}</span>
-      <button type="button" className="portal-signout" onClick={signOut}>
-        Sign out
-      </button>
+      <span className="portal-auth-email">{email}</span>
+      <PortalSignOutButton language={lang} />
     </div>
   );
 }

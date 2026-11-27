@@ -1,0 +1,1351 @@
+import type { AppLanguage } from "@/lib/locale";
+import { pickLang } from "./pick";
+
+type PageShell = { title: string; subtitle: string };
+
+export type AdminPortalCopy = {
+  common: {
+    noEmail: string;
+    unassigned: string;
+    client: string;
+    account: string;
+    thisCase: string;
+    revision: string;
+    platformAdmin: string;
+    platformLoadFailed: string;
+    until: string;
+    membersActive: (n: number) => string;
+  };
+  nav: {
+    overview: string;
+    users: string;
+    firms: string;
+    firmUsers: string;
+    cases: string;
+    entitlements: string;
+    questionnaires: string;
+    audit: string;
+    staff: string;
+    roleAccess: string;
+    analytics: string;
+    documents: string;
+    notifications: string;
+    support: string;
+    pendingNote: string;
+  };
+  role: { superAdmin: string; adminStaff: string };
+  stats: {
+    users: string;
+    firms: string;
+    cases: string;
+    entitlements: string;
+    usersHintDb: string;
+    firmsHintDb: string;
+    casesHintDb: string;
+    entitlementsHintDb: string;
+    usersHintShort: string;
+    firmsHintShort: string;
+    casesHintShort: string;
+    entitlementsHintShort: string;
+  };
+  dashboard: PageShell & {
+    accessPanel: string;
+    accessBody: string;
+  };
+  analytics: PageShell & {
+    scopePanel: string;
+    scopeBody: string;
+  };
+  users: PageShell & {
+    directory: string;
+    accounts: (n: number) => string;
+    emptySearch: string;
+    empty: string;
+    colPerson: string;
+    colPortals: string;
+    colStatus: string;
+    colAccount: string;
+    membershipsPanel: string;
+    entitlementsPanel: string;
+    entitlementsNote: string;
+    noMemberships: string;
+    noEntitlements: string;
+    userPanelFallback: string;
+  };
+  user: PageShell;
+  userDetail: {
+    loadFailed: string;
+    loading: string;
+    revision: string;
+    platformAdmin: string;
+  };
+  firms: PageShell & {
+    listPanel: string;
+    firmsCount: (n: number) => string;
+    emptySearch: string;
+    empty: string;
+    colFirm: string;
+    colMembers: string;
+    colStatus: string;
+    membersPanel: string;
+    firmPanelFallback: string;
+    firmUsersListPanel: string;
+    firmUsersCount: (n: number) => string;
+    colLawFirmUser: string;
+    colOrganization: string;
+    emptyFirmUsers: string;
+    emptyFirmUsersSearch: string;
+    clientsPanel: string;
+    emptyClients: string;
+    firmUserClientsSubtitle: string;
+    viewClientsDetail: string;
+    colClients: string;
+    colDetail: string;
+  };
+  firm: PageShell & { membersPanel: string; firmPanelFallback: string };
+  cases: PageShell & {
+    listPanel: string;
+    casesCount: (n: number) => string;
+    emptySearch: string;
+    empty: string;
+    colClient: string;
+    colPlace: string;
+    colPackage: string;
+    colOwnerType: string;
+    colPortalAccount: string;
+    colLawFirm: string;
+    colHandledBy: string;
+    colStatus: string;
+    colQuestionnaire: string;
+    ownerFilterLabel: string;
+    ownerIndividual: string;
+    ownerFirm: string;
+    searchPlaceholder: string;
+    tabQuestionnaireActivated: string;
+    tabQuestionnaireNotActivated: string;
+    emptyQuestionnaireActivated: string;
+    emptyQuestionnaireNotActivated: string;
+  };
+  caseDetail: PageShell & {
+    questionnairePanel: string;
+    answersPanel: string;
+    casePanelFallback: string;
+  };
+  questionnairePages: {
+    readTitle: string;
+    readSubtitle: string;
+    versionErrorPanel: string;
+    editDraftTitle: string;
+    editCopyTitle: string;
+    draftSubtitleEdit: string;
+    draftSubtitleCopyCanPublish: string;
+    draftSubtitleCopyNoPublish: string;
+    draftErrorPanel: string;
+  };
+  entitlements: PageShell & {
+    panelTitle: string;
+    recordsCount: (n: number) => string;
+    searchPlaceholder: string;
+    colPackage: string;
+    colHolder: string;
+    colAudience: string;
+    colPortalAccount: string;
+    colLawFirm: string;
+    colClientCase: string;
+    colStatus: string;
+    colExpires: string;
+    colAction: string;
+    tabActive: string;
+    tabRemoved: string;
+    audienceIndividual: string;
+    audienceFirm: string;
+    noExpiry: string;
+    unassigned: string;
+    emptySearch: string;
+    empty: string;
+    emptyActive: string;
+    emptyRemoved: string;
+    pendingPortalAccount: string;
+  };
+  questionnaires: PageShell & {
+    versions: string;
+    versionsCount: (n: number) => string;
+    emptySearch: string;
+    empty: string;
+    colQuestionnaire: string;
+    colVersion: string;
+    colContent: string;
+    colPublished: string;
+    colCustomers: string;
+    colStatus: string;
+    synthetic: string;
+    live: string;
+    notApproved: string;
+    approvedCount: (n: number) => string;
+    view: string;
+  };
+  viewer: {
+    versionChip: (n: number) => string;
+    approvedForCustomers: string;
+    notApprovedForCustomers: string;
+    readIntroPublished: string;
+    readIntroPublishedCopy: string;
+    readIntroOther: string;
+    closePreview: string;
+    preview: string;
+    flowTitle: string;
+    emptyVersion: string;
+    previewNote: string;
+    back: string;
+    continue: string;
+    inspector: {
+      advancedSummaryOk: string;
+      advancedSummaryBad: string;
+      checksumOk: string;
+      checksumBad: string;
+      checksumLine: (stored: string, recomputed: string) => string;
+      countsLine: (sections: number, steps: number, questions: number, options: number, dependencies: number) => string;
+      groupingNote: string;
+      translationsComplete: string;
+      translationGap: (where: string, missing: string) => string;
+      noLookups: string;
+      lookupMeta: (dataset: string, version: number, status: string, itemCount: number) => string;
+      itemsWord: string;
+      repeatRange: (min: number, max: number) => string;
+      repeatKey: (key: string, parent?: string) => string;
+      noDependencies: string;
+      noLocalizedText: string;
+      localizedMissing: (en: string, es: string) => string;
+    };
+  };
+  toolbar: {
+    searchLabel: string;
+    submit: string;
+    all: string;
+    clear: string;
+    statusLabel: string;
+    roleLabel: string;
+    recordLabel: string;
+  };
+  pager: {
+    ariaLabel: string;
+    previous: string;
+    next: string;
+    showing: (start: number, end: number, total: number) => string;
+  };
+  actions: {
+    view: string;
+    edit: string;
+    editCopy: string;
+    up: string;
+    down: string;
+    adjust: string;
+    dismiss: string;
+    close: string;
+  };
+  entitlementAdjust: {
+    title: string;
+    intro: string;
+    reason: string;
+    status: string;
+    keepStatus: string;
+    expiry: string;
+    save: string;
+    saving: string;
+    saveFailed: string;
+  };
+  statusLabels: Record<string, string>;
+  draft: {
+    chipDraft: string;
+    chipRevision: (n: number) => string;
+    chipSynthetic: string;
+    flowIntro: string;
+    flowTitle: string;
+    saveCopy: string;
+    saveQuestion: string;
+    addQuestion: string;
+    addDifferent: string;
+    checkDraft: string;
+    previewOrder: string;
+    publishVersion: string;
+    feedbackPreview: string;
+    feedbackStatus: string;
+    emptyFlowCopy: string;
+    emptyFlow: string;
+    pickQuestionCopy: string;
+  };
+  audit: PageShell & {
+    colWhen: string;
+    colEvent: string;
+    colBy: string;
+    colApplies: string;
+    colReason: string;
+    emptySearch: string;
+    empty: string;
+    eventCount: (n: number) => string;
+    staffActor: string;
+    systemActor: string;
+    recordFilterLabel: string;
+    searchPlaceholder: string;
+    accessPanel: string;
+    accessHint: string;
+    accessIntro: string;
+    casesPanel: string;
+    casesHint: string;
+    casesIntro: string;
+    recordTypes: Record<string, string>;
+  };
+  staff: PageShell & {
+    activeRolesPanel: string;
+    rolesCount: (n: number) => string;
+    emptySearch: string;
+    empty: string;
+    colPerson: string;
+    colRole: string;
+    colGranted: string;
+    colReason: string;
+    colAction: string;
+  };
+  access: PageShell & {
+    catalog: string;
+    yourAccess: string;
+    staffRoles: string;
+    signedInRoles: string;
+    console: string;
+    effectivePermissions: (n: number) => string;
+    none: string;
+    footnote: string;
+    permissionsSaveFailed: string;
+    roleCreateFailed: string;
+    roleDeleteFailed: string;
+    addRole: string;
+    colRole: string;
+    colCode: string;
+    colPermissions: string;
+    colAssigned: string;
+    colActions: string;
+    fixed: string;
+    systemRole: string;
+    delete: string;
+    granted: string;
+    viewTitle: (label: string) => string;
+    editTitle: (label: string) => string;
+    deleteTitle: (label: string) => string;
+    permissionsCount: (n: number) => string;
+    staffAssigned: (n: number) => string;
+    editPermissions: string;
+    reason: string;
+    saving: string;
+    savePermissions: string;
+    addStaffRole: string;
+    displayName: string;
+    displayNamePlaceholder: string;
+    roleCode: string;
+    roleCodeHint: string;
+    creating: string;
+    createRole: string;
+    deleteOk: string;
+    deleteBlocked: (activeGrants: number | null | undefined, revokedGrants: number | null | undefined) => string;
+    deleting: string;
+    deleteRole: string;
+    colPerson: string;
+    colStatus: string;
+    noEmail: string;
+    permLabels: Record<string, string>;
+  };
+  filters: {
+    active: string;
+    suspended: string;
+    closed: string;
+    published: string;
+    draft: string;
+    retired: string;
+    pending: string;
+    approved: string;
+    revoked: string;
+  };
+  list: {
+    searchEmailName: string;
+    searchNameCode: string;
+    searchPackage: string;
+    searchFirm: string;
+    searchAudit: string;
+  };
+};
+
+const EN: AdminPortalCopy = {
+  common: {
+    noEmail: "No email",
+    unassigned: "Unassigned",
+    client: "Client",
+    account: "Account",
+    thisCase: "this case",
+    revision: "revision",
+    platformAdmin: "platform administrator",
+    platformLoadFailed: "Platform data could not be loaded.",
+    until: "until",
+    membersActive: (n) => `${n} active`,
+  },
+  nav: {
+    overview: "Overview",
+    users: "Users",
+    firms: "Firms",
+    firmUsers: "Law firm users",
+    cases: "Cases",
+    entitlements: "Entitlements",
+    questionnaires: "Questionnaires",
+    audit: "Audit",
+    staff: "Staff",
+    roleAccess: "Role access",
+    analytics: "Analytics",
+    documents: "Documents",
+    notifications: "Notifications",
+    support: "Support",
+    pendingNote: "Pending backend integration",
+  },
+  role: { superAdmin: "SuperAdmin", adminStaff: "AdminStaff" },
+  stats: {
+    users: "Users",
+    firms: "Law firms",
+    cases: "Cases",
+    entitlements: "Entitlements",
+    usersHintDb: "Accounts in Postgres",
+    firmsHintDb: "Local firms, not PropelAuth orgs",
+    casesHintDb: "Cases on the platform",
+    entitlementsHintDb: "Active application access",
+    usersHintShort: "Accounts",
+    firmsHintShort: "Law firms",
+    casesHintShort: "Cases on the platform",
+    entitlementsHintShort: "Active application access",
+  },
+  dashboard: {
+    title: "Operations center",
+    subtitle: "Staff access. Counts come from the clarolegal database.",
+    accessPanel: "Access",
+    accessBody:
+      "This login can see every account and every case. Client and law firm logins cannot open this portal.",
+  },
+  analytics: {
+    title: "Analytics",
+    subtitle: "Application counts only. No revenue.",
+    scopePanel: "Scope",
+    scopeBody: "These counts come from the application database. Purchases stay in WooCommerce.",
+  },
+  users: {
+    title: "Users",
+    subtitle: "Who can open each portal. Passwords stay in PropelAuth.",
+    directory: "Directory",
+    accounts: (n) => `${n} accounts`,
+    emptySearch: "No accounts match this search.",
+    empty: "No accounts yet.",
+    colPerson: "Person",
+    colPortals: "Portals",
+    colStatus: "Status",
+    colAccount: "Account",
+    membershipsPanel: "Firm memberships",
+    entitlementsPanel: "Entitlements",
+    entitlementsNote: "Application access only. Purchases are managed in WooCommerce.",
+    noMemberships: "No firm memberships.",
+    noEntitlements: "No entitlements.",
+    userPanelFallback: "User",
+  },
+  user: {
+    title: "User",
+    subtitle: "Account status is stored here. The password is not.",
+  },
+  userDetail: {
+    loadFailed: "This account could not be loaded.",
+    loading: "Loading this account…",
+    revision: "revision",
+    platformAdmin: "platform administrator",
+  },
+  firms: {
+    title: "Firms",
+    subtitle: "Suspending a firm blocks firm access only.",
+    listPanel: "Firms",
+    firmsCount: (n) => `${n} firms`,
+    emptySearch: "No firms match this search.",
+    empty: "No firms yet.",
+    colFirm: "Firm",
+    colMembers: "Members",
+    colStatus: "Status",
+    membersPanel: "Members",
+    firmPanelFallback: "Firm",
+    firmUsersListPanel: "Law firm users",
+    firmUsersCount: (n) => `${n} law firm users`,
+    colLawFirmUser: "Law firm user",
+    colOrganization: "Organization",
+    emptyFirmUsers: "No law firm portal users yet.",
+    emptyFirmUsersSearch: "No law firm users match this search.",
+    clientsPanel: "Clients",
+    emptyClients: "No clients have been added for this firm's portal users yet.",
+    firmUserClientsSubtitle: "Client cases this law firm user can access in the firm portal.",
+    viewClientsDetail: "View detail",
+    colClients: "Clients",
+    colDetail: "",
+  },
+  firm: {
+    title: "Firm",
+    subtitle: "Membership changes do not change a person's own account.",
+    membersPanel: "Members",
+    firmPanelFallback: "Firm",
+  },
+  cases: {
+    title: "Cases",
+    subtitle: "Every case on the platform, across individual clients and law firms.",
+    listPanel: "All cases",
+    casesCount: (n) => `${n} cases`,
+    emptySearch: "No cases match this search.",
+    empty: "No cases yet.",
+    colClient: "Client",
+    colPlace: "Place",
+    colPackage: "Package",
+    colOwnerType: "Type",
+    colPortalAccount: "Portal account",
+    colLawFirm: "Law firm",
+    colHandledBy: "Handled by",
+    colStatus: "Status",
+    colQuestionnaire: "Questionnaire",
+    ownerFilterLabel: "Handled by",
+    ownerIndividual: "Individual client",
+    ownerFirm: "Law firm client",
+    searchPlaceholder: "Client, firm, or email",
+    tabQuestionnaireActivated: "Activated",
+    tabQuestionnaireNotActivated: "Not activated",
+    emptyQuestionnaireActivated: "No cases have an activated questionnaire.",
+    emptyQuestionnaireNotActivated: "No cases are waiting for questionnaire activation.",
+  },
+  caseDetail: {
+    title: "Case",
+    subtitle: "Progress and answers. Sensitive answers stay hidden until revealed.",
+    questionnairePanel: "Questionnaire",
+    answersPanel: "Answers",
+    casePanelFallback: "Case",
+  },
+  questionnairePages: {
+    readTitle: "Questionnaire",
+    readSubtitle: "Read the questions by section. A published version stays as it is until a draft is published.",
+    versionErrorPanel: "Questionnaire version",
+    editDraftTitle: "Edit draft",
+    editCopyTitle: "Edit question copy",
+    draftSubtitleEdit:
+      "Read the questions by section. Publishing makes the next version for new cases. A case that already started keeps its version.",
+    draftSubtitleCopyCanPublish:
+      "Change English and Spanish labels and help, then publish so new cases see the wording. Cases that already started keep their version.",
+    draftSubtitleCopyNoPublish:
+      "You can change English and Spanish labels and help on open drafts. Someone with publish permission must publish before clients see changes.",
+    draftErrorPanel: "Draft",
+  },
+  entitlements: {
+    title: "Entitlements",
+    subtitle: "Application access. Purchases are managed in WooCommerce.",
+    panelTitle: "Access records",
+    recordsCount: (n) => `${n} records`,
+    searchPlaceholder: "Package, person, or firm",
+    colPackage: "Package",
+    colHolder: "Holder",
+    colAudience: "Access type",
+    colPortalAccount: "Portal account",
+    colLawFirm: "Law firm",
+    colClientCase: "Client case",
+    colStatus: "Status",
+    colExpires: "Expires",
+    colAction: "Action",
+    tabActive: "Active",
+    tabRemoved: "Removed",
+    audienceIndividual: "Individual",
+    audienceFirm: "Law firm",
+    noExpiry: "No expiry",
+    unassigned: "Unassigned",
+    emptySearch: "No records match this search.",
+    empty: "No access records yet.",
+    emptyActive: "No active access records.",
+    emptyRemoved: "No removed access records.",
+    pendingPortalAccount: "Pending portal sign-in",
+  },
+  questionnaires: {
+    title: "Questionnaires",
+    subtitle:
+      "Open a version to read the questions. Changes are made in a draft, then published as the next version.",
+    versions: "Versions",
+    versionsCount: (n) => `${n} versions`,
+    emptySearch: "No versions match this search.",
+    empty: "No questionnaires are configured.",
+    colQuestionnaire: "Questionnaire",
+    colVersion: "Version",
+    colContent: "Content",
+    colPublished: "Published",
+    colCustomers: "Customers",
+    colStatus: "Status",
+    synthetic: "Synthetic sample",
+    live: "Live",
+    notApproved: "Not approved",
+    approvedCount: (n) => `${n} approved`,
+    view: "View",
+  },
+  viewer: {
+    versionChip: (n) => `Version ${n}`,
+    approvedForCustomers: "Approved for customers",
+    notApprovedForCustomers: "Not approved for customers",
+    readIntroPublished:
+      "Question flow, in the saved order. A condition decides which questions apply. This version is read-only; create a draft to change it. Clients keep the version they already started.",
+    readIntroPublishedCopy:
+      "Question flow, in the saved order. A condition decides which questions apply. This version is read-only; open the draft to edit labels and help. Clients keep the version they already started.",
+    readIntroOther:
+      "Question flow, in the saved order. A condition decides which questions apply. This version is read-only.",
+    closePreview: "Close preview",
+    preview: "Preview",
+    flowTitle: "Question flow",
+    emptyVersion: "This version has no questions.",
+    previewNote: "Preview of the wording a client would read. Nothing is saved.",
+    back: "Back",
+    continue: "Continue",
+    inspector: {
+      advancedSummaryOk: "Advanced configuration",
+      advancedSummaryBad: "Advanced configuration — checksum does not match",
+      checksumOk: "Checksum matches the published content.",
+      checksumBad: "Checksum does not match the published content. Do not rely on this version until it is investigated.",
+      checksumLine: (stored, recomputed) => `Stored ${stored} · recomputed ${recomputed}`,
+      countsLine: (sections, steps, questions, options, dependencies) =>
+        `Sections ${sections} · steps ${steps} · questions ${questions} · options ${options} · dependencies ${dependencies}`,
+      groupingNote:
+        "Grouping is optional and is not shown to clients. It is kept for later and is not required to read or edit the question flow.",
+      translationsComplete: "Every label has English and Spanish text.",
+      translationGap: (where, missing) => `${where}: missing ${missing}`,
+      noLookups: "No lookups are used by this version.",
+      lookupMeta: (dataset, version, status, itemCount) =>
+        `dataset ${dataset}, version ${version}, status ${status}, ${itemCount} items`,
+      itemsWord: "items",
+      repeatRange: (min, max) => `${min}–${max} items`,
+      repeatKey: (key, parent) => (parent ? ` · key ${key} · inside ${parent}` : ` · key ${key}`),
+      noDependencies: "No dependencies recorded.",
+      noLocalizedText: "No text",
+      localizedMissing: (en, es) => `EN: ${en} · ES: ${es}`,
+    },
+  },
+  audit: {
+    title: "Audit log",
+    subtitle: "A record of staff changes. Accounts and questionnaires are listed separately.",
+    colWhen: "When",
+    colEvent: "Event",
+    colBy: "Changed by",
+    colApplies: "Applies to",
+    colReason: "Reason",
+    emptySearch: "No events match this search.",
+    empty: "No events recorded yet.",
+    eventCount: (n) => `${n} ${n === 1 ? "event" : "events"}`,
+    staffActor: "Staff",
+    systemActor: "System",
+    recordFilterLabel: "Record",
+    searchPlaceholder: "Event, person, or reason",
+    accessPanel: "Access",
+    accessHint: "Staff account and entitlement actions recorded by the access API.",
+    accessIntro: "Accounts, firms, memberships, entitlements, and staff roles.",
+    casesPanel: "Questionnaires and cases",
+    casesHint: "Draft edits, questionnaire steps, and case progress from the case API.",
+    casesIntro: "Drafts, published versions, customer approvals, and answer access.",
+    recordTypes: {
+      app_user: "Account",
+      firm: "Firm",
+      firm_membership: "Firm membership",
+      entitlement: "Entitlement",
+      staff_role_grant: "Staff role",
+      questionnaire_version: "Questionnaire version",
+      questionnaire_draft: "Questionnaire draft",
+      matter: "Matter",
+      matter_answer: "Answer",
+    },
+  },
+  staff: {
+    title: "Staff",
+    subtitle: "A person can grant only permissions they already hold.",
+    activeRolesPanel: "Active roles",
+    rolesCount: (n) => `${n} roles`,
+    emptySearch: "No staff roles match this search.",
+    empty: "No active staff roles.",
+    colPerson: "Person",
+    colRole: "Role",
+    colGranted: "Granted",
+    colReason: "Reason",
+    colAction: "Action",
+  },
+  access: {
+    title: "Role access",
+    subtitle: "Add roles, edit permissions, and delete roles with no assignments.",
+    catalog: "Catalog",
+    yourAccess: "Your access",
+    staffRoles: "Staff roles",
+    signedInRoles: "Signed-in roles",
+    console: "Console",
+    effectivePermissions: (n) => `${n} effective permissions`,
+    none: "none",
+    footnote:
+      "Client and law-firm portal accounts are end users; only SuperAdmin may create them manually. Staff roles cannot grant platform administrator unless the grantor already holds every permission that role carries.",
+    permissionsSaveFailed: "Permissions could not be saved.",
+    roleCreateFailed: "The role could not be created.",
+    roleDeleteFailed: "The role could not be deleted.",
+    addRole: "Add role",
+    colRole: "Role",
+    colCode: "Code",
+    colPermissions: "Permissions",
+    colAssigned: "Assigned",
+    colActions: "Actions",
+    fixed: "Fixed",
+    systemRole: "System role",
+    delete: "Delete",
+    granted: "Granted",
+    viewTitle: (label) => `View — ${label}`,
+    editTitle: (label) => `Edit — ${label}`,
+    deleteTitle: (label) => `Delete ${label}`,
+    permissionsCount: (n) => `${n} permissions`,
+    staffAssigned: (n) => `${n} staff assigned`,
+    editPermissions: "Edit permissions",
+    reason: "Reason",
+    saving: "Saving…",
+    savePermissions: "Save permissions",
+    addStaffRole: "Add staff role",
+    displayName: "Display name",
+    displayNamePlaceholder: "e.g. Billing reviewer",
+    roleCode: "Role code",
+    roleCodeHint: "Lowercase letters, numbers, and underscores.",
+    creating: "Creating…",
+    createRole: "Create role",
+    deleteOk: "This role has no assignments. Deletion is permanent.",
+    deleteBlocked: (activeGrants, revokedGrants) =>
+      activeGrants
+        ? `This role cannot be deleted while assignments exist (${activeGrants} active on Staff). Revoke them first, then try again.`
+        : revokedGrants
+          ? "This role cannot be deleted while assignments exist (historical grants remain on record)."
+          : "This role cannot be deleted while assignments exist.",
+    deleting: "Deleting…",
+    deleteRole: "Delete role",
+    colPerson: "Person",
+    colStatus: "Status",
+    noEmail: "No email",
+    permLabels: {
+      "questionnaire.copy_edit": "Edit label & help",
+      "users.create_end_user": "Create end user",
+      "users.create_staff": "Create staff",
+      "users.manage_status": "Manage status",
+      "firms.manage_status": "Manage status",
+      "firms.manage_members": "Manage members",
+      "entitlements.adjust": "Adjust entitlements",
+      "answers.reveal": "Reveal sensitive answers",
+      "access.roles_view": "View role access",
+      "access.roles_manage": "Manage role access",
+    },
+  },
+  filters: {
+    active: "Active",
+    suspended: "Suspended",
+    closed: "Closed",
+    published: "Published",
+    draft: "Draft",
+    retired: "Retired",
+    pending: "Pending",
+    approved: "Approved",
+    revoked: "Revoked",
+  },
+  list: {
+    searchEmailName: "Email or name",
+    searchNameCode: "Name or code",
+    searchPackage: "Package, person, or firm",
+    searchFirm: "Firm name",
+    searchAudit: "Event, person, or reason",
+  },
+  toolbar: {
+    searchLabel: "Search",
+    submit: "Search",
+    all: "All",
+    clear: "Clear",
+    statusLabel: "Status",
+    roleLabel: "Role",
+    recordLabel: "Record",
+  },
+  pager: {
+    ariaLabel: "Pages",
+    previous: "Previous",
+    next: "Next",
+    showing: (start, end, total) => `Showing ${start}–${end} of ${total}`,
+  },
+  actions: {
+    view: "View",
+    edit: "Edit",
+    editCopy: "Edit copy",
+    up: "Up",
+    down: "Down",
+    adjust: "Adjust",
+    dismiss: "Dismiss",
+    close: "Close",
+  },
+  entitlementAdjust: {
+    title: "Adjust access",
+    intro: "The original entitlement stays on record. This adds a new adjustment.",
+    reason: "Reason",
+    status: "Status",
+    keepStatus: "Keep the current status",
+    expiry: "Expiry",
+    save: "Save adjustment",
+    saving: "Saving…",
+    saveFailed: "The adjustment could not be saved.",
+  },
+  statusLabels: {
+    active: "Active",
+    suspended: "Suspended",
+    closed: "Closed",
+    published: "Published",
+    draft: "Draft",
+    retired: "Retired",
+    revoked: "Revoked",
+    pending: "Pending",
+    approved: "Approved",
+    in_progress: "In progress",
+    review_ready: "Review ready",
+    complete: "Complete",
+    generating: "Generating",
+    activated: "Activated",
+  },
+  draft: {
+    chipDraft: "Draft",
+    chipRevision: (n) => `Revision ${n}`,
+    chipSynthetic: "Synthetic test content",
+    flowIntro:
+      "Question flow, in source order. Conditions decide which questions a client sees. Clients do not see groups.",
+    flowTitle: "Question flow",
+    saveCopy: "Save labels and help",
+    saveQuestion: "Save question",
+    addQuestion: "Add question",
+    addDifferent: "Add a different question",
+    checkDraft: "Check draft",
+    previewOrder: "Preview order",
+    publishVersion: "Publish version",
+    feedbackPreview: "Preview order",
+    feedbackStatus: "Status",
+    emptyFlowCopy: "This draft has no questions yet.",
+    emptyFlow: "No questions yet. Add the first one below.",
+    pickQuestionCopy: "Choose a question below to edit its English and Spanish label and help.",
+  },
+};
+
+const ES: AdminPortalCopy = {
+  common: {
+    noEmail: "Sin correo",
+    unassigned: "Sin asignar",
+    client: "Cliente",
+    account: "Cuenta",
+    thisCase: "este caso",
+    revision: "revisión",
+    platformAdmin: "administrador de plataforma",
+    platformLoadFailed: "No se pudieron cargar los datos de la plataforma.",
+    until: "hasta",
+    membersActive: (n) => `${n} activos`,
+  },
+  nav: {
+    overview: "Resumen",
+    users: "Usuarios",
+    firms: "Despachos",
+    firmUsers: "Usuarios de despacho",
+    cases: "Casos",
+    entitlements: "Accesos",
+    questionnaires: "Cuestionarios",
+    audit: "Auditoría",
+    staff: "Personal",
+    roleAccess: "Acceso por rol",
+    analytics: "Analítica",
+    documents: "Documentos",
+    notifications: "Notificaciones",
+    support: "Soporte",
+    pendingNote: "Integración pendiente",
+  },
+  role: { superAdmin: "SuperAdmin", adminStaff: "Personal administrativo" },
+  stats: {
+    users: "Usuarios",
+    firms: "Despachos",
+    cases: "Casos",
+    entitlements: "Accesos",
+    usersHintDb: "Cuentas en Postgres",
+    firmsHintDb: "Despachos locales, no orgs de PropelAuth",
+    casesHintDb: "Casos en la plataforma",
+    entitlementsHintDb: "Accesos activos a la aplicación",
+    usersHintShort: "Cuentas",
+    firmsHintShort: "Despachos",
+    casesHintShort: "Casos en la plataforma",
+    entitlementsHintShort: "Accesos activos",
+  },
+  dashboard: {
+    title: "Centro de operaciones",
+    subtitle: "Acceso del personal. Los totales provienen de la base de datos clarolegal.",
+    accessPanel: "Acceso",
+    accessBody:
+      "Este acceso puede ver todas las cuentas y todos los casos. Los accesos de cliente y despacho no pueden abrir este portal.",
+  },
+  analytics: {
+    title: "Analítica",
+    subtitle: "Solo conteos de la aplicación. Sin ingresos.",
+    scopePanel: "Alcance",
+    scopeBody: "Estos totales provienen de la base de datos de la aplicación. Las compras permanecen en WooCommerce.",
+  },
+  users: {
+    title: "Usuarios",
+    subtitle: "Quién puede abrir cada portal. Las contraseñas permanecen en PropelAuth.",
+    directory: "Directorio",
+    accounts: (n) => `${n} cuentas`,
+    emptySearch: "Ninguna cuenta coincide con esta búsqueda.",
+    empty: "Aún no hay cuentas.",
+    colPerson: "Persona",
+    colPortals: "Portales",
+    colStatus: "Estado",
+    colAccount: "Cuenta",
+    membershipsPanel: "Membresías de despacho",
+    entitlementsPanel: "Accesos",
+    entitlementsNote: "Solo acceso a la aplicación. Las compras se gestionan en WooCommerce.",
+    noMemberships: "Sin membresías de despacho.",
+    noEntitlements: "Sin accesos.",
+    userPanelFallback: "Usuario",
+  },
+  user: {
+    title: "Usuario",
+    subtitle: "El estado de la cuenta se guarda aquí. La contraseña no.",
+  },
+  userDetail: {
+    loadFailed: "No se pudo cargar esta cuenta.",
+    loading: "Cargando esta cuenta…",
+    revision: "revisión",
+    platformAdmin: "administrador de plataforma",
+  },
+  firms: {
+    title: "Despachos",
+    subtitle: "Suspender un despacho bloquea solo el acceso del despacho.",
+    listPanel: "Despachos",
+    firmsCount: (n) => `${n} despachos`,
+    emptySearch: "Ningún despacho coincide con esta búsqueda.",
+    empty: "Aún no hay despachos.",
+    colFirm: "Despacho",
+    colMembers: "Miembros",
+    colStatus: "Estado",
+    membersPanel: "Miembros",
+    firmPanelFallback: "Despacho",
+    firmUsersListPanel: "Usuarios de despacho",
+    firmUsersCount: (n) => `${n} usuarios de despacho`,
+    colLawFirmUser: "Usuario de despacho",
+    colOrganization: "Organización",
+    emptyFirmUsers: "Aún no hay usuarios del portal de despacho.",
+    emptyFirmUsersSearch: "Ningún usuario de despacho coincide con esta búsqueda.",
+    clientsPanel: "Clientes",
+    emptyClients: "Este despacho aún no tiene clientes agregados.",
+    firmUserClientsSubtitle: "Casos de clientes que este usuario puede ver en el portal de despacho.",
+    viewClientsDetail: "Ver detalle",
+    colClients: "Clientes",
+    colDetail: "",
+  },
+  firm: {
+    title: "Despacho",
+    subtitle: "Los cambios de membresía no modifican la cuenta personal de la persona.",
+    membersPanel: "Miembros",
+    firmPanelFallback: "Despacho",
+  },
+  cases: {
+    title: "Casos",
+    subtitle: "Todos los casos de la plataforma, clientes individuales y despachos.",
+    listPanel: "Todos los casos",
+    casesCount: (n) => `${n} casos`,
+    emptySearch: "Ningún caso coincide con esta búsqueda.",
+    empty: "Aún no hay casos.",
+    colClient: "Cliente",
+    colPlace: "Lugar",
+    colPackage: "Paquete",
+    colOwnerType: "Tipo",
+    colPortalAccount: "Cuenta del portal",
+    colLawFirm: "Despacho",
+    colHandledBy: "Gestionado por",
+    colStatus: "Estado",
+    colQuestionnaire: "Cuestionario",
+    ownerFilterLabel: "Gestionado por",
+    ownerIndividual: "Cliente individual",
+    ownerFirm: "Cliente de despacho",
+    searchPlaceholder: "Cliente, despacho o correo",
+    tabQuestionnaireActivated: "Activados",
+    tabQuestionnaireNotActivated: "Sin activar",
+    emptyQuestionnaireActivated: "Ningún caso tiene el cuestionario activado.",
+    emptyQuestionnaireNotActivated: "Ningún caso está esperando activar el cuestionario.",
+  },
+  caseDetail: {
+    title: "Caso",
+    subtitle: "Progreso y respuestas. Las respuestas sensibles permanecen ocultas hasta revelarlas.",
+    questionnairePanel: "Cuestionario",
+    answersPanel: "Respuestas",
+    casePanelFallback: "Caso",
+  },
+  questionnairePages: {
+    readTitle: "Cuestionario",
+    readSubtitle:
+      "Lea las preguntas por sección. Una versión publicada permanece hasta que se publica un borrador.",
+    versionErrorPanel: "Versión del cuestionario",
+    editDraftTitle: "Editar borrador",
+    editCopyTitle: "Editar textos del cuestionario",
+    draftSubtitleEdit:
+      "Lea las preguntas por sección. Publicar crea la siguiente versión para casos nuevos. Un caso ya iniciado conserva su versión.",
+    draftSubtitleCopyCanPublish:
+      "Cambie etiquetas y ayuda en inglés y español, luego publique para que los casos nuevos vean el texto. Los casos ya iniciados conservan su versión.",
+    draftSubtitleCopyNoPublish:
+      "Puede cambiar etiquetas y ayuda en borradores abiertos. Alguien con permiso de publicación debe publicar antes de que los clientes vean los cambios.",
+    draftErrorPanel: "Borrador",
+  },
+  entitlements: {
+    title: "Accesos",
+    subtitle: "Acceso a la aplicación. Las compras se gestionan en WooCommerce.",
+    panelTitle: "Registros de acceso",
+    recordsCount: (n) => `${n} registros`,
+    searchPlaceholder: "Paquete, persona o despacho",
+    colPackage: "Paquete",
+    colHolder: "Titular",
+    colAudience: "Tipo de acceso",
+    colPortalAccount: "Cuenta del portal",
+    colLawFirm: "Despacho",
+    colClientCase: "Caso cliente",
+    colStatus: "Estado",
+    colExpires: "Vence",
+    colAction: "Acción",
+    tabActive: "Activos",
+    tabRemoved: "Eliminados",
+    audienceIndividual: "Individual",
+    audienceFirm: "Despacho",
+    noExpiry: "Sin vencimiento",
+    unassigned: "Sin asignar",
+    emptySearch: "Ningún registro coincide con esta búsqueda.",
+    empty: "Aún no hay registros de acceso.",
+    emptyActive: "No hay accesos activos.",
+    emptyRemoved: "No hay accesos eliminados.",
+    pendingPortalAccount: "Inicio de sesión pendiente",
+  },
+  questionnaires: {
+    title: "Cuestionarios",
+    subtitle:
+      "Abra una versión para leer las preguntas. Los cambios se hacen en un borrador y luego se publican como la siguiente versión.",
+    versions: "Versiones",
+    versionsCount: (n) => `${n} versiones`,
+    emptySearch: "Ninguna versión coincide con esta búsqueda.",
+    empty: "No hay cuestionarios configurados.",
+    colQuestionnaire: "Cuestionario",
+    colVersion: "Versión",
+    colContent: "Contenido",
+    colPublished: "Publicado",
+    colCustomers: "Clientes",
+    colStatus: "Estado",
+    synthetic: "Muestra sintética",
+    live: "Producción",
+    notApproved: "Sin aprobación",
+    approvedCount: (n) => `${n} aprobados`,
+    view: "Ver",
+  },
+  viewer: {
+    versionChip: (n) => `Versión ${n}`,
+    approvedForCustomers: "Aprobado para clientes",
+    notApprovedForCustomers: "Sin aprobación de clientes",
+    readIntroPublished:
+      "Flujo de preguntas, en el orden guardado. Una condición decide qué preguntas aplican. Esta versión es solo lectura; cree un borrador para cambiarla. Los clientes conservan la versión que ya iniciaron.",
+    readIntroPublishedCopy:
+      "Flujo de preguntas, en el orden guardado. Una condición decide qué preguntas aplican. Esta versión es solo lectura; abra el borrador para editar etiquetas y ayuda. Los clientes conservan la versión que ya iniciaron.",
+    readIntroOther:
+      "Flujo de preguntas, en el orden guardado. Una condición decide qué preguntas aplican. Esta versión es solo lectura.",
+    closePreview: "Cerrar vista previa",
+    preview: "Vista previa",
+    flowTitle: "Flujo de preguntas",
+    emptyVersion: "Esta versión no tiene preguntas.",
+    previewNote: "Vista previa del texto que leería un cliente. No se guarda nada.",
+    back: "Atrás",
+    continue: "Continuar",
+    inspector: {
+      advancedSummaryOk: "Configuración avanzada",
+      advancedSummaryBad: "Configuración avanzada — la suma de comprobación no coincide",
+      checksumOk: "La suma de comprobación coincide con el contenido publicado.",
+      checksumBad:
+        "La suma de comprobación no coincide con el contenido publicado. No confíe en esta versión hasta investigarla.",
+      checksumLine: (stored, recomputed) => `Almacenada ${stored} · recalculada ${recomputed}`,
+      countsLine: (sections, steps, questions, options, dependencies) =>
+        `Secciones ${sections} · pasos ${steps} · preguntas ${questions} · opciones ${options} · dependencias ${dependencies}`,
+      groupingNote:
+        "La agrupación es opcional y no se muestra a los clientes. Se conserva para más adelante y no es obligatoria para leer o editar el flujo.",
+      translationsComplete: "Todas las etiquetas tienen texto en inglés y español.",
+      translationGap: (where, missing) => `${where}: falta ${missing}`,
+      noLookups: "Esta versión no usa tablas de consulta.",
+      lookupMeta: (dataset, version, status, itemCount) =>
+        `conjunto ${dataset}, versión ${version}, estado ${status}, ${itemCount} elementos`,
+      itemsWord: "elementos",
+      repeatRange: (min, max) => `${min}–${max} elementos`,
+      repeatKey: (key, parent) => (parent ? ` · clave ${key} · dentro de ${parent}` : ` · clave ${key}`),
+      noDependencies: "No hay dependencias registradas.",
+      noLocalizedText: "Sin texto",
+      localizedMissing: (en, es) => `EN: ${en} · ES: ${es}`,
+    },
+  },
+  audit: {
+    title: "Registro de auditoría",
+    subtitle: "Registro de cambios del personal. Cuentas y cuestionarios se listan por separado.",
+    colWhen: "Cuándo",
+    colEvent: "Evento",
+    colBy: "Cambiado por",
+    colApplies: "Aplica a",
+    colReason: "Motivo",
+    emptySearch: "Ningún evento coincide con esta búsqueda.",
+    empty: "Aún no hay eventos registrados.",
+    eventCount: (n) => `${n} ${n === 1 ? "evento" : "eventos"}`,
+    staffActor: "Personal",
+    systemActor: "Sistema",
+    recordFilterLabel: "Registro",
+    searchPlaceholder: "Evento, persona o motivo",
+    accessPanel: "Acceso",
+    accessHint: "Acciones de cuentas del personal y accesos registradas por la API de acceso.",
+    accessIntro: "Cuentas, despachos, membresías, accesos y roles del personal.",
+    casesPanel: "Cuestionarios y casos",
+    casesHint: "Ediciones de borrador, pasos del cuestionario y progreso del caso desde la API de casos.",
+    casesIntro: "Borradores, versiones publicadas, aprobaciones de clientes y acceso a respuestas.",
+    recordTypes: {
+      app_user: "Cuenta",
+      firm: "Despacho",
+      firm_membership: "Membresía de despacho",
+      entitlement: "Acceso",
+      staff_role_grant: "Rol del personal",
+      questionnaire_version: "Versión de cuestionario",
+      questionnaire_draft: "Borrador de cuestionario",
+      matter: "Caso",
+      matter_answer: "Respuesta",
+    },
+  },
+  staff: {
+    title: "Personal",
+    subtitle: "Una persona solo puede otorgar permisos que ya tiene.",
+    activeRolesPanel: "Roles activos",
+    rolesCount: (n) => `${n} roles`,
+    emptySearch: "Ningún rol del personal coincide con esta búsqueda.",
+    empty: "No hay roles activos del personal.",
+    colPerson: "Persona",
+    colRole: "Rol",
+    colGranted: "Otorgado",
+    colReason: "Motivo",
+    colAction: "Acción",
+  },
+  access: {
+    title: "Acceso por rol",
+    subtitle: "Agregar roles, editar permisos y eliminar roles sin asignaciones.",
+    catalog: "Catálogo",
+    yourAccess: "Su acceso",
+    staffRoles: "Roles del personal",
+    signedInRoles: "Roles de la sesión",
+    console: "Consola",
+    effectivePermissions: (n) => `${n} permisos efectivos`,
+    none: "ninguno",
+    footnote:
+      "Las cuentas de cliente y despacho son usuarios finales; solo SuperAdmin puede crearlas manualmente. Los roles del personal no pueden otorgar administrador de plataforma a menos que quien otorga ya tenga todos los permisos de ese rol.",
+    permissionsSaveFailed: "No se pudieron guardar los permisos.",
+    roleCreateFailed: "No se pudo crear el rol.",
+    roleDeleteFailed: "No se pudo eliminar el rol.",
+    addRole: "Agregar rol",
+    colRole: "Rol",
+    colCode: "Código",
+    colPermissions: "Permisos",
+    colAssigned: "Asignados",
+    colActions: "Acciones",
+    fixed: "Fijo",
+    systemRole: "Rol del sistema",
+    delete: "Eliminar",
+    granted: "Otorgado",
+    viewTitle: (label) => `Ver — ${label}`,
+    editTitle: (label) => `Editar — ${label}`,
+    deleteTitle: (label) => `Eliminar ${label}`,
+    permissionsCount: (n) => `${n} permisos`,
+    staffAssigned: (n) => `${n} personal asignado`,
+    editPermissions: "Editar permisos",
+    reason: "Motivo",
+    saving: "Guardando…",
+    savePermissions: "Guardar permisos",
+    addStaffRole: "Agregar rol del personal",
+    displayName: "Nombre visible",
+    displayNamePlaceholder: "p. ej. Revisor de facturación",
+    roleCode: "Código del rol",
+    roleCodeHint: "Minúsculas, números y guiones bajos.",
+    creating: "Creando…",
+    createRole: "Crear rol",
+    deleteOk: "Este rol no tiene asignaciones. La eliminación es permanente.",
+    deleteBlocked: (activeGrants, revokedGrants) =>
+      activeGrants
+        ? `Este rol no se puede eliminar mientras existan asignaciones (${activeGrants} activas en Personal). Revóquelas primero y vuelva a intentarlo.`
+        : revokedGrants
+          ? "Este rol no se puede eliminar mientras existan asignaciones (quedan otorgamientos históricos en el registro)."
+          : "Este rol no se puede eliminar mientras existan asignaciones.",
+    deleting: "Eliminando…",
+    deleteRole: "Eliminar rol",
+    colPerson: "Persona",
+    colStatus: "Estado",
+    noEmail: "Sin correo",
+    permLabels: {
+      "questionnaire.copy_edit": "Editar etiqueta y ayuda",
+      "users.create_end_user": "Crear usuario final",
+      "users.create_staff": "Crear personal",
+      "users.manage_status": "Gestionar estado",
+      "firms.manage_status": "Gestionar estado",
+      "firms.manage_members": "Gestionar miembros",
+      "entitlements.adjust": "Ajustar accesos",
+      "answers.reveal": "Revelar respuestas sensibles",
+      "access.roles_view": "Ver acceso por rol",
+      "access.roles_manage": "Gestionar acceso por rol",
+    },
+  },
+  filters: {
+    active: "Activo",
+    suspended: "Suspendido",
+    closed: "Cerrado",
+    published: "Publicado",
+    draft: "Borrador",
+    retired: "Retirado",
+    pending: "Pendiente",
+    approved: "Aprobado",
+    revoked: "Revocado",
+  },
+  list: {
+    searchEmailName: "Correo o nombre",
+    searchNameCode: "Nombre o código",
+    searchPackage: "Paquete, persona o despacho",
+    searchFirm: "Nombre del despacho",
+    searchAudit: "Evento, persona o motivo",
+  },
+  toolbar: {
+    searchLabel: "Buscar",
+    submit: "Buscar",
+    all: "Todos",
+    clear: "Limpiar",
+    statusLabel: "Estado",
+    roleLabel: "Rol",
+    recordLabel: "Registro",
+  },
+  pager: {
+    ariaLabel: "Páginas",
+    previous: "Anterior",
+    next: "Siguiente",
+    showing: (start, end, total) => `Mostrando ${start}–${end} de ${total}`,
+  },
+  actions: {
+    view: "Ver",
+    edit: "Editar",
+    editCopy: "Editar textos",
+    up: "Subir",
+    down: "Bajar",
+    adjust: "Ajustar",
+    dismiss: "Cerrar",
+    close: "Cerrar",
+  },
+  entitlementAdjust: {
+    title: "Ajustar acceso",
+    intro: "El acceso original permanece registrado. Esto agrega un nuevo ajuste.",
+    reason: "Motivo",
+    status: "Estado",
+    keepStatus: "Mantener el estado actual",
+    expiry: "Vencimiento",
+    save: "Guardar ajuste",
+    saving: "Guardando…",
+    saveFailed: "No se pudo guardar el ajuste.",
+  },
+  statusLabels: {
+    active: "Activo",
+    suspended: "Suspendido",
+    closed: "Cerrado",
+    published: "Publicado",
+    draft: "Borrador",
+    retired: "Retirado",
+    revoked: "Revocado",
+    pending: "Pendiente",
+    approved: "Aprobado",
+    in_progress: "En progreso",
+    review_ready: "Listo para revisión",
+    complete: "Completo",
+    generating: "Generando",
+    activated: "Activado",
+  },
+  draft: {
+    chipDraft: "Borrador",
+    chipRevision: (n) => `Revisión ${n}`,
+    chipSynthetic: "Contenido de prueba sintético",
+    flowIntro:
+      "Flujo de preguntas, en orden de origen. Las condiciones deciden qué preguntas ve un cliente. Los clientes no ven grupos.",
+    flowTitle: "Flujo de preguntas",
+    saveCopy: "Guardar etiquetas y ayuda",
+    saveQuestion: "Guardar pregunta",
+    addQuestion: "Agregar pregunta",
+    addDifferent: "Agregar otra pregunta",
+    checkDraft: "Verificar borrador",
+    previewOrder: "Vista previa del orden",
+    publishVersion: "Publicar versión",
+    feedbackPreview: "Vista previa del orden",
+    feedbackStatus: "Estado",
+    emptyFlowCopy: "Este borrador aún no tiene preguntas.",
+    emptyFlow: "Aún no hay preguntas. Agregue la primera abajo.",
+    pickQuestionCopy: "Elija una pregunta abajo para editar su etiqueta y ayuda en inglés y español.",
+  },
+};
+
+export function adminPortalCopy(language: AppLanguage): AdminPortalCopy {
+  return pickLang(language, EN, ES);
+}
+
+export function adminStatusFilters(language: AppLanguage) {
+  const f = adminPortalCopy(language).filters;
+  return [
+    { value: "active", label: f.active },
+    { value: "suspended", label: f.suspended },
+    { value: "closed", label: f.closed },
+  ] as const;
+}
+
+export function adminQuestionnaireStatusFilters(language: AppLanguage) {
+  const f = adminPortalCopy(language).filters;
+  return [
+    { value: "published", label: f.published },
+    { value: "draft", label: f.draft },
+    { value: "retired", label: f.retired },
+  ] as const;
+}
+
+export function adminEntitlementStatusFilters(language: AppLanguage) {
+  const f = adminPortalCopy(language).filters;
+  return [
+    { value: "active", label: f.active },
+    { value: "revoked", label: f.revoked },
+  ] as const;
+}
+
+export function adminFirmStatusFilters(language: AppLanguage) {
+  const f = adminPortalCopy(language).filters;
+  return [
+    { value: "pending", label: f.pending },
+    { value: "approved", label: f.approved },
+    { value: "suspended", label: f.suspended },
+  ] as const;
+}
+
+export function adminMatterStatusFilters(language: AppLanguage) {
+  const s = adminPortalCopy(language).statusLabels;
+  return [
+    { value: "draft", label: s.draft },
+    { value: "in_progress", label: s.in_progress },
+    { value: "review_ready", label: s.review_ready },
+    { value: "generating", label: s.generating },
+    { value: "complete", label: s.complete },
+  ] as const;
+}
+
+const AUDIT_RECORD_ORDER = [
+  "app_user",
+  "firm",
+  "firm_membership",
+  "entitlement",
+  "staff_role_grant",
+  "questionnaire_version",
+  "questionnaire_draft",
+  "matter",
+  "matter_answer",
+] as const;
+
+export function adminAuditRecordFilters(language: AppLanguage) {
+  const labels = adminPortalCopy(language).audit.recordTypes;
+  return AUDIT_RECORD_ORDER.map((value) => ({ value, label: labels[value] ?? value }));
+}

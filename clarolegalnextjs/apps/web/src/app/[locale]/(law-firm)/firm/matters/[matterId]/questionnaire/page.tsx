@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { QuestionnaireRunner } from "@/components/questionnaire/QuestionnaireRunner";
+import { loadAccess } from "@/lib/access";
+import { readInitialLocale } from "@/lib/initialLocale";
 import { clientLabel, loadMatter } from "@/lib/matters";
-
-const firmNav = (locale: string) => [
-  { href: `/${locale}/firm/dashboard`, label: "Overview", icon: "◫" },
-  { href: `/${locale}/firm/matters`, label: "Client matters", icon: "§" },
-  { href: `/${locale}/firm/account`, label: "Firm profile", icon: "⚙" },
-];
+import { firmNav } from "@/lib/portalNav";
+import { resolveDisplayLocale } from "@/lib/localeResolve";
+import { switchLocaleInPath, languageOf } from "@/lib/locale";
+import { QuestionnaireLocaleShell, questionnaireShellCopy } from "@/modules/m4-locale";
 
 export default async function FirmMatterQuestionnairePage({
   params,
@@ -15,19 +15,33 @@ export default async function FirmMatterQuestionnairePage({
   params: Promise<{ locale: string; matterId: string }>;
 }) {
   const { locale, matterId } = await params;
-  const matter = await loadMatter(matterId);
+  const [matter, access, initialLocale] = await Promise.all([loadMatter(matterId), loadAccess(), readInitialLocale()]);
   if (!matter?.firm_name) {
     redirect(`/${locale}/firm/matters`);
   }
+  const displayLocale = resolveDisplayLocale({
+    pathLocale: locale,
+    matterLocale: matter.preferred_locale,
+    userLocale: access.ok ? access.access.user.locale : null,
+    initialLocale,
+  });
+  if (displayLocale !== locale) {
+    redirect(switchLocaleInPath(`/${locale}/firm/matters/${matterId}/questionnaire`, displayLocale));
+  }
+
+  const shell = questionnaireShellCopy(languageOf(locale));
 
   return (
-    <DashboardShell
-      title={`${clientLabel(matter)} — questionnaire`}
-      subtitle={`${matter.firm_name} is completing this client's questionnaire.`}
-      role="Law firm"
-      nav={firmNav(locale)}
-    >
-      <QuestionnaireRunner matterId={matter.id} locale={locale} exitHref={`/${locale}/firm/matters/${matter.id}`} />
-    </DashboardShell>
+    <QuestionnaireLocaleShell locale={locale}>
+      <DashboardShell
+        title={shell.pageTitle(clientLabel(matter))}
+        subtitle={shell.firmSubtitle(matter.firm_name ?? "")}
+        role="Law firm"
+        nav={firmNav(locale)}
+        matterId={matter.id}
+      >
+        <QuestionnaireRunner matterId={matter.id} locale={locale} exitHref={`/${locale}/firm/matters/${matter.id}`} />
+      </DashboardShell>
+    </QuestionnaireLocaleShell>
   );
 }

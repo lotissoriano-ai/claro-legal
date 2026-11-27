@@ -1,4 +1,8 @@
+import { ADMIN_DEFAULT_TOOLBAR, type AdminToolbarLabels } from "@/modules/m4-locale";
+
 export type ListFilter = { value: string; label: string };
+
+export type ListToolbarLabels = AdminToolbarLabels;
 
 export function readQuery(value: string | string[] | undefined, max = 80) {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -12,8 +16,10 @@ export function ListToolbar({
   filters,
   filterName = "status",
   filter,
-  filterLabel = "Status",
+  filterLabel,
   extraFilters,
+  preserveParams,
+  toolbar = ADMIN_DEFAULT_TOOLBAR,
 }: {
   path: string;
   query: string;
@@ -23,12 +29,18 @@ export function ListToolbar({
   filter?: string;
   filterLabel?: string;
   extraFilters?: { name: string; label: string; value: string; options: ListFilter[] }[];
+  preserveParams?: { name: string; value: string }[];
+  toolbar?: ListToolbarLabels;
 }) {
+  const statusLabel = filterLabel ?? toolbar.statusLabel;
   const active = Boolean(query || filter || extraFilters?.some((item) => item.value));
   return (
     <form className="audit-toolbar" action={path} method="get">
+      {preserveParams?.map((item) => (
+        <input key={item.name} type="hidden" name={item.name} value={item.value} />
+      ))}
       <label className="audit-search-label" htmlFor="list-q">
-        Search
+        {toolbar.searchLabel}
       </label>
       <input
         id="list-q"
@@ -40,8 +52,8 @@ export function ListToolbar({
         placeholder={placeholder}
       />
       {filters ? (
-        <select className="audit-filter" name={filterName} defaultValue={filter ?? ""} aria-label={filterLabel}>
-          <option value="">All</option>
+        <select className="audit-filter" name={filterName} defaultValue={filter ?? ""} aria-label={statusLabel}>
+          <option value="">{toolbar.all}</option>
           {filters.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
@@ -57,7 +69,9 @@ export function ListToolbar({
           defaultValue={group.value}
           aria-label={group.label}
         >
-          <option value="">All {group.label.toLowerCase()}</option>
+          <option value="">
+            {toolbar.all} {group.label.toLowerCase()}
+          </option>
           {group.options.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
@@ -66,11 +80,11 @@ export function ListToolbar({
         </select>
       ))}
       <button className="btn btn--primary" type="submit">
-        Search
+        {toolbar.submit}
       </button>
       {active ? (
         <a className="audit-clear" href={path}>
-          Clear
+          {toolbar.clear}
         </a>
       ) : null}
     </form>

@@ -1,16 +1,11 @@
 import Link from "next/link";
 import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
-import { languageOf, textOf } from "@/components/admin/questionnaireText";
+import { questionnaireAdminLanguageOf, questionnaireAdminTextOf } from "@/modules/m4-locale";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminMe, loadQuestionnaires, type QuestionnaireVersionSummary } from "@/lib/admin";
-
-const STATUSES = [
-  { value: "published", label: "Published" },
-  { value: "draft", label: "Draft" },
-  { value: "retired", label: "Retired" },
-];
+import { adminListChrome, adminQuestionnaireStatusFilters } from "@/modules/m4-locale";
 
 const PAGE_SIZE = 10;
 
@@ -29,6 +24,8 @@ export default async function AdminQuestionnairesPage({
   searchParams: Promise<{ offset?: string; q?: string; status?: string }>;
 }) {
   const { locale } = await params;
+  const { language, copy: c, toolbar, pager } = adminListChrome(locale);
+  const STATUSES = adminQuestionnaireStatusFilters(language);
   const query = await searchParams;
   const typed = readQuery(query.q);
   const q = typed.toLowerCase();
@@ -36,10 +33,9 @@ export default async function AdminQuestionnairesPage({
   const offset = pageOffset(query.offset);
   const [nav, me, result] = await Promise.all([adminNavigation(locale), loadAdminMe(), loadQuestionnaires()]);
   const path = `/${locale}/admin/questionnaires`;
-  const language = languageOf(locale);
   const rows: Row[] = result.ok
     ? result.data.questionnaires.flatMap((questionnaire) => {
-        const title = textOf(questionnaire.title, language, questionnaire.code);
+        const title = questionnaireAdminTextOf(questionnaire.title, language, questionnaire.code);
         return questionnaire.versions
           .filter((version) => !status || version.status === status)
           .filter((version) => {
@@ -53,28 +49,28 @@ export default async function AdminQuestionnairesPage({
 
   return (
     <DashboardShell
-      title="Questionnaires"
-      subtitle="Open a version to read the questions. Changes are made in a draft, then published as the next version."
-      role={adminConsoleRole(me.ok ? me.data : null)}
+      title={c.questionnaires.title}
+      subtitle={c.questionnaires.subtitle}
+      role={adminConsoleRole(me.ok ? me.data : null, locale)}
       nav={nav}
     >
-      <ListToolbar path={path} query={typed} filter={status} filters={STATUSES} placeholder="Name or code" />
-      <Panel title="Versions" action={result.ok ? <span className="audit-count">{rows.length} versions</span> : undefined}>
+      <ListToolbar path={path} query={typed} filter={status} filters={[...STATUSES]} placeholder={c.list.searchNameCode} toolbar={toolbar} />
+      <Panel title={c.questionnaires.versions} action={result.ok ? <span className="audit-count">{c.questionnaires.versionsCount(rows.length)}</span> : undefined}>
         {!result.ok ? (
           <p className="audit-empty">{result.message}</p>
         ) : visible.length === 0 ? (
-          <p className="audit-empty">{q || status ? "No versions match this search." : "No questionnaires are configured."}</p>
+          <p className="audit-empty">{q || status ? c.questionnaires.emptySearch : c.questionnaires.empty}</p>
         ) : (
           <div className="audit-scroll">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">Questionnaire</th>
-                  <th scope="col">Version</th>
-                  <th scope="col">Content</th>
-                  <th scope="col">Published</th>
-                  <th scope="col">Customers</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">{c.questionnaires.colQuestionnaire}</th>
+                  <th scope="col">{c.questionnaires.colVersion}</th>
+                  <th scope="col">{c.questionnaires.colContent}</th>
+                  <th scope="col">{c.questionnaires.colPublished}</th>
+                  <th scope="col">{c.questionnaires.colCustomers}</th>
+                  <th scope="col">{c.questionnaires.colStatus}</th>
                   <th scope="col"></th>
                 </tr>
               </thead>
@@ -85,19 +81,23 @@ export default async function AdminQuestionnairesPage({
                       <span className="audit-action">{row.title}</span>
                     </td>
                     <td>{row.version.version}</td>
-                    <td>{row.synthetic ? "Synthetic sample" : "Live"}</td>
+                    <td>{row.synthetic ? c.questionnaires.synthetic : c.questionnaires.live}</td>
                     <td>
                       {row.version.published_at
                         ? new Date(row.version.published_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
                         : "—"}
                     </td>
-                    <td>{row.version.customer_approvals === 0 ? "Not approved" : `${row.version.customer_approvals} approved`}</td>
                     <td>
-                      <StatusPill value={row.version.status} />
+                      {row.version.customer_approvals === 0
+                        ? c.questionnaires.notApproved
+                        : c.questionnaires.approvedCount(row.version.customer_approvals)}
+                    </td>
+                    <td>
+                      <StatusPill value={row.version.status} locale={locale} />
                     </td>
                     <td>
                       <Link className="admin-link" href={`/${locale}/admin/questionnaires/versions/${row.version.version_id}`}>
-                        View
+                        {c.actions.view}
                       </Link>
                     </td>
                   </tr>
@@ -106,7 +106,7 @@ export default async function AdminQuestionnairesPage({
             </table>
           </div>
         )}
-        {result.ok ? <Pager path={path} pages keep={{ q, status }} offset={offset} limit={PAGE_SIZE} total={rows.length} /> : null}
+        {result.ok ? <Pager path={path} pages keep={{ q, status }} offset={offset} limit={PAGE_SIZE} total={rows.length} pager={pager} /> : null}
       </Panel>
     </DashboardShell>
   );

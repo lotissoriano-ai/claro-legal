@@ -2,9 +2,11 @@ import { roleLabel, roleLabelsFromCatalog } from "@/components/admin/staffRoles"
 import { RoleAccessPanel } from "@/components/admin/RoleAccessPanel";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminMe, loadAdminRoleCatalog } from "@/lib/admin";
+import { adminCopyForRoute } from "@/modules/m4-locale";
 
 export default async function AdminAccessPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  const c = adminCopyForRoute(locale);
   const [nav, me, catalog] = await Promise.all([adminNavigation(locale), loadAdminMe(), loadAdminRoleCatalog()]);
 
   const canManage = me.ok && me.data.permissions.includes("access.roles_manage");
@@ -12,39 +14,35 @@ export default async function AdminAccessPage({ params }: { params: Promise<{ lo
 
   return (
     <DashboardShell
-      title="Role access"
-      subtitle="Add roles, edit permissions, and delete roles with no assignments."
-      role={adminConsoleRole(me.ok ? me.data : null)}
+      title={c.access.title}
+      subtitle={c.access.subtitle}
+      role={adminConsoleRole(me.ok ? me.data : null, locale)}
       nav={nav}
     >
       {!catalog.ok ? (
-        <Panel title="Catalog">
+        <Panel title={c.access.catalog}>
           <p className="audit-empty">{catalog.message}</p>
         </Panel>
       ) : (
         <>
-          <Panel title="Your access">
+          <Panel title={c.access.yourAccess}>
             <p className="timeline-meta" style={{ marginTop: 0 }}>
               {catalog.data.note}
             </p>
             {me.ok ? (
               <p className="timeline-meta">
-                Signed-in roles: {me.data.roles.length ? me.data.roles.map((r) => roleLabel(r, roleLabels)).join(", ") : "none"}
+                {c.access.signedInRoles}: {me.data.roles.length ? me.data.roles.map((r) => roleLabel(r, roleLabels)).join(", ") : c.access.none}
                 {" · "}
-                Console: {adminConsoleRole(me.data)}
+                {c.access.console}: {adminConsoleRole(me.data, locale)}
                 {" · "}
-                {me.data.permissions.length} effective permissions
+                {c.access.effectivePermissions(me.data.permissions.length)}
               </p>
             ) : null}
           </Panel>
-          <Panel title="Staff roles">
-            <RoleAccessPanel catalog={catalog.data} canManage={canManage} />
+          <Panel title={c.access.staffRoles}>
+            <RoleAccessPanel catalog={catalog.data} canManage={canManage} locale={locale} />
           </Panel>
-          <p className="timeline-meta">
-            Client and law-firm portal accounts are end users; only SuperAdmin may create them manually. Staff roles
-            cannot grant <strong>platform administrator</strong> unless the grantor already holds every permission that
-            role carries.
-          </p>
+          <p className="timeline-meta">{c.access.footnote}</p>
         </>
       )}
     </DashboardShell>

@@ -1,5 +1,6 @@
 import { DashboardShell, Panel, StatCard } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminMe, loadAdminSummary } from "@/lib/admin";
+import { adminCopyForRoute } from "@/modules/m4-locale";
 
 export default async function AdminDashboardPage({
   params,
@@ -7,6 +8,7 @@ export default async function AdminDashboardPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  const c = adminCopyForRoute(locale);
   const [nav, me, result] = await Promise.all([adminNavigation(locale), loadAdminMe(), loadAdminSummary()]);
   const summary = result.ok
     ? result.data
@@ -14,21 +16,21 @@ export default async function AdminDashboardPage({
 
   return (
     <DashboardShell
-      title="Operations center"
-      subtitle="Staff access. Counts come from the clarolegal database."
-      role={adminConsoleRole(me.ok ? me.data : null)}
+      title={c.dashboard.title}
+      subtitle={c.dashboard.subtitle}
+      role={adminConsoleRole(me.ok ? me.data : null, locale)}
       nav={nav}
     >
       <div className="stats-grid">
-        <StatCard label="Users" value={String(summary.users)} hint="Accounts in Postgres" />
-        <StatCard label="Law firms" value={String(summary.firms)} hint="Local firms, not PropelAuth orgs" />
-        <StatCard label="Cases" value={String(summary.matters)} hint="Cases on the platform" />
-        <StatCard label="Entitlements" value={String(summary.entitlements)} hint="Active application access" />
+        <StatCard label={c.stats.users} value={String(summary.users)} hint={c.stats.usersHintDb} />
+        <StatCard label={c.stats.firms} value={String(summary.firms)} hint={c.stats.firmsHintDb} />
+        <StatCard label={c.stats.cases} value={String(summary.matters)} hint={c.stats.casesHintDb} />
+        <StatCard label={c.stats.entitlements} value={String(summary.entitlements)} hint={c.stats.entitlementsHintDb} />
       </div>
-      <Panel title="Access">
+      <Panel title={c.dashboard.accessPanel}>
         {result.ok ? (
           <p className="timeline-meta" style={{ margin: 0 }}>
-            This login can see every account and every case. Client and law firm logins cannot open this portal.
+            {c.dashboard.accessBody}
           </p>
         ) : (
           <p className="timeline-meta" style={{ margin: 0 }}>{result.message}</p>

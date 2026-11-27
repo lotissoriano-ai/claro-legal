@@ -1,30 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { deleteAccess, postAccess, putAccess, type AccessAssignee } from "@/components/admin/accessClient";
 import { Modal } from "@/components/admin/Modal";
 import styles from "@/components/admin/roleAccessPanel.module.css";
 import type { RolePermissionCatalog } from "@/lib/admin";
-
-const PERM_LABELS: Record<string, string> = {
-  "questionnaire.copy_edit": "Edit label & help",
-  "users.create_end_user": "Create end user",
-  "users.create_staff": "Create staff",
-  "users.manage_status": "Manage status",
-  "firms.manage_status": "Manage status",
-  "firms.manage_members": "Manage members",
-  "entitlements.adjust": "Adjust entitlements",
-  "answers.reveal": "Reveal sensitive answers",
-  "access.roles_view": "View role access",
-  "access.roles_manage": "Manage role access",
-};
+import { adminCopyForRoute, adminRouteLanguage } from "@/modules/m4-locale";
 
 const GENERIC_ACTIONS = new Set(["view", "draft", "publish"]);
 
-function permLabel(code: string) {
-  if (PERM_LABELS[code]) {
-    return PERM_LABELS[code];
+function permLabel(code: string, labels: Record<string, string>) {
+  if (labels[code]) {
+    return labels[code];
   }
   const dot = code.indexOf(".");
   if (dot === -1) {
@@ -53,11 +41,15 @@ function PermissionMatrix({
   selected,
   readOnly,
   onToggle,
+  grantedLabel,
+  permLabels,
 }: {
   catalog: RolePermissionCatalog;
   selected: string[];
   readOnly: boolean;
   onToggle?: (perm: string) => void;
+  grantedLabel: string;
+  permLabels: Record<string, string>;
 }) {
   return (
     <div className={styles.matrix}>
@@ -78,9 +70,9 @@ function PermissionMatrix({
                   onChange={readOnly ? undefined : () => onToggle?.(perm)}
                 />
                 <span className={styles.labelText} title={perm}>
-                  {permLabel(perm)}
+                  {permLabel(perm, permLabels)}
                 </span>
-                {readOnly && on ? <span className={styles.grantedPill}>Granted</span> : null}
+                {readOnly && on ? <span className={styles.grantedPill}>{grantedLabel}</span> : null}
               </label>
             );
           })}
@@ -93,11 +85,19 @@ function PermissionMatrix({
 export function RoleAccessPanel({
   catalog,
   canManage,
+  locale = "en",
 }: {
   catalog: RolePermissionCatalog;
   canManage: boolean;
+  locale?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const routeLocale = pathname.split("/").filter(Boolean)[0] || locale;
+  const portal = adminCopyForRoute(routeLocale);
+  const copy = portal.access;
+  const actions = portal.actions;
+  const lang = adminRouteLanguage(routeLocale);
   const [viewingCode, setViewingCode] = useState<string | null>(null);
   const [editingCode, setEditingCode] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -134,8 +134,8 @@ export function RoleAccessPanel({
   const effectiveNewCode = (codeTouched ? newCode : slugifyCode(newLabel) || newCode).trim();
 
   const sortedRoles = useMemo(
-  () => [...catalog.roles].sort((a, b) => a.label.localeCompare(b.label)),
-    [catalog.roles],
+    () => [...catalog.roles].sort((a, b) => a.label.localeCompare(b.label, lang)),
+    [catalog.roles, lang],
   );
 
   function openView(roleCode: string) {
@@ -189,7 +189,7 @@ export function RoleAccessPanel({
     });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "Permissions could not be saved.");
+      setMessage(result.message ?? copy.permissionsSaveFailed);
       return;
     }
     setEditingCode(null);
@@ -207,7 +207,7 @@ export function RoleAccessPanel({
     });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "The role could not be created.");
+      setMessage(result.message ?? copy.roleCreateFailed);
       return;
     }
     setAddOpen(false);
@@ -231,7 +231,7 @@ export function RoleAccessPanel({
     });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "The role could not be deleted.");
+      setMessage(result.message ?? copy.roleDeleteFailed);
       if (result.assignees?.length) {
         setDeleteAssignees(result.assignees);
       }
@@ -246,7 +246,7 @@ export function RoleAccessPanel({
       <p className="panel-actions" style={{ marginBottom: "0.75rem" }}>
         {canManage ? (
           <button className="btn btn--primary btn--small" type="button" onClick={() => setAddOpen(true)}>
-            Add role
+            {copy.addRole}
           </button>
         ) : null}
       </p>
@@ -254,11 +254,11 @@ export function RoleAccessPanel({
         <table className="admin-table">
           <thead>
             <tr>
-              <th scope="col">Role</th>
-              <th scope="col">Code</th>
-              <th scope="col">Permissions</th>
-              <th scope="col">Assigned</th>
-              <th scope="col">Actions</th>
+              <th scope="col">{copy.colRole}</th>
+              <th scope="col">{copy.colCode}</th>
+              <th scope="col">{copy.colPermissions}</th>
+              <th scope="col">{copy.colAssigned}</th>
+              <th scope="col">{copy.colActions}</th>
             </tr>
           </thead>
           <tbody>
@@ -266,8 +266,10 @@ export function RoleAccessPanel({
               <tr key={role.role}>
                 <td>
                   <span className="audit-action">{role.label}</span>
-                  {role.role === "platform_admin" ? <span className="admin-sub">Fixed</span> : null}
-                  {role.is_system && role.role !== "platform_admin" ? <span className="admin-sub">System role</span> : null}
+                  {role.role === "platform_admin" ? <span className="admin-sub">{copy.fixed}</span> : null}
+                  {role.is_system && role.role !== "platform_admin" ? (
+                    <span className="admin-sub">{copy.systemRole}</span>
+                  ) : null}
                 </td>
                 <td className="audit-when">{role.role}</td>
                 <td>{role.permissions.length}</td>
@@ -275,16 +277,16 @@ export function RoleAccessPanel({
                 <td>
                   <span className="admin-row-actions">
                     <button type="button" className="btn btn--ghost btn--small" onClick={() => openView(role.role)}>
-                      View
+                      {actions.view}
                     </button>
                     {canManage && role.editable ? (
                       <button type="button" className="btn btn--ghost btn--small" onClick={() => openEdit(role.role)}>
-                        Edit
+                        {actions.edit}
                       </button>
                     ) : null}
                     {canManage && role.role !== "platform_admin" ? (
                       <button type="button" className="btn btn--ghost btn--small" onClick={() => openDelete(role.role)}>
-                        Delete
+                        {copy.delete}
                       </button>
                     ) : null}
                   </span>
@@ -295,14 +297,20 @@ export function RoleAccessPanel({
         </table>
       </div>
       {viewing ? (
-        <Modal title={`View — ${viewing.label}`} wide onClose={() => setViewingCode(null)}>
+        <Modal title={copy.viewTitle(viewing.label)} wide onClose={() => setViewingCode(null)}>
           <p className="timeline-meta" style={{ marginTop: 0 }}>
             <code>{viewing.role}</code>
             {" · "}
-            {viewing.permissions.length} permissions
-            {viewing.active_grants ? ` · ${viewing.active_grants} staff assigned` : ""}
+            {copy.permissionsCount(viewing.permissions.length)}
+            {viewing.active_grants ? ` · ${copy.staffAssigned(viewing.active_grants)}` : ""}
           </p>
-          <PermissionMatrix catalog={catalog} selected={viewing.permissions} readOnly />
+          <PermissionMatrix
+            catalog={catalog}
+            selected={viewing.permissions}
+            readOnly
+            grantedLabel={copy.granted}
+            permLabels={copy.permLabels}
+          />
           {canManage && viewing.editable ? (
             <div className="qv-actions" style={{ marginTop: "1rem" }}>
               <button
@@ -313,23 +321,25 @@ export function RoleAccessPanel({
                   openEdit(viewing.role);
                 }}
               >
-                Edit permissions
+                {copy.editPermissions}
               </button>
             </div>
           ) : null}
         </Modal>
       ) : null}
       {editing ? (
-        <Modal title={`Edit — ${editing.label}`} wide onClose={() => setEditingCode(null)}>
+        <Modal title={copy.editTitle(editing.label)} wide onClose={() => setEditingCode(null)}>
           <div className="qv-form admin-role-edit">
             <PermissionMatrix
               catalog={catalog}
               selected={selected}
               readOnly={false}
               onToggle={togglePermission}
+              grantedLabel={copy.granted}
+              permLabels={copy.permLabels}
             />
             <label>
-              Reason
+              {copy.reason}
               <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} />
             </label>
             <button
@@ -338,27 +348,27 @@ export function RoleAccessPanel({
               disabled={pending || reason.trim().length < 5}
               onClick={save}
             >
-              {pending ? "Saving…" : "Save permissions"}
+              {pending ? copy.saving : copy.savePermissions}
             </button>
             {message ? <p className="timeline-meta">{message}</p> : null}
           </div>
         </Modal>
       ) : null}
       {addOpen ? (
-        <Modal title="Add staff role" wide onClose={() => setAddOpen(false)}>
+        <Modal title={copy.addStaffRole} wide onClose={() => setAddOpen(false)}>
           <div className="qv-form admin-role-edit">
             <label>
-              Display name
+              {copy.displayName}
               <input
                 autoFocus
                 value={newLabel}
                 onChange={(event) => setNewLabel(event.target.value)}
                 maxLength={80}
-                placeholder="e.g. Billing reviewer"
+                placeholder={copy.displayNamePlaceholder}
               />
             </label>
             <label>
-              Role code
+              {copy.roleCode}
               <input
                 value={codeTouched ? newCode : effectiveNewCode}
                 onChange={(event) => {
@@ -368,16 +378,18 @@ export function RoleAccessPanel({
                 maxLength={40}
                 placeholder="billing_reviewer"
               />
-              <span className="admin-sub">Lowercase letters, numbers, and underscores.</span>
+              <span className="admin-sub">{copy.roleCodeHint}</span>
             </label>
             <PermissionMatrix
               catalog={catalog}
               selected={newPerms}
               readOnly={false}
               onToggle={toggleNewPermission}
+              grantedLabel={copy.granted}
+              permLabels={copy.permLabels}
             />
             <label>
-              Reason
+              {copy.reason}
               <input value={addReason} onChange={(event) => setAddReason(event.target.value)} maxLength={500} />
             </label>
             <button
@@ -391,29 +403,24 @@ export function RoleAccessPanel({
               }
               onClick={createRole}
             >
-              {pending ? "Creating…" : "Create role"}
+              {pending ? copy.creating : copy.createRole}
             </button>
             {message ? <p className="timeline-meta">{message}</p> : null}
           </div>
         </Modal>
       ) : null}
       {deleteRole ? (
-        <Modal title={`Delete ${deleteRole.label}`} onClose={() => setDeleteTarget(null)}>
+        <Modal title={copy.deleteTitle(deleteRole.label)} onClose={() => setDeleteTarget(null)}>
           <div className="qv-form">
             {deleteRole.deletable ? (
-              <p className="timeline-meta">This role has no assignments. Deletion is permanent.</p>
+              <p className="timeline-meta">{copy.deleteOk}</p>
             ) : (
               <p className="timeline-meta">
-                This role cannot be deleted while assignments exist
-                {deleteRole.active_grants
-                  ? ` (${deleteRole.active_grants} active on Staff). Revoke them first, then try again.`
-                  : deleteRole.revoked_grants
-                    ? " (historical grants remain on record)."
-                    : "."}
+                {copy.deleteBlocked(deleteRole.active_grants, deleteRole.revoked_grants)}
               </p>
             )}
             <label>
-              Reason
+              {copy.reason}
               <input
                 autoFocus
                 value={deleteReason}
@@ -427,7 +434,7 @@ export function RoleAccessPanel({
               disabled={pending || deleteReason.trim().length < 5}
               onClick={confirmDelete}
             >
-              {pending ? "Deleting…" : "Delete role"}
+              {pending ? copy.deleting : copy.deleteRole}
             </button>
             {message ? <p className="timeline-meta">{message}</p> : null}
             {deleteAssignees?.length ? (
@@ -435,15 +442,15 @@ export function RoleAccessPanel({
                 <table className="admin-table">
                   <thead>
                     <tr>
-                      <th scope="col">Person</th>
-                      <th scope="col">Status</th>
+                      <th scope="col">{copy.colPerson}</th>
+                      <th scope="col">{copy.colStatus}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {deleteAssignees.map((row) => (
                       <tr key={row.grant_id}>
                         <td>
-                          <span className="audit-action">{row.email ?? "No email"}</span>
+                          <span className="audit-action">{row.email ?? copy.noEmail}</span>
                           {row.display_name ? <span className="admin-sub">{row.display_name}</span> : null}
                         </td>
                         <td>{row.status}</td>

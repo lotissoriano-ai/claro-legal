@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AccountActions } from "@/components/admin/AccountActions";
 import { Modal } from "@/components/admin/Modal";
 import { StatusPill } from "@/components/admin/StatusPill";
+import { adminCopyForRoute } from "@/modules/m4-locale";
 
 type Membership = {
   membership_id: string;
@@ -34,20 +35,29 @@ export function UserDetailButton({
   userId,
   canManage,
   canDelete,
+  locale,
 }: {
   userId: string;
   canManage: boolean;
   canDelete: boolean;
+  locale: string;
 }) {
   const [open, setOpen] = useState(false);
+  const viewLabel = adminCopyForRoute(locale).actions.view;
 
   return (
     <>
       <button className="btn" type="button" onClick={() => setOpen(true)}>
-        View
+        {viewLabel}
       </button>
       {open ? (
-        <UserDetailModal userId={userId} canManage={canManage} canDelete={canDelete} onClose={() => setOpen(false)} />
+        <UserDetailModal
+          userId={userId}
+          canManage={canManage}
+          canDelete={canDelete}
+          locale={locale}
+          onClose={() => setOpen(false)}
+        />
       ) : null}
     </>
   );
@@ -57,11 +67,13 @@ function UserDetailModal({
   userId,
   canManage,
   canDelete,
+  locale,
   onClose,
 }: {
   userId: string;
   canManage: boolean;
   canDelete: boolean;
+  locale: string;
   onClose: () => void;
 }) {
   const [detail, setDetail] = useState<UserDetail | null>(null);
@@ -77,32 +89,38 @@ function UserDetailModal({
         const body = (await response.json().catch(() => ({}))) as UserDetail & { error?: { message?: string } };
         if (cancelled) return;
         if (!response.ok) {
-          setError(body.error?.message ?? "This account could not be loaded.");
+          setError(body.error?.message ?? adminCopyForRoute(locale).userDetail.loadFailed);
           return;
         }
         setDetail(body);
       })
       .catch(() => {
-        if (!cancelled) setError("This account could not be loaded.");
+        if (!cancelled) setError(adminCopyForRoute(locale).userDetail.loadFailed);
       });
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, locale]);
+
+  const ui = adminCopyForRoute(locale);
 
   return (
-    <Modal title={detail?.email ?? "Account"} wide onClose={onClose}>
+    <Modal title={detail?.email ?? ui.common.account} wide onClose={onClose}>
       {error ? <p className="timeline-meta">{error}</p> : null}
-      {!detail && !error ? <p className="timeline-meta">Loading this account…</p> : null}
+      {!detail && !error ? <p className="timeline-meta">{ui.userDetail.loading}</p> : null}
       {detail ? (
         <>
           {detail.display_name ? <p className="audit-intro">{detail.display_name}</p> : null}
           <p className="timeline-meta">
-            <StatusPill value={detail.status} />
-            <span> · revision {detail.revision}</span>
-            {detail.is_platform_admin ? <span> · platform administrator</span> : null}
+            <StatusPill value={detail.status} locale={locale} />
+            <span>
+              {" "}
+              · {ui.common.revision} {detail.revision}
+            </span>
+            {detail.is_platform_admin ? <span> · {ui.userDetail.platformAdmin}</span> : null}
           </p>
           <AccountActions
+            locale={locale}
             userId={detail.id}
             status={detail.status}
             revision={detail.revision}
@@ -112,9 +130,9 @@ function UserDetailModal({
             onDeleted={onClose}
           />
           <section className="modal-section">
-            <h3>Firm memberships</h3>
+            <h3>{ui.users.membershipsPanel}</h3>
             {detail.memberships.length === 0 ? (
-              <p className="timeline-meta">No firm memberships.</p>
+              <p className="timeline-meta">{ui.users.noMemberships}</p>
             ) : (
               detail.memberships.map((membership) => (
                 <p key={membership.membership_id} className="timeline-meta">
@@ -124,15 +142,15 @@ function UserDetailModal({
             )}
           </section>
           <section className="modal-section">
-            <h3>Entitlements</h3>
-            <p className="timeline-meta">Application access only. Purchases are managed in WooCommerce.</p>
+            <h3>{ui.users.entitlementsPanel}</h3>
+            <p className="timeline-meta">{ui.users.entitlementsNote}</p>
             {detail.entitlements.length === 0 ? (
-              <p className="timeline-meta">No entitlements.</p>
+              <p className="timeline-meta">{ui.users.noEntitlements}</p>
             ) : (
               detail.entitlements.map((item) => (
                 <p key={item.entitlement_id} className="timeline-meta">
                   {item.package_name} · {item.status}
-                  {item.expires_at ? ` · until ${item.expires_at}` : ""}
+                  {item.expires_at ? ` · ${ui.common.until} ${item.expires_at}` : ""}
                 </p>
               ))
             )}

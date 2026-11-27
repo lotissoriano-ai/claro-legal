@@ -88,6 +88,33 @@ a {
   margin-bottom: 4rem;
 }
 
+/* Sign-in / forgot-password: brand row 1 (left), EN/ES row 2 (left); form centered below. */
+.portal-header--auth {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1rem;
+  width: 100%;
+}
+
+.portal-header--auth .portal-header__brand {
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.portal-header--auth .language-toggle--portal {
+  flex: 0 0 auto;
+  margin-left: 0;
+}
+
+.portal-header--auth .brand-tagline {
+  max-width: 14rem;
+  min-height: 2.55em;
+  line-height: 1.275;
+}
+
 .portal-auth {
   display: flex;
   align-items: center;
@@ -123,7 +150,14 @@ a {
 }
 
 .signin-page {
+  width: 100%;
+}
+
+.signin-page .signin-panel {
   max-width: 520px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .signin-panel .panel-body {
@@ -485,6 +519,60 @@ a {
   background: rgba(255, 255, 255, 0.14);
 }
 
+.language-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.language-toggle--sidebar {
+  margin: 0.75rem 0 0.5rem;
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.language-toggle--topbar {
+  margin-left: auto;
+  flex-shrink: 0;
+  margin-right: 0;
+}
+
+.language-toggle--portal {
+  flex-shrink: 0;
+}
+
+.language-toggle__btn {
+  box-sizing: border-box;
+  min-width: 2.35rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--navy-900);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.sidebar .language-toggle__btn {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+}
+
+.language-toggle__btn--active {
+  border-color: var(--gold-500);
+  background: var(--gold-soft);
+  color: var(--navy-900);
+}
+
+.sidebar .language-toggle__btn--active {
+  background: rgba(201, 162, 39, 0.28);
+  color: var(--white);
+}
+
 .sidebar-brand .brand-mark {
   width: 40px;
   height: 40px;
@@ -616,8 +704,17 @@ a {
 .topbar-title-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.topbar-title-group {
+  display: flex;
+  align-items: center;
   gap: 0.55rem;
-  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .topbar h1 {
@@ -1014,6 +1111,12 @@ a {
   gap: 1rem;
 }
 
+.qn-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.65rem;
+}
+
 .qn-progress {
   height: 6px;
   border-radius: 999px;
@@ -1338,7 +1441,7 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .signin-page {
+  .signin-page .signin-panel {
     max-width: 100%;
   }
 
@@ -1432,7 +1535,7 @@ a {
 .qa-header {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 1rem 1.25rem;
   align-items: flex-start;
   flex-wrap: wrap;
   background: var(--white);
@@ -1440,8 +1543,27 @@ a {
   border-radius: var(--radius-lg);
   padding: 1.1rem 1.25rem;
 }
-.qa-title { margin: 0; font-size: 1.45rem; color: var(--navy-900); }
-.qa-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
+.qa-header-main {
+  display: grid;
+  gap: 0.55rem;
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.qa-title {
+  margin: 0;
+  font-size: 1.45rem;
+  color: var(--navy-900);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.qa-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  align-items: center;
+}
 .qa-chip {
   display: inline-flex;
   align-items: center;
@@ -1453,8 +1575,25 @@ a {
   font-weight: 600;
 }
 .qa-chip--warn { background: var(--gold-soft); color: var(--warning); }
-.qa-note { margin: 0.45rem 0 0; color: var(--slate-600); font-size: 0.88rem; }
-.qa-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.qa-note {
+  margin: 0;
+  color: var(--slate-600);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  max-width: 42rem;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+.qa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-left: auto;
+  justify-content: flex-end;
+}
 .qa-lang { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .qa-lang button {
   border: none;

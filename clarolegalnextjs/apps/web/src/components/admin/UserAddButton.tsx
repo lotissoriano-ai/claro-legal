@@ -1,30 +1,30 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { postAccess } from "@/components/admin/accessClient";
 import { Modal } from "@/components/admin/Modal";
 import { type StaffRoleOption, staffRoleOptionsFromCatalog } from "@/components/admin/staffRoles";
+import { adminFormsCopy, adminRouteLanguage } from "@/modules/m4-locale";
 
-const PORTALS = [
-  { value: "client", label: "Client" },
-  { value: "firm", label: "Law firm" },
-  { value: "staff", label: "Staff" },
-] as const;
+const PORTAL_VALUES = ["client", "firm", "staff"] as const;
 
 export function UserAddButton({
+  locale,
   canCreate,
   canCreateEndUser,
   canCreateStaff,
   firms,
   roleOptions = staffRoleOptionsFromCatalog(null),
 }: {
+  locale: string;
   canCreate: boolean;
   canCreateEndUser: boolean;
   canCreateStaff: boolean;
   firms: { id: string; name: string }[];
   roleOptions?: StaffRoleOption[];
 }) {
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [open, setOpen] = useState(false);
   if (!canCreate) {
     return null;
@@ -32,11 +32,12 @@ export function UserAddButton({
   return (
     <>
       <button className="btn btn--primary" type="button" onClick={() => setOpen(true)}>
-        Add user
+        {f.userAdd.button}
       </button>
       {open ? (
-        <Modal title="Add a user" wide onClose={() => setOpen(false)}>
+        <Modal title={f.userAdd.title} wide onClose={() => setOpen(false)}>
           <UserAddForm
+            locale={locale}
             firms={firms}
             canCreateEndUser={canCreateEndUser}
             canCreateStaff={canCreateStaff}
@@ -50,12 +51,14 @@ export function UserAddButton({
 }
 
 function UserAddForm({
+  locale,
   firms,
   canCreateEndUser,
   canCreateStaff,
   roleOptions,
   onDone,
 }: {
+  locale: string;
   firms: { id: string; name: string }[];
   canCreateEndUser: boolean;
   canCreateStaff: boolean;
@@ -63,7 +66,16 @@ function UserAddForm({
   onDone: () => void;
 }) {
   const router = useRouter();
-  const allowedPortals = PORTALS.filter(
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
+  const portals = useMemo(
+    () =>
+      PORTAL_VALUES.map((value) => ({
+        value,
+        label: f.userAdd.portals[value],
+      })),
+    [f],
+  );
+  const allowedPortals = portals.filter(
     (item) =>
       (item.value === "staff" && canCreateStaff) ||
       ((item.value === "client" || item.value === "firm") && canCreateEndUser),
@@ -71,7 +83,7 @@ function UserAddForm({
   const defaultPortal = allowedPortals[0]?.value ?? "staff";
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [portal, setPortal] = useState<(typeof PORTALS)[number]["value"]>(defaultPortal);
+  const [portal, setPortal] = useState<(typeof PORTAL_VALUES)[number]>(defaultPortal);
   const [firmId, setFirmId] = useState(firms[0]?.id ?? "");
   const [staffRole, setStaffRole] = useState(roleOptions[0]?.value ?? "support");
   const [reason, setReason] = useState("");
@@ -101,27 +113,20 @@ function UserAddForm({
     const result = await postAccess("users", body);
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "The account could not be created.");
+      setMessage(result.message ?? f.userAdd.createFailed);
       return;
     }
     const invite = result.payload.invite_sent === true;
-    setMessage(
-      invite
-        ? "Account created. PropelAuth emailed them so they can set a password and sign in."
-        : "Account created. They can sign in with PropelAuth using this email.",
-    );
+    setMessage(invite ? f.userAdd.createdInvite : f.userAdd.createdNoInvite);
     router.refresh();
     setTimeout(() => onDone(), 1200);
   }
 
   return (
     <div className="qv-form">
-      <p className="audit-intro">
-        Creates a new sign-in for PropelAuth and links access in Claro. Staff accounts use the admin console; client and law-firm
-        accounts are limited to platform administrators.
-      </p>
+      <p className="audit-intro">{f.userAdd.intro}</p>
       <label>
-        Email
+        {f.common.email}
         <input
           className="qn-input"
           type="email"
@@ -132,16 +137,16 @@ function UserAddForm({
         />
       </label>
       <label>
-        Display name <span className="admin-sub">(optional)</span>
+        {f.userAdd.displayName} <span className="admin-sub">{f.common.optional}</span>
         <input className="qn-input" value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={200} />
       </label>
       {allowedPortals.length > 1 ? (
         <label>
-          Portal
+          {f.userAdd.portal}
           <select
             className="qn-input"
             value={portal}
-            onChange={(event) => setPortal(event.target.value as (typeof PORTALS)[number]["value"])}
+            onChange={(event) => setPortal(event.target.value as (typeof PORTAL_VALUES)[number])}
           >
             {allowedPortals.map((item) => (
               <option key={item.value} value={item.value}>
@@ -151,13 +156,13 @@ function UserAddForm({
           </select>
         </label>
       ) : allowedPortals.length === 1 ? (
-        <p className="timeline-meta">Account type: {allowedPortals[0].label}</p>
+        <p className="timeline-meta">{f.userAdd.accountType(allowedPortals[0].label)}</p>
       ) : null}
       {effectivePortal === "firm" ? (
         <label>
-          Firm
+          {f.userAdd.firm}
           <select className="qn-input" value={firmId} onChange={(event) => setFirmId(event.target.value)}>
-            {firms.length === 0 ? <option value="">No approved firms</option> : null}
+            {firms.length === 0 ? <option value="">{f.userAdd.noApprovedFirms}</option> : null}
             {firms.map((firm) => (
               <option key={firm.id} value={firm.id}>
                 {firm.name}
@@ -168,7 +173,7 @@ function UserAddForm({
       ) : null}
       {effectivePortal === "staff" ? (
         <label>
-          Staff role
+          {f.userAdd.staffRole}
           <select className="qn-input" value={staffRole} onChange={(event) => setStaffRole(event.target.value)}>
             {roleOptions.map((item) => (
               <option key={item.value} value={item.value}>
@@ -179,12 +184,12 @@ function UserAddForm({
         </label>
       ) : null}
       <label>
-        Reason
+        {f.common.reason}
         <input className="qn-input" value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} />
       </label>
       <div className="qv-actions">
         <button className="btn btn--primary" type="button" disabled={pending || !ready} onClick={() => void submit()}>
-          {pending ? "Creating…" : "Create account"}
+          {pending ? f.userAdd.creating : f.userAdd.create}
         </button>
       </div>
       {message ? <p className="timeline-meta">{message}</p> : null}

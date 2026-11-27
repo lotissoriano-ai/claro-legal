@@ -8,41 +8,40 @@ import {
   adminConsoleRole,
   adminNavigation,
   loadAdminMatters,
+  loadAdminMattersByQuestionnaireTab,
   loadAdminMe,
-  loadMatterQuestionnaireBindings,
   loadQuestionnaires,
 } from "@/lib/admin";
 import { placeName } from "@/lib/matters";
+import { adminListChrome, adminMatterStatusFilters } from "@/modules/m4-locale";
 
-const STATUSES = [
-  { value: "draft", label: "Draft" },
-  { value: "in_progress", label: "In progress" },
-  { value: "review_ready", label: "Ready for review" },
-  { value: "generating", label: "Generating" },
-  { value: "complete", label: "Complete" },
-];
+function mattersPath(base: string, qnaire: "activated" | "pending", q: string, status: string, owner: string) {
+  const params = new URLSearchParams();
+  params.set("qnaire", qnaire);
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  if (owner) params.set("owner", owner);
+  return `${base}?${params.toString()}`;
+}
 
 export default async function AdminMattersPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ offset?: string; q?: string; status?: string; owner?: string }>;
+  searchParams: Promise<{ offset?: string; q?: string; status?: string; owner?: string; qnaire?: string }>;
 }) {
   const { locale } = await params;
+  const { language: lang, copy: c, toolbar, pager } = adminListChrome(locale);
+  const STATUSES = adminMatterStatusFilters(lang);
   const query = await searchParams;
   const q = readQuery(query.q);
   const status = STATUSES.some((item) => item.value === readQuery(query.status, 20)) ? readQuery(query.status, 20) : "";
   const owner = query.owner === "individual" || query.owner === "firm" ? query.owner : "";
   const offset = pageOffset(query.offset);
-  const [nav, me, result, questionnaires] = await Promise.all([
-    adminNavigation(locale),
-    loadAdminMe(),
-    loadAdminMatters(offset, q, status, owner),
-    loadQuestionnaires(),
-  ]);
   const path = `/${locale}/admin/matters`;
-  const matters = result.ok ? result.data.matters : [];
+
+  const [nav, me, questionnaires] = await Promise.all([adminNavigation(locale), loadAdminMe(), loadQuestionnaires()]);
   const canActivate = me.ok && me.data.permissions.includes("questionnaire.publish");
   const published = questionnaires.ok
     ? questionnaires.data.questionnaires.flatMap((questionnaire) =>
@@ -51,47 +50,93 @@ export default async function AdminMattersPage({
           .map((version) => ({ ...version, synthetic: questionnaire.synthetic })),
       )[0]
     : undefined;
-  const bindings =
-    canActivate && published && matters.length > 0
-      ? await loadMatterQuestionnaireBindings(matters.map((matter) => matter.id))
-      : null;
+  const useQuestionnaireTabs = Boolean(canActivate && published);
+  const qnaireTab: "activated" | "pending" = query.qnaire === "activated" ? "activated" : "pending";
+
+  const loaded = useQuestionnaireTabs
+    ? await loadAdminMattersByQuestionnaireTab(offset, q, status, owner, qnaireTab)
+    : null;
+  const plain = loaded ? null : await loadAdminMatters(offset, q, status, owner);
+  const result = loaded
+    ? loaded.ok
+      ? { ok: true as const, data: loaded.data }
+      : { ok: false as const, message: loaded.message }
+    : plain!;
+  const bindings = loaded?.ok ? loaded.bindings : null;
+  const matters = result.ok ? result.data.matters : [];
+
+  const preserveParams = [
+    ...(useQuestionnaireTabs ? [{ name: "qnaire", value: qnaireTab }] : []),
+    ...(status ? [{ name: "status", value: status }] : []),
+    ...(owner ? [{ name: "owner", value: owner }] : []),
+  ];
 
   return (
-    <DashboardShell title="Cases" subtitle="Every case on the platform, across individual clients and law firms." role={adminConsoleRole(me.ok ? me.data : null)} nav={nav}>
+    <DashboardShell title={c.cases.title} subtitle={c.cases.subtitle} role={adminConsoleRole(me.ok ? me.data : null, locale)} nav={nav}>
+      {useQuestionnaireTabs ? (
+        <div className="audit-toolbar" style={{ marginBottom: "0.75rem", gap: "0.5rem", display: "flex" }}>
+          <Link
+            className={qnaireTab === "pending" ? "btn btn--primary btn--small" : "btn btn--small"}
+            href={mattersPath(path, "pending", q, status, owner)}
+            aria-current={qnaireTab === "pending" ? "page" : undefined}
+          >
+            {c.cases.tabQuestionnaireNotActivated}
+          </Link>
+          <Link
+            className={qnaireTab === "activated" ? "btn btn--primary btn--small" : "btn btn--small"}
+            href={mattersPath(path, "activated", q, status, owner)}
+            aria-current={qnaireTab === "activated" ? "page" : undefined}
+          >
+            {c.cases.tabQuestionnaireActivated}
+          </Link>
+        </div>
+      ) : null}
       <ListToolbar
         path={path}
         query={q}
         filter={status}
-        filters={STATUSES}
-        placeholder="Client, firm, or email"
+        filters={[...STATUSES]}
+        placeholder={c.cases.searchPlaceholder}
+        toolbar={toolbar}
+        preserveParams={preserveParams}
         extraFilters={[
           {
             name: "owner",
-            label: "Handled by",
+            label: c.cases.ownerFilterLabel,
             value: owner,
             options: [
-              { value: "individual", label: "Individual client" },
-              { value: "firm", label: "Law firm client" },
+              { value: "individual", label: c.cases.ownerIndividual },
+              { value: "firm", label: c.cases.ownerFirm },
             ],
           },
         ]}
       />
-      <Panel title="All cases" action={result.ok ? <span className="audit-count">{result.data.total} cases</span> : undefined}>
+      <Panel title={c.cases.listPanel} action={result.ok ? <span className="audit-count">{c.cases.casesCount(result.data.total)}</span> : undefined}>
         {!result.ok ? (
           <p className="audit-empty">{result.message}</p>
         ) : matters.length === 0 ? (
-          <p className="audit-empty">{q || status ? "No cases match this search." : "No cases yet."}</p>
+          <p className="audit-empty">
+            {q || status || owner
+              ? c.cases.emptySearch
+              : useQuestionnaireTabs && qnaireTab === "activated"
+                ? c.cases.emptyQuestionnaireActivated
+                : useQuestionnaireTabs && qnaireTab === "pending"
+                  ? c.cases.emptyQuestionnaireNotActivated
+                  : c.cases.empty}
+          </p>
         ) : (
           <div className="audit-scroll">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">Client</th>
-                  <th scope="col">Place</th>
-                  <th scope="col">Package</th>
-                  <th scope="col">Handled by</th>
-                  <th scope="col">Status</th>
-                  {canActivate && published ? <th scope="col">Questionnaire</th> : null}
+                  <th scope="col">{c.cases.colClient}</th>
+                  <th scope="col">{c.cases.colPlace}</th>
+                  <th scope="col">{c.cases.colPackage}</th>
+                  <th scope="col">{c.cases.colOwnerType}</th>
+                  <th scope="col">{c.cases.colPortalAccount}</th>
+                  <th scope="col">{c.cases.colLawFirm}</th>
+                  <th scope="col">{c.cases.colStatus}</th>
+                  {canActivate && published ? <th scope="col">{c.cases.colQuestionnaire}</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -99,24 +144,33 @@ export default async function AdminMattersPage({
                   <tr key={matter.id}>
                     <td>
                       <Link className="admin-link" href={`/${locale}/admin/matters/${matter.id}`}>
-                        {matter.client_name?.trim() || "Client"}
+                        {matter.client_name?.trim() || c.common.client}
                       </Link>
                     </td>
                     <td>{placeName(matter.jurisdiction_code)}</td>
                     <td>{matter.package_name}</td>
-                    <td>{matter.firm_name ?? matter.owner_email ?? "Unassigned"}</td>
                     <td>
-                      <StatusPill value={matter.status} />
+                      {matter.owner_kind === "firm"
+                        ? c.cases.ownerFirm
+                        : matter.owner_kind === "individual"
+                          ? c.cases.ownerIndividual
+                          : c.common.unassigned}
+                    </td>
+                    <td>{matter.handler_email ?? matter.owner_email ?? c.common.unassigned}</td>
+                    <td>{matter.owner_kind === "firm" ? (matter.firm_name ?? c.common.unassigned) : "—"}</td>
+                    <td>
+                      <StatusPill value={matter.status} locale={locale} />
                     </td>
                     {canActivate && published ? (
                       <td>
                         <ActivateQuestionnaire
                           matterId={matter.id}
-                          clientName={matter.client_name?.trim() || "this case"}
+                          clientName={matter.client_name?.trim() || c.common.thisCase}
                           versionId={published.version_id}
                           versionNumber={published.version}
                           synthetic={published.synthetic}
-                          binding={bindings?.ok ? bindings.map.get(matter.id) ?? null : undefined}
+                          binding={bindings?.get(matter.id) ?? undefined}
+                          locale={locale}
                         />
                       </td>
                     ) : null}
@@ -127,7 +181,15 @@ export default async function AdminMattersPage({
           </div>
         )}
         {result.ok ? (
-          <Pager path={path} pages keep={{ q, status, owner }} offset={result.data.offset} limit={result.data.limit} total={result.data.total} />
+          <Pager
+            path={path}
+            pages
+            keep={{ q, status, owner, ...(useQuestionnaireTabs ? { qnaire: qnaireTab } : {}) }}
+            offset={result.data.offset}
+            limit={result.data.limit}
+            total={result.data.total}
+            pager={pager}
+          />
         ) : null}
       </Panel>
     </DashboardShell>

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { SignInForm } from "@/components/auth/SignInForm";
+import { PublicPortalHeader, signInCopy } from "@/modules/m4-locale";
+import { languageOf } from "@/lib/locale";
 
 export default async function SignInPage({
   params,
@@ -13,34 +15,23 @@ export default async function SignInPage({
   const returnTo =
     query.return_to_path?.startsWith("/") && !query.return_to_path.startsWith("//")
       ? query.return_to_path
-      : `/${locale}/dashboard`;
+      : `/${locale}`;
   const loginHint = query.login_hint?.trim() || undefined;
+  const copy = signInCopy(languageOf(locale));
 
   return (
     <div className="app-bg">
       <main className="portal signin-page">
-        <header className="portal-header">
-          <Link className="brand" href="/">
-            <div className="brand-mark" aria-hidden>
-              C
-            </div>
-            <div>
-              <div className="brand-name">Claro Legal</div>
-              <div className="brand-tagline">Clarity in legal paperwork</div>
-            </div>
-          </Link>
-        </header>
+        <PublicPortalHeader homeHref="/" />
         <section className="panel signin-panel">
           <div className="panel-header">
-            <h2 className="signin-title">Sign in</h2>
+            <h2 className="signin-title">{copy.title}</h2>
           </div>
           <div className="panel-body">
-            <p className="qa-note">
-              Use the email and password for your Claro Legal account. Checkout and invitations use the same email.
-            </p>
+            <p className="qa-note">{copy.intro}</p>
             <SignInForm locale={locale} returnToPath={returnTo} loginHint={loginHint} />
             <p className="signin-meta">
-              <Link href="/">Back to home</Link>
+              <Link href="/">{copy.backHome}</Link>
             </p>
           </div>
         </section>

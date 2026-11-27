@@ -2,7 +2,10 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { getAccessTokenAsync, getUserOrRedirect } from "@propelauth/nextjs/server/app-router";
 import { signInRedirectUrl } from "@/lib/signIn";
 import { adminNav } from "@/components/admin/adminNav";
+import { adminPortalCopy } from "@/modules/m4-locale";
+import { languageOf, type AppLanguage } from "@/lib/locale";
 import { requireEnv } from "@/lib/requiredEnv";
+import { displayLanguageFromRequest } from "@/lib/requestLocale";
 
 export type AdminSummary = {
   users: number;
@@ -21,6 +24,8 @@ export type AdminUser = {
   has_client: boolean;
   has_firm: boolean;
   has_staff: boolean;
+  primary_firm_name?: string | null;
+  firm_client_count?: number;
 };
 
 export type AdminMatter = {
@@ -32,6 +37,8 @@ export type AdminMatter = {
   package_name: string;
   firm_name: string | null;
   owner_email: string | null;
+  owner_kind?: "individual" | "firm" | null;
+  handler_email?: string | null;
 };
 
 export type MatterQuestionnaireBinding = {
@@ -57,11 +64,14 @@ export type AdminEntitlement = {
   entitlement_id: string;
   matter_id: string | null;
   package_name: string;
+  package_audience?: string | null;
   status: string;
   expires_at: string | null;
   revision: number;
   user_id?: string | null;
   email?: string | null;
+  grantee_email?: string | null;
+  client_name?: string | null;
   firm_id?: string | null;
   firm_name?: string | null;
 };
@@ -126,22 +136,37 @@ async function adminGet(base: string, path: string): Promise<Response> {
   });
 }
 
-async function loadAdmin<T>(path: string, base: string = apiUrl): Promise<AdminResult<T>> {
+type LoadAdminOptions = {
+  /** When false, 403 returns ok:false (optional enrichments). Default redirects to home. */
+  redirectOnForbidden?: boolean;
+};
+
+async function loadAdmin<T>(
+  path: string,
+  base: string = apiUrl,
+  options?: LoadAdminOptions,
+): Promise<AdminResult<T>> {
   try {
     const response = await adminGet(base, path);
     if (response.status === 401) {
       redirect(signInRedirectUrl("/"));
     }
     if (response.status === 403) {
+      if (options?.redirectOnForbidden === false) {
+        const language = await displayLanguageFromRequest();
+        return { ok: false, message: adminPortalCopy(language).common.platformLoadFailed };
+      }
       redirect("/");
     }
     if (!response.ok) {
-      return { ok: false, message: "Platform data could not be loaded." };
+      const language = await displayLanguageFromRequest();
+      return { ok: false, message: adminPortalCopy(language).common.platformLoadFailed };
     }
     return { ok: true, data: (await response.json()) as T };
   } catch (error) {
     unstable_rethrow(error);
-    return { ok: false, message: "Platform data could not be loaded." };
+    const language = await displayLanguageFromRequest();
+    return { ok: false, message: adminPortalCopy(language).common.platformLoadFailed };
   }
 }
 
@@ -161,19 +186,30 @@ export function loadAdminMe() {
   return loadAdmin<AdminMe>("/api/v1/admin/me");
 }
 
-export function adminConsoleRole(me: AdminMe | null | undefined): string {
-  if (me?.console) {
-    return me.console;
-  }
-  if (me?.roles?.includes("platform_admin")) {
-    return "SuperAdmin";
-  }
-  return "AdminStaff";
+export function adminConsoleRole(me: AdminMe | null | undefined, locale?: string): string {
+  const lang: AppLanguage = languageOf(locale);
+  const labels = adminPortalCopy(lang).role;
+  const isSuper =
+    me?.console === "SuperAdmin" || Boolean(me?.roles?.includes("platform_admin"));
+  return isSuper ? labels.superAdmin : labels.adminStaff;
 }
 
 export async function adminNavigation(locale: string) {
   const me = await loadAdminMe();
-  return adminNav(locale, me.ok ? me.data.permissions : []);
+  return adminNav(locale, me.ok ? me.data.permissions : [], me.ok ? me.data.console : undefined);
+}
+
+export type AdminFirmUserClients = {
+  user: { id: string; email: string | null; display_name: string | null };
+  matters: AdminMatter[];
+};
+
+export function loadAdminFirmUserClients(userId: string) {
+  return loadAdmin<AdminFirmUserClients>(`/api/v1/admin/users/${encodeURIComponent(userId)}/firm-clients`);
+}
+
+export function adminIsSuperAdmin(me: AdminMe | null | undefined): boolean {
+  return me?.console === "SuperAdmin" || Boolean(me?.roles?.includes("platform_admin"));
 }
 
 const LIST_SIZE = 10;
@@ -202,6 +238,60 @@ export function loadAdminMatters(offset = 0, q = "", status = "", owner = "") {
   return loadAdmin<Page<{ matters: AdminMatter[] }>>(
     listPath("/api/v1/admin/matters", offset, q, { status, owner }),
   );
+}
+
+const MATTER_SCAN_CAP = 5000;
+const BINDING_CHUNK = 100;
+
+/** Filter cases by questionnaire activation (bindings live in Case API). */
+export async function loadAdminMattersByQuestionnaireTab(
+  offset: number,
+  q: string,
+  status: string,
+  owner: string,
+  tab: "activated" | "pending",
+) {
+  const matters: AdminMatter[] = [];
+  let scanOffset = 0;
+  let platformTotal = 0;
+  for (;;) {
+    const batch = await loadAdminMatters(scanOffset, q, status, owner);
+    if (!batch.ok) {
+      return { ok: false as const, message: batch.message, bindings: new Map<string, MatterQuestionnaireBinding>() };
+    }
+    platformTotal = batch.data.total;
+    matters.push(...batch.data.matters);
+    scanOffset += batch.data.limit;
+    if (batch.data.matters.length === 0 || matters.length >= platformTotal || matters.length >= MATTER_SCAN_CAP) {
+      break;
+    }
+  }
+  const bindings = new Map<string, MatterQuestionnaireBinding>();
+  for (let i = 0; i < matters.length; i += BINDING_CHUNK) {
+    const chunk = matters.slice(i, i + BINDING_CHUNK).map((matter) => matter.id);
+    const part = await loadMatterQuestionnaireBindings(chunk);
+    if (!part.ok) {
+      return {
+        ok: false as const,
+        message: "Questionnaire activation status could not be loaded.",
+        bindings,
+      };
+    }
+    for (const [id, binding] of part.map) {
+      bindings.set(id, binding);
+    }
+  }
+  const filtered = matters.filter((matter) => (tab === "activated" ? bindings.has(matter.id) : !bindings.has(matter.id)));
+  return {
+    ok: true as const,
+    data: {
+      matters: filtered.slice(offset, offset + LIST_SIZE),
+      total: filtered.length,
+      offset,
+      limit: LIST_SIZE,
+    },
+    bindings,
+  };
 }
 
 export function loadAdminUser(userId: string) {
@@ -272,7 +362,9 @@ export type RolePermissionCatalog = {
 };
 
 export function loadAdminRoleCatalog() {
-  return loadAdmin<RolePermissionCatalog>("/api/v1/admin/role-permissions");
+  return loadAdmin<RolePermissionCatalog>("/api/v1/admin/role-permissions", apiUrl, {
+    redirectOnForbidden: false,
+  });
 }
 
 export function loadAccessAudit(offset = 0, q = "", record = "") {

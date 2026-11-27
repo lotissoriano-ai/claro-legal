@@ -4,8 +4,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { postAccess } from "@/components/admin/accessClient";
 import { Modal } from "@/components/admin/Modal";
+import { adminCopyForRoute } from "@/modules/m4-locale";
 
-export function EntitlementAdjust({ entitlementId, revision }: { entitlementId: string; revision: number }) {
+export function EntitlementAdjust({
+  entitlementId,
+  revision,
+  locale,
+}: {
+  entitlementId: string;
+  revision: number;
+  locale: string;
+}) {
+  const c = adminCopyForRoute(locale);
+  const { actions, entitlementAdjust: adj, filters: f } = c;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -26,7 +37,7 @@ export function EntitlementAdjust({ entitlementId, revision }: { entitlementId: 
     });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "The adjustment could not be saved.");
+      setMessage(result.message ?? adj.saveFailed);
       return;
     }
     setOpen(false);
@@ -36,30 +47,30 @@ export function EntitlementAdjust({ entitlementId, revision }: { entitlementId: 
   return (
     <>
       <button className="btn" type="button" onClick={() => setOpen(true)}>
-        Adjust
+        {actions.adjust}
       </button>
       {open ? (
-        <Modal title="Adjust access" onClose={() => setOpen(false)}>
+        <Modal title={adj.title} onClose={() => setOpen(false)}>
           <div className="qv-form">
-            <p className="timeline-meta">The original entitlement stays on record. This adds a new adjustment.</p>
+            <p className="timeline-meta">{adj.intro}</p>
             <label>
-              Reason
+              {adj.reason}
               <input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} />
             </label>
             <label>
-              Status
+              {adj.status}
               <select value={status} onChange={(event) => setStatus(event.target.value)}>
-                <option value="">Keep the current status</option>
-                <option value="active">Active</option>
-                <option value="revoked">Revoked</option>
+                <option value="">{adj.keepStatus}</option>
+                <option value="active">{f.active}</option>
+                <option value="revoked">{f.revoked}</option>
               </select>
             </label>
             <label>
-              Expiry
+              {adj.expiry}
               <input type="date" value={expiry} onChange={(event) => setExpiry(event.target.value)} />
             </label>
             <button className="btn btn--primary" type="button" disabled={pending || reason.trim().length < 5 || (!status && !expiry)} onClick={save}>
-              {pending ? "Saving…" : "Save adjustment"}
+              {pending ? adj.saving : adj.save}
             </button>
             {message ? <p className="timeline-meta">{message}</p> : null}
           </div>

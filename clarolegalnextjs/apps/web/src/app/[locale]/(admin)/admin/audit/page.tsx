@@ -3,42 +3,49 @@ import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAccessAudit, loadAdminMe, loadCaseAudit, type AdminAuditEvent } from "@/lib/admin";
+import { adminAuditRecordFilters, adminListChrome, type AdminPortalCopy } from "@/modules/m4-locale";
 
-function person(event: AdminAuditEvent) {
+function person(event: AdminAuditEvent, copy: AdminPortalCopy["audit"]) {
   if (event.actor_email) return event.actor_email;
-  if (event.actor_user_id) return "Staff";
-  return "System";
+  if (event.actor_user_id) return copy.staffActor;
+  return copy.systemActor;
 }
 
-function AuditTable({ events, searching }: { events: AdminAuditEvent[]; searching: boolean }) {
+function AuditTable({
+  events,
+  searching,
+  copy,
+  language,
+}: {
+  events: AdminAuditEvent[];
+  searching: boolean;
+  copy: AdminPortalCopy["audit"];
+  language: ReturnType<typeof adminListChrome>["language"];
+}) {
   if (events.length === 0) {
-    return (
-      <p className="audit-empty">
-        {searching ? "No events match this search." : "No events recorded yet."}
-      </p>
-    );
+    return <p className="audit-empty">{searching ? copy.emptySearch : copy.empty}</p>;
   }
   return (
     <div className="audit-scroll">
       <table className="audit-table">
         <thead>
           <tr>
-            <th scope="col">When</th>
-            <th scope="col">Event</th>
-            <th scope="col">Changed by</th>
-            <th scope="col">Applies to</th>
-            <th scope="col">Reason</th>
+            <th scope="col">{copy.colWhen}</th>
+            <th scope="col">{copy.colEvent}</th>
+            <th scope="col">{copy.colBy}</th>
+            <th scope="col">{copy.colApplies}</th>
+            <th scope="col">{copy.colReason}</th>
           </tr>
         </thead>
         <tbody>
           {events.map((event) => (
             <tr key={event.id}>
               <td className="audit-when">
-                <time dateTime={event.occurred_at}>{formatTime(event.occurred_at)}</time>
+                <time dateTime={event.occurred_at}>{formatTime(event.occurred_at, language)}</time>
               </td>
-              <td className="audit-action">{actionLabel(event.action)}</td>
-              <td>{person(event)}</td>
-              <td>{recordLabel(event.target_type)}</td>
+              <td className="audit-action">{actionLabel(event.action, language)}</td>
+              <td>{person(event, copy)}</td>
+              <td>{recordLabel(event.target_type, language)}</td>
               <td className="audit-reason">{event.reason ?? <span className="audit-muted">—</span>}</td>
             </tr>
           ))}
@@ -48,20 +55,8 @@ function AuditTable({ events, searching }: { events: AdminAuditEvent[]; searchin
   );
 }
 
-const RECORDS = [
-  { value: "app_user", label: "Account" },
-  { value: "firm", label: "Firm" },
-  { value: "firm_membership", label: "Firm membership" },
-  { value: "entitlement", label: "Entitlement" },
-  { value: "staff_role_grant", label: "Staff role" },
-  { value: "questionnaire_version", label: "Questionnaire version" },
-  { value: "questionnaire_draft", label: "Questionnaire draft" },
-  { value: "matter", label: "Matter" },
-  { value: "matter_answer", label: "Answer" },
-];
-
-function countLabel(total: number) {
-  return `${total} ${total === 1 ? "event" : "events"}`;
+function countLabel(total: number, copy: AdminPortalCopy["audit"]) {
+  return copy.eventCount(total);
 }
 
 export default async function AdminAuditPage({
@@ -72,6 +67,8 @@ export default async function AdminAuditPage({
   searchParams: Promise<{ access?: string; cases?: string; q?: string; record?: string }>;
 }) {
   const { locale } = await params;
+  const { language: lang, copy: c, toolbar, pager } = adminListChrome(locale);
+  const RECORDS = adminAuditRecordFilters(lang);
   const query = await searchParams;
   const q = readQuery(query.q);
   const requested = readQuery(query.record, 60);
@@ -88,9 +85,9 @@ export default async function AdminAuditPage({
 
   return (
     <DashboardShell
-      title="Audit log"
-      subtitle="A record of staff changes. Accounts and questionnaires are listed separately."
-      role={adminConsoleRole(me.ok ? me.data : null)}
+      title={c.audit.title}
+      subtitle={c.audit.subtitle}
+      role={adminConsoleRole(me.ok ? me.data : null, locale)}
       nav={nav}
     >
       <ListToolbar
@@ -98,20 +95,21 @@ export default async function AdminAuditPage({
         query={q}
         filter={record}
         filterName="record"
-        filterLabel="Record"
+        filterLabel={c.audit.recordFilterLabel}
         filters={RECORDS}
-        placeholder="Event, person, or reason"
+        placeholder={c.audit.searchPlaceholder}
+        toolbar={toolbar}
       />
 
       <Panel
-        title="Access"
-        hint="Staff account and entitlement actions recorded by the access API."
-        action={access.ok ? <span className="audit-count">{countLabel(access.data.total)}</span> : undefined}
+        title={c.audit.accessPanel}
+        hint={c.audit.accessHint}
+        action={access.ok ? <span className="audit-count">{countLabel(access.data.total, c.audit)}</span> : undefined}
       >
-        <p className="audit-intro">Accounts, firms, memberships, entitlements, and staff roles.</p>
+        <p className="audit-intro">{c.audit.accessIntro}</p>
         {access.ok ? (
           <>
-            <AuditTable events={access.data.events} searching={Boolean(q || record)} />
+            <AuditTable events={access.data.events} searching={Boolean(q || record)} copy={c.audit} language={lang} />
             <Pager
               path={path}
               param="access"
@@ -120,6 +118,7 @@ export default async function AdminAuditPage({
               offset={access.data.offset}
               limit={access.data.limit}
               total={access.data.total}
+              pager={pager}
             />
           </>
         ) : (
@@ -128,14 +127,14 @@ export default async function AdminAuditPage({
       </Panel>
 
       <Panel
-        title="Questionnaires and cases"
-        hint="Draft edits, questionnaire steps, and case progress from the case API."
-        action={cases.ok ? <span className="audit-count">{countLabel(cases.data.total)}</span> : undefined}
+        title={c.audit.casesPanel}
+        hint={c.audit.casesHint}
+        action={cases.ok ? <span className="audit-count">{countLabel(cases.data.total, c.audit)}</span> : undefined}
       >
-        <p className="audit-intro">Drafts, published versions, customer approvals, and answer access.</p>
+        <p className="audit-intro">{c.audit.casesIntro}</p>
         {cases.ok ? (
           <>
-            <AuditTable events={cases.data.events} searching={Boolean(q || record)} />
+            <AuditTable events={cases.data.events} searching={Boolean(q || record)} copy={c.audit} language={lang} />
             <Pager
               path={path}
               param="cases"
@@ -144,6 +143,7 @@ export default async function AdminAuditPage({
               offset={cases.data.offset}
               limit={cases.data.limit}
               total={cases.data.total}
+              pager={pager}
             />
           </>
         ) : (

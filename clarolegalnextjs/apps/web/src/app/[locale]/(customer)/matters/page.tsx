@@ -1,12 +1,10 @@
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { MatterTable } from "@/components/matters/MatterTable";
 import { loadMatterList } from "@/lib/matters";
-
-const customerNav = (locale: string) => [
-  { href: `/${locale}/dashboard`, label: "Overview", icon: "◫" },
-  { href: `/${locale}/matters`, label: "My matters", icon: "§" },
-  { href: `/${locale}/account/settings`, label: "Settings", icon: "⚙" },
-];
+import { customerNav } from "@/lib/portalNav";
+import { customerPortalCopy } from "@/modules/m4-locale";
+import { shellCopy } from "@/i18n/shell";
+import { languageOf } from "@/lib/locale";
 
 export default async function MattersListPage({
   params,
@@ -14,21 +12,25 @@ export default async function MattersListPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const result = await loadMatterList("me");
+  const lang = languageOf(locale);
+  const t = shellCopy(lang);
+  const c = customerPortalCopy(lang);
+  const result = await loadMatterList("me", lang);
 
   return (
     <DashboardShell
-      title="My matters"
-      subtitle="Each case keeps its own questionnaire and saved answers."
-      role="Client"
+      title={t.nav.matters}
+      subtitle={c.matters.listSubtitle}
+      role={c.roleClient}
       nav={customerNav(locale)}
     >
-      <Panel title="Your cases" action={result.ok ? <span className="audit-count">{result.matters.length}</span> : undefined}>
+      <Panel title={c.matters.panelTitle} action={result.ok ? <span className="audit-count">{result.matters.length}</span> : undefined}>
         {result.ok ? (
           <MatterTable
             matters={result.matters}
             lead="matter"
-            empty="No case is assigned to this login yet."
+            empty={c.matters.empty}
+            locale={locale}
             hrefFor={(matter) => `/${locale}/matters/${matter.id}/overview`}
           />
         ) : (

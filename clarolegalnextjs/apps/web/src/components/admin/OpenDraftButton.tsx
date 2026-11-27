@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { adminFormsCopy, adminRouteLanguage } from "@/modules/m4-locale";
 
 export function OpenDraftButton({
   code,
@@ -13,6 +14,7 @@ export function OpenDraftButton({
   compact?: boolean;
   copyOnly?: boolean;
 }) {
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -27,13 +29,13 @@ export function OpenDraftButton({
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.id) {
-        setMessage(body?.error?.message ?? "The draft could not be opened.");
+        setMessage(body?.error?.message ?? f.openDraft.openFailed);
         setPending(false);
         return;
       }
       window.location.assign(`/${locale}/admin/questionnaires/drafts/${body.id}`);
     } catch {
-      setMessage("The draft could not be opened.");
+      setMessage(f.openDraft.openFailed);
       setPending(false);
     }
   }
@@ -41,15 +43,11 @@ export function OpenDraftButton({
   return (
     <div className="qv-actions">
       <button className="btn btn--primary" type="button" onClick={openDraft} disabled={pending}>
-        {pending ? "Opening draft…" : copyOnly ? "Open draft to edit copy" : "Create draft to edit"}
+        {pending ? f.openDraft.opening : copyOnly ? f.openDraft.openCopy : f.openDraft.createDraft}
       </button>
       {message ? <p className="qv-warning">{message}</p> : null}
       {compact ? null : (
-        <p className="timeline-meta">
-          {copyOnly
-            ? "Opens the working draft so you can change English and Spanish labels and help, then publish when ready."
-            : "Opens a draft copy. The published version stays as it is until you publish the draft."}
-        </p>
+        <p className="timeline-meta">{copyOnly ? f.openDraft.hintCopyOnly : f.openDraft.hintCreate}</p>
       )}
     </div>
   );

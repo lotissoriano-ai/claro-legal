@@ -3,13 +3,10 @@ import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel, StatCard } from "@/components/dashboard/DashboardShell";
 import { CaseGuide } from "@/components/matters/CaseGuide";
 import { MatterTable } from "@/components/matters/MatterTable";
-import { caseKind, clientLabel, loadMatterList, placeName, questionnaireAction } from "@/lib/matters";
-
-const firmNav = (locale: string) => [
-  { href: `/${locale}/firm/dashboard`, label: "Overview", icon: "◫" },
-  { href: `/${locale}/firm/matters`, label: "Client matters", icon: "§" },
-  { href: `/${locale}/firm/account`, label: "Firm profile", icon: "⚙" },
-];
+import { loadMatterList, placeName } from "@/lib/matters";
+import { firmNav } from "@/lib/portalNav";
+import { adminRouteLanguage, firmCopyForRoute } from "@/modules/m4-locale";
+import { caseKindLabel, questionnaireCta } from "@/modules/m4-locale/copy/matterDisplay";
 
 export default async function FirmDashboardPage({
   params,
@@ -17,82 +14,81 @@ export default async function FirmDashboardPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const result = await loadMatterList("firm");
+  const lang = adminRouteLanguage(locale);
+  const f = firmCopyForRoute(locale);
+  const result = await loadMatterList("firm", lang);
   const matters = result.ok ? result.matters : [];
-  const firmName = matters.find((matter) => matter.firm_name)?.firm_name ?? "Your firm";
+  const firmName = matters.find((matter) => matter.firm_name)?.firm_name ?? f.common.yourFirm;
   const open = matters.filter((matter) => matter.status === "draft" || matter.status === "in_progress");
   const complete = matters.filter((matter) => matter.status === "complete").length;
   const attention = open[0];
 
   return (
-    <DashboardShell
-      title={firmName}
-      subtitle="Client cases assigned to this firm."
-      role="Law firm"
-      nav={firmNav(locale)}
-    >
+    <DashboardShell title={firmName} subtitle={f.dashboard.subtitle} role={f.roleFirm} nav={firmNav(locale)}>
       <div className="stats-grid">
-        <StatCard label="Client cases" value={String(matters.length)} hint="Assigned to this firm" />
-        <StatCard label="Still open" value={String(open.length)} hint="Questionnaire not finished" />
-        <StatCard label="Complete" value={String(complete)} hint="Required answers finished" />
+        <StatCard label={f.dashboard.statsCases} value={String(matters.length)} hint={f.dashboard.statsCasesHint} />
+        <StatCard label={f.dashboard.statsOpen} value={String(open.length)} hint={f.dashboard.statsOpenHint} />
+        <StatCard label={f.dashboard.statsComplete} value={String(complete)} hint={f.dashboard.statsCompleteHint} />
       </div>
 
       {!result.ok ? (
-        <Panel title="Client cases">
+        <Panel title={f.dashboard.panelCases}>
           <p className="audit-empty">{result.message}</p>
         </Panel>
       ) : (
         <div className="portal-split">
-          <Panel title="Needs attention" action={attention ? <StatusPill value={attention.status} /> : undefined}>
+          <Panel
+            title={f.dashboard.panelAttention}
+            action={attention ? <StatusPill value={attention.status} locale={locale} /> : undefined}
+          >
             {attention ? (
               <>
                 <dl className="fact-grid">
                   <div>
-                    <dt>Client</dt>
-                    <dd>{clientLabel(attention)}</dd>
+                    <dt>{f.common.client}</dt>
+                    <dd>{attention.client_name?.trim() || f.common.client}</dd>
                   </div>
                   <div>
-                    <dt>Matter</dt>
-                    <dd>{caseKind(attention)}</dd>
+                    <dt>{f.common.matter}</dt>
+                    <dd>{caseKindLabel(attention.matter_type_code, lang)}</dd>
                   </div>
                   <div>
-                    <dt>Place</dt>
+                    <dt>{f.common.place}</dt>
                     <dd>{placeName(attention.jurisdiction_code)}</dd>
                   </div>
                   <div>
-                    <dt>Waiting</dt>
-                    <dd>{open.length === 1 ? "1 open case" : `${open.length} open cases`}</dd>
+                    <dt>{f.common.waiting}</dt>
+                    <dd>{f.common.openCases(open.length)}</dd>
                   </div>
                 </dl>
                 <div className="portal-actions">
                   <Link className="btn btn--primary" href={`/${locale}/firm/matters/${attention.id}/questionnaire`}>
-                    {questionnaireAction(attention.status)}
+                    {questionnaireCta(attention.status, lang)}
                   </Link>
                   <Link className="btn" href={`/${locale}/firm/matters/${attention.id}`}>
-                    Open case
+                    {f.common.openCase}
                   </Link>
                 </div>
               </>
             ) : (
               <p className="audit-empty">
-                {matters.length === 0
-                  ? "No client cases are assigned to this firm yet."
-                  : "Every assigned questionnaire is complete."}
+                {matters.length === 0 ? f.dashboard.emptyNoCases : f.dashboard.emptyAllComplete}
               </p>
             )}
           </Panel>
-          <Panel title="How a client case moves">
-            <CaseGuide audience="firm" />
+          <Panel title={f.dashboard.panelHowMoves}>
+            <CaseGuide audience="firm" locale={locale} />
           </Panel>
         </div>
       )}
 
       {result.ok && matters.length > 0 ? (
-        <Panel title="All client cases" action={<span className="audit-count">{matters.length}</span>}>
+        <Panel title={f.dashboard.panelAllCases} action={<span className="audit-count">{matters.length}</span>}>
           <MatterTable
             matters={matters}
             lead="client"
-            empty="No client cases are assigned to this firm yet."
+            empty={f.dashboard.emptyNoCases}
+            locale={locale}
             hrefFor={(matter) => `/${locale}/firm/matters/${matter.id}`}
           />
         </Panel>

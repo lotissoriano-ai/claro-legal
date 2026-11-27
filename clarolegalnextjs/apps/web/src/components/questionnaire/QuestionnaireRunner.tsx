@@ -7,10 +7,14 @@ import {
   fieldKey,
   personNameIncomplete,
   problemSummary,
-  questionnaireMessage,
 } from "@/components/questionnaire/questionnaireMessages";
-
-type Localized = { en?: string; es?: string };
+import { questionnaireUi } from "@/i18n/questionnaireUi";
+import type { questionnaireNotices } from "@/i18n/questionnaireNotices";
+import {
+  QuestionnaireLocaleToolbar,
+  useQuestionnaireDisplay,
+  type Localized,
+} from "@/modules/m4-locale";
 type Option = { value: string; label: Localized };
 type Question = {
   key: string;
@@ -77,26 +81,9 @@ type SaveStatus = "idle" | "saving" | "saved" | "retrying" | "failed";
 
 const DEBOUNCE_MS = 500;
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
-const PERIODS = [
-  ["weekly", "Weekly"],
-  ["every_two_weeks", "Every two weeks"],
-  ["twice_monthly", "Twice a month"],
-  ["monthly", "Monthly"],
-  ["yearly", "Yearly"],
-] as const;
-const NAME_PARTS = [
-  ["first", "First"],
-  ["middle", "Middle"],
-  ["last", "Last"],
-] as const;
-const ADDRESS_PARTS = [
-  ["line1", "Street address"],
-  ["line2", "Apartment, suite (optional)"],
-  ["city", "City"],
-  ["state", "State"],
-  ["postal_code", "ZIP code"],
-] as const;
-const message = questionnaireMessage;
+const PERIOD_KEYS = ["weekly", "every_two_weeks", "twice_monthly", "monthly", "yearly"] as const;
+const NAME_PART_KEYS = ["first", "middle", "last"] as const;
+const ADDRESS_PART_KEYS = ["line1", "line2", "city", "state", "postal_code"] as const;
 
 type LocalDraftSnapshot = {
   revision: number;
@@ -254,7 +241,7 @@ export function QuestionnaireRunner({
   exitHref: string;
 }) {
   const router = useRouter();
-  const pick = useCallback((text: Localized | null | undefined) => (text ? (text[locale as "en" | "es"] ?? text.en ?? "") : ""), [locale]);
+  const { lang, ui, notices, pick, message } = useQuestionnaireDisplay(locale);
   const endpoint = `/api/matters/${matterId}/questionnaire`;
 
   const [phase, setPhase] = useState<"loading" | "not_started" | "ready" | "error">("loading");
@@ -368,13 +355,11 @@ export function QuestionnaireRunner({
     }
     if (!response.ok) {
       if (response.status === 503) {
-        setLoadError(
-          "The case service is not running. Start the stack case-api container (port 8011), then reload this page.",
-        );
+        setLoadError(notices.loadCaseServiceDown);
       } else if (response.status === 404) {
-        setLoadError("This case is not available.");
+        setLoadError(notices.loadNotAvailable);
       } else {
-        setLoadError("The questionnaire could not be loaded.");
+        setLoadError(notices.loadFailed);
       }
       setPhase("error");
       return false;
@@ -382,14 +367,14 @@ export function QuestionnaireRunner({
     adopt((await response.json()) as QuestionnaireState, true);
     setPhase("ready");
     return true;
-  }, [adopt, endpoint]);
+  }, [adopt, endpoint, notices]);
 
   useEffect(() => {
     reload().catch(() => {
-      setLoadError("The questionnaire could not be loaded.");
+      setLoadError(notices.loadFailed);
       setPhase("error");
     });
-  }, [reload]);
+  }, [reload, notices.loadFailed]);
 
   const buildPending = useCallback((): Pending | null => {
     const keys: string[] = [];
@@ -453,7 +438,7 @@ export function QuestionnaireRunner({
           pending.current = null;
           adopt(data.state, false);
           if (data.invalidated.length) {
-            setNotice("A change affected later answers. They are kept, but marked where they no longer apply.");
+            setNotice(notices.invalidatedBranch);
           } else {
             setNotice(null);
           }
@@ -476,7 +461,7 @@ export function QuestionnaireRunner({
           removals.current.unshift(...work.body.remove_instances);
           pending.current = null;
           await reload();
-          setNotice("These answers were also changed somewhere else. The latest version was loaded and your edits were saved on top of it.");
+          setNotice(notices.conflictMerge);
           pending.current = buildPending();
           if (!pending.current) return true;
           continue;
@@ -496,24 +481,24 @@ export function QuestionnaireRunner({
               for (const key of work.keys) delete local.drafts[key];
               writeLocalDraft(matterId, { ...local, drafts: local.drafts });
             }
-            setNotice("This value did not pass validation. Your last saved answers are still on the server.");
+            setNotice(notices.validationReject);
             setStatus("saved");
           } else {
-            setNotice("Some answers could not be saved. Please check the highlighted fields.");
+            setNotice(notices.saveFailedFields);
             setStatus(dirty.current.size ? "idle" : "saved");
           }
           return false;
         }
         if (response.status === 401) {
-          setNotice("You were signed out. Sign in again; unsaved answers on this page will be lost if you close it.");
+          setNotice(notices.signedOut);
         } else {
-          setNotice("Your answers could not be saved.");
+          setNotice(notices.saveFailed);
         }
         setStatus("failed");
         return false;
       }
     },
-    [adopt, buildPending, endpoint, reload],
+    [adopt, buildPending, endpoint, reload, notices],
   );
 
   const flush = useCallback(
@@ -616,7 +601,7 @@ export function QuestionnaireRunner({
           setPhase("not_started");
           return;
         }
-        setLoadError("The questionnaire could not be started.");
+        setLoadError(notices.startFailed);
         setPhase("error");
         return;
       }
@@ -688,14 +673,14 @@ export function QuestionnaireRunner({
           nextErrors[item.instance_id === undefined ? `group|${item.field}` : fieldKey(item.field, item.instance_id ?? null)] = item.code;
         }
         setErrors((previous) => ({ ...previous, ...nextErrors }));
-        setNotice("Please complete the highlighted answers on this page.");
+        setNotice(notices.completeHighlighted);
         const first = error.field_errors[0];
         focusField(first.instance_id === undefined ? `group|${first.field}` : fieldKey(first.field, first.instance_id ?? null));
       } else if (response.status === 409 || response.status === 404) {
         await reload();
-        setNotice("The questionnaire was updated. Check this page and continue again.");
+        setNotice(notices.revisionUpdated);
       } else {
-        setNotice("Could not continue. Try again.");
+        setNotice(notices.continueFailed);
       }
     } finally {
       setBusy(false);
@@ -709,7 +694,7 @@ export function QuestionnaireRunner({
   }
 
   async function removeItem(instanceId: string) {
-    if (!window.confirm("Remove this item and every answer in it?")) return;
+    if (!window.confirm(notices.confirmRemoveGroup)) return;
     removals.current.push(instanceId);
     await flush();
   }
@@ -718,7 +703,7 @@ export function QuestionnaireRunner({
     setBusy(true);
     try {
       const saved = await flush();
-      if (!saved && !window.confirm("Some answers are not saved yet. Leave anyway and lose them?")) {
+      if (!saved && !window.confirm(notices.confirmLeaveUnsaved)) {
         return;
       }
       if (!saved) {
@@ -783,38 +768,38 @@ export function QuestionnaireRunner({
   const problems = entry ? blocking(entry, drafts, errors) : [];
   const resume = state.entries.find((item) => item.id === state.resume_entry) ?? null;
 
-  const statusText = {
-    idle: dirty.current.size ? "Unsaved changes" : "",
-    saving: "Saving…",
-    saved: "All changes saved",
-    retrying: "Connection problem — retrying…",
-    failed: "Not saved",
-  }[status];
+  const statusText =
+    status === "idle"
+      ? dirty.current.size
+        ? ui.save.idleUnsaved
+        : ""
+      : ui.save[status];
 
   return (
     <div className="qn">
+      <QuestionnaireLocaleToolbar matterId={matterId} />
       <div className="qn-progress" aria-label={`${state.progress.percent}% of required answers`}>
         <div className="qn-progress-bar" style={{ width: `${state.progress.percent}%` }} />
       </div>
       <p className="timeline-meta">
-        {state.progress.required_answered} of {state.progress.required_total} required answers · version {state.questionnaire.version}
+        {ui.progressRequired(state.progress.required_answered, state.progress.required_total, state.questionnaire.version)}
         <span className={`qn-status qn-status--${status}`} aria-live="polite">
           {statusText}
         </span>
         {status === "failed" ? (
           <button type="button" className="btn btn--quiet" onClick={() => void flush()}>
-            Retry now
+            {ui.save.retryNow}
           </button>
         ) : null}
       </p>
       {welcome && resume ? (
         <div className="callout" role="status">
-          <strong>Welcome back</strong>
+          <strong>{ui.welcomeBack}</strong>
           <p>
-            Continue where you left off: {entryTitle(resume)}.
+            {ui.continueWhere} {entryTitle(resume)}.
           </p>
           <button type="button" className="btn btn--quiet" onClick={() => setWelcome(false)}>
-            Dismiss
+            {ui.dismiss}
           </button>
         </div>
       ) : null}
@@ -850,7 +835,7 @@ export function QuestionnaireRunner({
           ) : finished ? (
             <>
               <div className="panel-header">
-                <h2>{state.progress.complete ? "Questionnaire complete" : "Some answers are still needed"}</h2>
+                <h2>{state.progress.complete ? ui.questionnaireComplete : ui.answersNeeded}</h2>
               </div>
               <div className="panel-body">
                 {state.progress.complete ? (
@@ -906,7 +891,7 @@ export function QuestionnaireRunner({
                             className="qn-summary-jump"
                             onClick={() => focusField(problem.key)}
                           >
-                            {problemSummary(entry, problem, pick)}
+                            {problemSummary(entry, problem, pick, lang)}
                           </button>
                         </li>
                       ))}
@@ -917,6 +902,8 @@ export function QuestionnaireRunner({
                   <GroupEditor
                     group={entry}
                     pick={pick}
+                    actions={notices.actions}
+                    noneYet={notices.groupNoneYet}
                     error={message(errors[`group|${entry.group}`])}
                     onAdd={() => void addItem(entry)}
                     onRemove={(id) => void removeItem(id)}
@@ -931,8 +918,10 @@ export function QuestionnaireRunner({
                         id={key}
                         question={question}
                         pick={pick}
+                        ui={ui}
+                        sensitivePlaceholder={notices.sensitivePlaceholder}
                         value={drafts[key] ?? draftFrom(question)}
-                        error={message(errors[key] ?? problem?.code)}
+                        error={message(errors[key] ?? problem?.code ?? undefined)}
                         onChange={(value) => edit(key, value)}
                       />
                     );
@@ -944,10 +933,10 @@ export function QuestionnaireRunner({
           {paused ? null : (
           <div className="qn-actions">
             <button type="button" className="btn btn--quiet" onClick={() => void go(visible[index - 1]?.id ?? null)} disabled={busy || index <= 0 || finished}>
-              Back
+              {notices.actions.back}
             </button>
             <button type="button" className="btn btn--quiet" onClick={() => void saveAndExit()} disabled={busy}>
-              Save later
+              {notices.actions.saveLater}
             </button>
             {!finished ? (
               <button
@@ -957,7 +946,7 @@ export function QuestionnaireRunner({
                 aria-describedby={problems.length > 0 ? "qn-step-summary" : undefined}
                 onClick={() => void next()}
               >
-                {index === visible.length - 1 ? "Finish questionnaire" : "Continue"}
+                {index === visible.length - 1 ? notices.actions.finish : notices.actions.continue}
               </button>
             ) : null}
           </div>
@@ -971,34 +960,37 @@ export function QuestionnaireRunner({
 function GroupEditor({
   group,
   pick,
+  actions,
+  noneYet,
   error,
   onAdd,
   onRemove,
 }: {
   group: GroupEntry;
   pick: (text: Localized | null | undefined) => string;
+  actions: ReturnType<typeof questionnaireNotices>["actions"];
+  noneYet: string;
   error: string | null;
   onAdd: () => void;
   onRemove: (id: string) => void;
 }) {
+  const label = pick(group.label);
   return (
     <div className={`qn-field${error ? " qn-field--invalid" : ""}`} data-field={`group|${group.group}`} tabIndex={-1}>
-      <p className="timeline-meta">
-        Add each {pick(group.label).toLowerCase()} here, up to {group.max_items}. Continue to answer the questions for each one.
-      </p>
-      {group.instances.length === 0 ? <p className="timeline-meta">None added yet.</p> : null}
+      <p className="timeline-meta">{actions.addGroupItem(label, group.max_items)}</p>
+      {group.instances.length === 0 ? <p className="timeline-meta">{noneYet}</p> : null}
       <ul className="qn-items">
         {group.instances.map((instance) => (
           <li key={instance.id}>
-            {pick(group.label)} {instance.number}
+            {label} {instance.number}
             <button type="button" className="btn btn--quiet" onClick={() => onRemove(instance.id)}>
-              Remove
+              {actions.removeGroup}
             </button>
           </li>
         ))}
       </ul>
       <button type="button" className="btn" onClick={onAdd} disabled={!group.can_add}>
-        Add {pick(group.label).toLowerCase()}
+        {actions.addGroup(label)}
       </button>
       {error ? <p className="qn-error">{error}</p> : null}
     </div>
@@ -1009,6 +1001,8 @@ function Field({
   id,
   question,
   pick,
+  ui,
+  sensitivePlaceholder,
   value,
   error,
   onChange,
@@ -1016,6 +1010,8 @@ function Field({
   id: string;
   question: Question;
   pick: (text: Localized | null | undefined) => string;
+  ui: ReturnType<typeof questionnaireUi>;
+  sensitivePlaceholder: string;
   value: unknown;
   error: string | null;
   onChange: (value: unknown) => void;
@@ -1065,7 +1061,7 @@ function Field({
           className="qn-input"
           type="password"
           autoComplete="off"
-          placeholder={isSet ? "Saved and hidden — type to replace" : ""}
+          placeholder={isSet ? sensitivePlaceholder : ""}
           value={text}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -1074,10 +1070,13 @@ function Field({
     }
     case "person_name":
     case "address": {
-      const names = question.type === "person_name" ? NAME_PARTS : ADDRESS_PARTS;
+      const partKeys = question.type === "person_name" ? NAME_PART_KEYS : ADDRESS_PART_KEYS;
+      const partLabels = question.type === "person_name" ? ui.nameParts : ui.addressParts;
       control = (
         <div className="qn-parts">
-          {names.map(([part, partLabel]) => (
+          {partKeys.map((part) => {
+            const partLabel = partLabels[part];
+            return (
             <label key={part} className="qn-part">
               <span>{partLabel}</span>
               <input
@@ -1087,7 +1086,8 @@ function Field({
                 onChange={(event) => onChange({ ...parts, [part]: event.target.value })}
               />
             </label>
-          ))}
+            );
+          })}
         </div>
       );
       break;
@@ -1103,9 +1103,9 @@ function Field({
             <span>How often</span>
             <select className="qn-input" value={parts.period ?? ""} onChange={(event) => onChange({ ...parts, period: event.target.value })}>
               <option value="">Choose…</option>
-              {PERIODS.map(([period, periodLabel]) => (
+              {PERIOD_KEYS.map((period) => (
                 <option key={period} value={period}>
-                  {periodLabel}
+                  {ui.periods[period]}
                 </option>
               ))}
             </select>

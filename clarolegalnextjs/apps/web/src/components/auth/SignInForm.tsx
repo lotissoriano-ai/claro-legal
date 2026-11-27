@@ -3,6 +3,9 @@
 import { useUser } from "@propelauth/nextjs/client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AuthValidatedInput } from "@/components/auth/AuthValidatedInput";
+import { signInCopy } from "@/modules/m4-locale";
+import { languageOf } from "@/lib/locale";
 import { forgotPasswordPath } from "@/lib/signIn";
 
 type LoginSuccess = { login_state?: string; refresh_token?: string };
@@ -36,6 +39,7 @@ export function SignInForm({
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const copy = signInCopy(languageOf(locale));
 
   function goToApp() {
     if (redirecting.current) {
@@ -45,7 +49,7 @@ export function SignInForm({
     const target =
       returnToPath.startsWith("/") && !returnToPath.startsWith("//")
         ? returnToPath
-        : `/${locale}/dashboard`;
+        : `/${locale}`;
     window.location.replace(target);
   }
 
@@ -73,42 +77,54 @@ export function SignInForm({
 
       if (!response.ok) {
         if (payload.error === "session_refresh_failed" || payload.error === "missing_refresh_token") {
-          setMessage("Sign-in succeeded but the session could not be started. Try again or contact support.");
+          setMessage(copy.errors.sessionFailed);
           setPending(false);
           return;
         }
         if (response.status >= 500) {
-          setMessage(
-            "Sign-in is temporarily unavailable. Clear cookies for this site and try again, or contact support.",
-          );
+          setMessage(copy.errors.unavailable);
           setPending(false);
           return;
         }
         const lines = readErrors(payload);
-        setErrors(lines.length > 0 ? lines : ["We could not sign you in. Check your email and password."]);
+        setErrors(lines.length > 0 ? lines : [copy.errors.credentials]);
         setPending(false);
         return;
       }
 
       if (payload.login_state === FINISHED) {
+        const sessionCheck = await fetch("/api/auth/userinfo", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!sessionCheck.ok) {
+          const bind = await fetch("/api/auth/bind-session", {
+            method: "POST",
+            credentials: "include",
+            cache: "no-store",
+          });
+          if (!bind.ok) {
+            setMessage(copy.errors.sessionBrowser);
+            setPending(false);
+            return;
+          }
+        }
         goToApp();
         return;
       }
 
       if (payload.login_state === "TwoFactorRequired") {
-        setMessage("This account needs two-factor authentication. Use the PropelAuth sign-in link from your email, or contact support.");
+        setMessage(copy.errors.twoFactor);
         setPending(false);
         return;
       }
 
       setMessage(
-        payload.login_state
-          ? `Sign-in needs another step (${payload.login_state}). If this keeps happening, contact support.`
-          : "Sign-in did not finish. Try again or contact support.",
+        payload.login_state ? copy.errors.extraStep(payload.login_state) : copy.errors.incomplete,
       );
       setPending(false);
     } catch {
-      setMessage("We could not reach the sign-in service. Check your connection and try again.");
+      setMessage(copy.errors.network);
       setPending(false);
     }
   }
@@ -116,9 +132,10 @@ export function SignInForm({
   return (
     <form className="signin-form" onSubmit={(event) => void submit(event)}>
       <label>
-        Email
-        <input
-          type="email"
+        {copy.email}
+        <AuthValidatedInput
+          locale={locale}
+          field="email"
           name="email"
           autoComplete="username"
           value={email}
@@ -127,9 +144,10 @@ export function SignInForm({
         />
       </label>
       <label>
-        Password
-        <input
-          type="password"
+        {copy.password}
+        <AuthValidatedInput
+          locale={locale}
+          field="password"
           name="password"
           autoComplete="current-password"
           value={password}
@@ -138,10 +156,10 @@ export function SignInForm({
         />
       </label>
       <button className="btn btn--primary signin-submit" type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? copy.submitting : copy.submit}
       </button>
       <p className="signin-meta">
-        <Link href={forgotPasswordPath(locale)}>Forgot password</Link>
+        <Link href={forgotPasswordPath(locale)}>{copy.forgotPassword}</Link>
       </p>
       {message ? <p className="signin-message">{message}</p> : null}
       {errors.length > 0 ? (

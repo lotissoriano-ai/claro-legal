@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicPortalHeader } from "@/modules/m4-locale";
 import { signInPath } from "@/lib/signIn";
 
 type SupportAccessPageProps = {
@@ -11,17 +12,7 @@ export default async function SupportAccessPage({ params }: SupportAccessPagePro
 
   return (
     <main className="portal launch-page">
-      <header className="portal-header">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden>
-            C
-          </div>
-          <div>
-            <div className="brand-name">Claro Legal</div>
-            <div className="brand-tagline">Access help</div>
-          </div>
-        </div>
-      </header>
+      <PublicPortalHeader homeHref={`/${locale}`} />
       <div className="portal-hero">
         <h1>Paid but can&apos;t get in?</h1>
         <p>

@@ -1,16 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  answerTypeLabel,
-  languageOf,
-  readableKey,
-  requiredSummary,
-  textOf,
-  visibilitySummary,
-  type Language,
-} from "@/components/admin/questionnaireText";
 import type { DraftQuestion, QuestionnaireDraft, RuleValue } from "@/lib/admin";
+import {
+  adminCopyForRoute,
+  adminQuestionnaireCopy,
+  questionnaireAdminLanguageOf,
+  questionnaireAdminTextOf,
+  questionnaireAnswerTypeLabel,
+  questionnaireReadableKey,
+  questionnaireRequiredSummary,
+  questionnaireVisibilitySummary,
+  type QuestionnaireAdminLanguage,
+} from "@/modules/m4-locale";
+
+const answerTypeLabel = questionnaireAnswerTypeLabel;
+const languageOf = questionnaireAdminLanguageOf;
+const readableKey = questionnaireReadableKey;
+const requiredSummary = questionnaireRequiredSummary;
+const textOf = questionnaireAdminTextOf;
+const visibilitySummary = questionnaireVisibilitySummary;
+type Language = QuestionnaireAdminLanguage;
 
 type OptionRow = { value: string; en: string; es: string };
 type Follow = { question: string; op: "equals" | "not_equals" | "answered" | "not_answered"; value: string };
@@ -21,16 +31,17 @@ const emptyOption = (): OptionRow => ({ value: "", en: "", es: "" });
 
 const QUESTION_KEY_PATTERN = /^[a-z][a-z0-9_]{1,62}$/;
 
-function formatFieldErrors(raw: unknown): string[] {
+function formatFieldErrors(raw: unknown, language: Language): string[] {
+  const display = adminQuestionnaireCopy(language).answerDisplay;
   if (!Array.isArray(raw)) return [];
   return raw.map((item) => {
     if (typeof item === "string") return item;
     if (item && typeof item === "object" && "field" in item) {
       const field = String((item as { field?: string }).field ?? "field");
       const code = String((item as { code?: string }).code ?? "").replaceAll("_", " ").toLowerCase();
-      return code ? `${field}: ${code}` : field;
+      return display.fieldInvalid(field, code);
     }
-    return "This value is not valid.";
+    return display.invalidField;
   });
 }
 
@@ -76,7 +87,12 @@ export function DraftEditor({
       (step.questions ?? []).map((question) => ({ question, stepKey: step.key })),
     ),
   );
-  const [language, setLanguage] = useState<Language>(languageOf(locale));
+  const language: Language = languageOf(locale);
+  const portal = adminCopyForRoute(locale);
+  const act = portal.actions;
+  const dr = portal.draft;
+  const de = adminQuestionnaireCopy(language);
+  const rules = de.rules;
   const [editing, setEditing] = useState<string | null>(null);
   const [questionKey, setQuestionKey] = useState("");
   const [answerType, setAnswerType] = useState(draft.answer_types[0]?.code ?? "short_text");
@@ -113,7 +129,7 @@ export function DraftEditor({
     fallback: string,
   ) {
     setPreviewOrder(null);
-    setErrors(formatFieldErrors(payload.error?.field_errors));
+    setErrors(formatFieldErrors(payload.error?.field_errors, language));
     setMessage(payload.error?.message ?? fallback);
     scrollToFeedback.current = true;
   }
@@ -145,7 +161,7 @@ export function DraftEditor({
     setLabelEs(question.label?.es ?? "");
     setHelpEn(question.help?.en ?? "");
     setHelpEs(question.help?.es ?? "");
-    setRequired(requiredSummary(question.required) === "Required");
+    setRequired(requiredSummary(question.required, language) === rules.required);
     setKeepRequired(complexRequired(question.required));
     setLookup(question.lookup ?? draft.pack.lookups?.[0]?.binding ?? "");
     setOptions(
@@ -209,25 +225,23 @@ export function DraftEditor({
     if (!editing) {
       const key = questionKey.trim();
       if (!QUESTION_KEY_PATTERN.test(key)) {
-        setErrors([
-          "Question key: use at least two lowercase characters (letters, digits, or underscores), starting with a letter.",
-        ]);
-        setMessage("Enter a valid question key before adding.");
+        setErrors([de.draftEditor.questionKeyInvalid]);
+        setMessage(de.draftEditor.questionKeyInvalidMsg);
         return;
       }
       if (!labelEn.trim() || !labelEs.trim()) {
-        setErrors(["English and Spanish labels are both required."]);
-        setMessage("Enter labels in both languages before adding.");
+        setErrors([de.draftEditor.labelsBothRequired]);
+        setMessage(de.draftEditor.labelsBothRequiredAdd);
         return;
       }
     } else if (!labelEn.trim() || !labelEs.trim()) {
-      setErrors(["English and Spanish labels are both required."]);
-      setMessage("Enter labels in both languages before saving.");
+      setErrors([de.draftEditor.labelsBothRequired]);
+      setMessage(de.draftEditor.labelsBothRequiredSave);
       return;
     }
     if ((helpEn.trim() && !helpEs.trim()) || (!helpEn.trim() && helpEs.trim())) {
       setErrors([]);
-      setMessage("Help needs both English and Spanish, or leave both empty.");
+      setMessage(de.draftEditor.helpBothOrEmpty);
       return;
     }
     setPending(true);
@@ -244,7 +258,7 @@ export function DraftEditor({
       : await postDraft(`${base}/questions`, { expected_revision: draft.revision, question });
     setPending(false);
     if (!result.ok) {
-      show(result.payload, editing ? "The question could not be saved." : "The question could not be added.");
+      show(result.payload, editing ? de.draftEditor.questionSaveFailed : de.draftEditor.questionAddFailed);
       return;
     }
     window.location.reload();
@@ -255,7 +269,7 @@ export function DraftEditor({
     if (target < 0 || target >= flow.length) return;
     if (flow[target].stepKey !== flow[index].stepKey) {
       setErrors([]);
-      setMessage("This question stays in its saved group. Reorder it with the questions beside it.");
+      setMessage(de.draftEditor.reorderGroupBound);
       return;
     }
     const keys = flow.map((item) => item.question.key);
@@ -265,7 +279,7 @@ export function DraftEditor({
     const result = await postDraft(`${base}/questions/reorder`, { expected_revision: draft.revision, keys });
     setPending(false);
     if (!result.ok) {
-      show(result.payload, "The order could not be saved.");
+      show(result.payload, de.draftEditor.reorderFailed);
       return;
     }
     window.location.reload();
@@ -278,14 +292,14 @@ export function DraftEditor({
     setPending(false);
     if (result.payload.ok) {
       setErrors([]);
-      setMessage("This draft is valid and can be published.");
+      setMessage(de.draftEditor.draftValid);
       scrollToFeedback.current = true;
       return;
     }
-    const validationErrors = formatFieldErrors(result.payload.errors);
+    const validationErrors = formatFieldErrors(result.payload.errors, language);
     setPreviewOrder(null);
-    setErrors(validationErrors.length > 0 ? validationErrors : ["This draft is not valid yet."]);
-    setMessage(validationErrors.length > 0 ? "Fix these issues before publishing." : "This draft is not valid yet.");
+    setErrors(validationErrors.length > 0 ? validationErrors : [de.draftEditor.draftInvalid]);
+    setMessage(validationErrors.length > 0 ? de.draftEditor.fixBeforePublish : de.draftEditor.draftInvalid);
     scrollToFeedback.current = true;
   }
 
@@ -295,7 +309,7 @@ export function DraftEditor({
     const result = await postDraft(`${base}/preview`, { answers: [] });
     setPending(false);
     if (!result.ok) {
-      show(result.payload, "The preview could not be built.");
+      show(result.payload, de.draftEditor.previewFailed);
       scrollToFeedback.current = true;
       return;
     }
@@ -305,11 +319,7 @@ export function DraftEditor({
     );
     setErrors([]);
     setPreviewOrder(rows);
-    setMessage(
-      rows.length === 0
-        ? "No client-visible questions with an empty answer set. Add questions or review visibility rules."
-        : `Clients see ${rows.length} questions in this order when no answers are filled in (conditions may change the list later).`,
-    );
+    setMessage(rows.length === 0 ? de.draftEditor.previewEmpty : de.draftEditor.previewCount(rows.length));
     scrollToFeedback.current = true;
   }
 
@@ -327,7 +337,7 @@ export function DraftEditor({
     const result = await postDraft(`${base}/publish`, { expected_revision: draft.revision }, idempotency);
     setPending(false);
     if (!result.ok || !result.payload.version_id) {
-      show(result.payload, "The draft could not be published.");
+      show(result.payload, de.draftEditor.publishFailed);
       return;
     }
     sessionStorage.removeItem(storageKey);
@@ -345,32 +355,32 @@ export function DraftEditor({
   const renderEditorActions = () => (
       <div className="qv-actions qa-editor-actions">
         <button className="btn btn--primary" type="button" disabled={pending || (copyOnly && !editing)} onClick={() => void saveQuestion()}>
-          {copyOnly ? "Save labels and help" : editing ? "Save question" : "Add question"}
+          {copyOnly ? dr.saveCopy : editing ? dr.saveQuestion : dr.addQuestion}
         </button>
         {editing && !copyOnly ? (
           <button className="btn" type="button" disabled={pending} onClick={resetForm}>
-            Add a different question
+            {dr.addDifferent}
           </button>
         ) : null}
         {!copyOnly ? (
           <>
             <button className="btn" type="button" disabled={pending} onClick={() => void checkDraft()}>
-              Check draft
+              {dr.checkDraft}
             </button>
             <button className="btn" type="button" disabled={pending} onClick={() => void previewDraft()}>
-              Preview order
+              {dr.previewOrder}
             </button>
             <button className="btn btn--primary" type="button" disabled={pending} onClick={() => void publishDraft()}>
-              Publish version
+              {dr.publishVersion}
             </button>
           </>
         ) : canPublish && hasUnpublishedEdits ? (
           <>
             <button className="btn" type="button" disabled={pending} onClick={() => void checkDraft()}>
-              Check draft
+              {dr.checkDraft}
             </button>
             <button className="btn btn--primary" type="button" disabled={pending} onClick={() => void publishDraft()}>
-              Publish version
+              {dr.publishVersion}
             </button>
           </>
         ) : null}
@@ -383,17 +393,11 @@ export function DraftEditor({
         <div>
           <h2 className="qa-title">{textOf(draft.pack.title, language, draft.code)}</h2>
           <div className="qa-meta">
-            <span className="qa-chip">Draft</span>
-            <span className="qa-chip">Revision {draft.revision}</span>
-            {draft.pack.synthetic ? <span className="qa-chip qa-chip--warn">Synthetic test content</span> : null}
+            <span className="qa-chip">{dr.chipDraft}</span>
+            <span className="qa-chip">{dr.chipRevision(draft.revision)}</span>
+            {draft.pack.synthetic ? <span className="qa-chip qa-chip--warn">{dr.chipSynthetic}</span> : null}
           </div>
-          <p className="qa-note">
-            Question flow, in source order. Conditions decide which questions a client sees. Clients do not see groups.
-          </p>
-        </div>
-        <div className="qa-lang" role="group" aria-label="Language">
-          <button type="button" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button>
-          <button type="button" aria-pressed={language === "es"} onClick={() => setLanguage("es")}>ES</button>
+          <p className="qa-note">{dr.flowIntro}</p>
         </div>
       </header>
 
@@ -406,12 +410,12 @@ export function DraftEditor({
           ref={feedbackRef}
           className="panel qa-feedback"
           aria-live="polite"
-          aria-label="Draft actions feedback"
+          aria-label={de.draftEditor.feedbackAriaLabel}
         >
           <div className="panel-header qa-feedback-header">
-            <h2>{previewOrder ? "Preview order" : "Status"}</h2>
+            <h2>{previewOrder ? dr.feedbackPreview : dr.feedbackStatus}</h2>
             <button type="button" className="btn" onClick={clearFeedback}>
-              Dismiss
+              {act.dismiss}
             </button>
           </div>
           <div className="panel-body">
@@ -424,7 +428,7 @@ export function DraftEditor({
                       {index + 1}. {textOf(question.label ?? undefined, language, readableKey(question.key))}
                     </span>
                     <span className="qa-question-meta">
-                      {answerTypeLabel(question.type)} · <code>{question.key}</code>
+                      {answerTypeLabel(question.type, language)} · <code>{question.key}</code>
                     </span>
                   </li>
                 ))}
@@ -442,13 +446,13 @@ export function DraftEditor({
       ) : null}
 
       <section className="panel qa-main">
-        <div className="panel-header"><h2>Question flow</h2></div>
+        <div className="panel-header"><h2>{dr.flowTitle}</h2></div>
         <div className="panel-body">
           {flow.length === 0 ? (
-            <p className="qa-note">{copyOnly ? "This draft has no questions yet." : "No questions yet. Add the first one below."}</p>
+            <p className="qa-note">{copyOnly ? dr.emptyFlowCopy : dr.emptyFlow}</p>
           ) : null}
           {copyOnly && open && !editing ? (
-            <p className="qa-note">Choose a question below to edit its English and Spanish label and help.</p>
+            <p className="qa-note">{dr.pickQuestionCopy}</p>
           ) : null}
           <ol className="qa-flow">
             {flow.map((item, index) => (
@@ -458,18 +462,19 @@ export function DraftEditor({
                     {index + 1}. {textOf(item.question.label, language, readableKey(item.question.key))}
                   </span>
                   <span className="qa-question-meta">
-                    {answerTypeLabel(item.question.type)} · {requiredSummary(item.question.required)} · {visibilitySummary(item.question.visibility)}
+                    {answerTypeLabel(item.question.type, language)} · {requiredSummary(item.question.required, language)} ·{" "}
+                    {visibilitySummary(item.question.visibility, language)}
                   </span>
                 </button>
                 {open ? (
                   <div className="qa-flow-move">
                     <button type="button" className="btn btn--primary" disabled={pending} onClick={() => loadQuestion(item)}>
-                      {copyOnly ? "Edit copy" : "Edit"}
+                      {copyOnly ? act.editCopy : act.edit}
                     </button>
                     {!copyOnly ? (
                       <>
-                        <button type="button" className="btn" disabled={pending || index === 0} onClick={() => void move(index, -1)}>Up</button>
-                        <button type="button" className="btn" disabled={pending || index === flow.length - 1} onClick={() => void move(index, 1)}>Down</button>
+                        <button type="button" className="btn" disabled={pending || index === 0} onClick={() => void move(index, -1)}>{act.up}</button>
+                        <button type="button" className="btn" disabled={pending || index === flow.length - 1} onClick={() => void move(index, 1)}>{act.down}</button>
                       </>
                     ) : null}
                   </div>
@@ -483,29 +488,24 @@ export function DraftEditor({
       {copyOnly && canPublish && open && !hasUnpublishedEdits ? (
         <section className="panel qa-publish-copy qa-publish-copy--waiting">
           <div className="panel-header">
-            <h2>Publish copy changes</h2>
+            <h2>{de.draftEditor.publishCopyTitle}</h2>
           </div>
           <div className="panel-body">
-            <p className="qa-note">
-              Save at least one label or help change first. Each save is recorded in the audit log under Questionnaires and cases.
-            </p>
+            <p className="qa-note">{de.draftEditor.publishCopyWaitBody}</p>
           </div>
         </section>
       ) : null}
       {showPublishCopy ? (
         <section className="panel qa-publish-copy">
           <div className="panel-header">
-            <h2>Publish copy changes</h2>
+            <h2>{de.draftEditor.publishCopyTitle}</h2>
           </div>
           <div className="panel-body">
-            <p className="qa-note">
-              This draft has saved copy edits (revision {draft.revision}). Publish creates the next live version for new questionnaires.
-              Clients and firms already in progress keep the version they started. Publish is recorded in the audit log.
-            </p>
+            <p className="qa-note">{de.draftEditor.publishCopyReadyBody(draft.revision)}</p>
             <div className="qv-actions">
-              <button className="btn" type="button" disabled={pending} onClick={() => void checkDraft()}>Check draft</button>
+              <button className="btn" type="button" disabled={pending} onClick={() => void checkDraft()}>{dr.checkDraft}</button>
               <button className="btn btn--primary" type="button" disabled={pending} onClick={() => void publishDraft()}>
-                Publish version
+                {dr.publishVersion}
               </button>
             </div>
           </div>
@@ -514,18 +514,16 @@ export function DraftEditor({
 
       {open && (editing || !copyOnly) ? (
         <div className="qv-form qa-add" id="question-editor" ref={editorRef} tabIndex={-1}>
-          <h3>{copyOnly ? "Edit label and help" : editing ? "Edit question" : "Add a question"}</h3>
+          <h3>
+            {copyOnly ? de.draftEditor.formTitleEditCopy : editing ? de.draftEditor.formTitleEdit : de.draftEditor.formTitleAdd}
+          </h3>
           <p className="qa-note">
-            {copyOnly
-              ? "Only English and Spanish labels and help can be changed. Type, options, visibility, and order stay as saved."
-              : editing
-                ? "The key stays the same, so answers already saved for it still match."
-                : "A new question is added at the end of the flow. No group is required."}
+            {copyOnly ? de.draftEditor.formIntroCopy : editing ? de.draftEditor.formIntroEdit : de.draftEditor.formIntroAdd}
           </p>
           {!copyOnly ? (
             <>
               <label>
-                Question key
+                {de.draftEditor.questionKeyLabel}
                 <input
                   value={questionKey}
                   disabled={editing !== null}
@@ -534,38 +532,39 @@ export function DraftEditor({
                   aria-describedby="question-key-hint"
                 />
                 <p className="qa-note" id="question-key-hint">
-                  Lowercase letters, digits, and underscores only (at least two characters). Example:{" "}
-                  <code>live_extra_note</code>.
+                  {de.draftEditor.questionKeyHint} <code>live_extra_note</code>.
                 </p>
               </label>
               <label>
-                Answer type
+                {de.draftEditor.answerTypeLabel}
                 <select value={answerType} onChange={(event) => setAnswerType(event.target.value)}>
                   {draft.answer_types.map((item) => (
-                    <option key={item.code} value={item.code}>{answerTypeLabel(item.code)}</option>
+                    <option key={item.code} value={item.code}>
+                      {answerTypeLabel(item.code, language)}
+                    </option>
                   ))}
                 </select>
               </label>
             </>
           ) : editingItem ? (
             <p className="qa-note">
-              {readableKey(editingItem.question.key)} · {answerTypeLabel(editingItem.question.type)}
+              {readableKey(editingItem.question.key)} · {answerTypeLabel(editingItem.question.type, language)}
             </p>
           ) : null}
           <label>
-            English label
+            {de.draftEditor.englishLabel}
             <input value={labelEn} onChange={(event) => setLabelEn(event.target.value)} />
           </label>
           <label>
-            Spanish label
+            {de.draftEditor.spanishLabel}
             <input value={labelEs} onChange={(event) => setLabelEs(event.target.value)} />
           </label>
           <label>
-            English help (optional)
+            {de.draftEditor.englishHelp}
             <input value={helpEn} onChange={(event) => setHelpEn(event.target.value)} />
           </label>
           <label>
-            Spanish help (optional)
+            {de.draftEditor.spanishHelp}
             <input value={helpEs} onChange={(event) => setHelpEs(event.target.value)} />
           </label>
           {!copyOnly && selected?.accepts_answer ? (
@@ -578,13 +577,13 @@ export function DraftEditor({
                   setKeepRequired(false);
                 }}
               />
-              Required
+              {de.draftEditor.requiredLabel}
             </label>
           ) : null}
-          {!copyOnly && keepRequired ? <p className="qa-note">This question is required only in some cases. Leave Required unchanged to keep that rule.</p> : null}
+          {!copyOnly && keepRequired ? <p className="qa-note">{de.draftEditor.requiredConditionalNote}</p> : null}
           {!copyOnly && selected?.option_source === "lookup" ? (
             <label>
-              Lookup
+              {de.draftEditor.lookupLabel}
               <select value={lookup} onChange={(event) => setLookup(event.target.value)}>
                 {(draft.pack.lookups ?? []).map((item) => (
                   <option key={item.binding} value={item.binding}>{item.binding}</option>
@@ -594,27 +593,29 @@ export function DraftEditor({
           ) : null}
           {!copyOnly && selected?.option_source === "options" ? (
             <div>
-              <div>Choices (at least two)</div>
+              <div>{de.draftEditor.choicesHeading}</div>
               {options.map((option, index) => (
                 <div key={index} className="qv-option-row">
-                  <input placeholder="value" value={option.value} onChange={(event) => {
+                  <input placeholder={de.draftEditor.valuePlaceholder} value={option.value} onChange={(event) => {
                     const next = [...options];
                     next[index] = { ...option, value: event.target.value };
                     setOptions(next);
                   }} />
-                  <input placeholder="English" value={option.en} onChange={(event) => {
+                  <input placeholder={de.draftEditor.enPlaceholder} value={option.en} onChange={(event) => {
                     const next = [...options];
                     next[index] = { ...option, en: event.target.value };
                     setOptions(next);
                   }} />
-                  <input placeholder="Spanish" value={option.es} onChange={(event) => {
+                  <input placeholder={de.draftEditor.esPlaceholder} value={option.es} onChange={(event) => {
                     const next = [...options];
                     next[index] = { ...option, es: event.target.value };
                     setOptions(next);
                   }} />
                 </div>
               ))}
-              <button className="btn" type="button" onClick={() => setOptions([...options, emptyOption()])}>Add a choice</button>
+              <button className="btn" type="button" onClick={() => setOptions([...options, emptyOption()])}>
+                {de.draftEditor.addChoice}
+              </button>
             </div>
           ) : null}
           {!copyOnly ? (
@@ -627,18 +628,18 @@ export function DraftEditor({
                 if (event.target.checked) setKeepVisibility(false);
               }}
             />
-            Show only after an earlier answer
+            {de.draftEditor.followCheckbox}
           </label>
           ) : null}
           {!copyOnly && keepVisibility && !useFollow ? (
-            <p className="qa-note">A saved condition is kept. Turn on the follow-up above to replace it.</p>
+            <p className="qa-note">{de.draftEditor.followKeepVisibility}</p>
           ) : null}
           {!copyOnly && useFollow ? (
             <div className="qa-follow">
               <label>
-                Earlier question
+                {de.draftEditor.followEarlierQuestion}
                 <select value={follow.question} onChange={(event) => setFollow({ ...follow, question: event.target.value })}>
-                  <option value="">Choose a question</option>
+                  <option value="">{de.draftEditor.followChooseQuestion}</option>
                   {earlier.map((item) => (
                     <option key={item.question.key} value={item.question.key}>
                       {textOf(item.question.label, language, readableKey(item.question.key))}
@@ -647,23 +648,23 @@ export function DraftEditor({
                 </select>
               </label>
               <label>
-                Condition
+                {de.draftEditor.followCondition}
                 <select
                   value={follow.op}
                   onChange={(event) => setFollow({ ...follow, op: event.target.value as Follow["op"] })}
                 >
-                  <option value="equals">is</option>
-                  <option value="not_equals">is not</option>
-                  <option value="answered">is answered</option>
-                  <option value="not_answered">is not answered</option>
+                  <option value="equals">{de.draftEditor.followOps.equals}</option>
+                  <option value="not_equals">{de.draftEditor.followOps.not_equals}</option>
+                  <option value="answered">{de.draftEditor.followOps.answered}</option>
+                  <option value="not_answered">{de.draftEditor.followOps.not_answered}</option>
                 </select>
               </label>
               {follow.op === "equals" || follow.op === "not_equals" ? (
                 followSource && (followSource.type === "yes_no" || followSource.options.length > 0) ? (
                   <label>
-                    Value
+                    {de.draftEditor.followValue}
                     <select value={follow.value} onChange={(event) => setFollow({ ...follow, value: event.target.value })}>
-                      <option value="">Choose a value</option>
+                      <option value="">{de.draftEditor.followChooseValue}</option>
                       {(followSource.type === "yes_no"
                         ? [{ value: "yes", label: { en: "Yes", es: "Sí" } }, { value: "no", label: { en: "No", es: "No" } }]
                         : followSource.options
@@ -674,7 +675,7 @@ export function DraftEditor({
                   </label>
                 ) : (
                   <label>
-                    Value
+                    {de.draftEditor.followValue}
                     <input value={follow.value} onChange={(event) => setFollow({ ...follow, value: event.target.value })} />
                   </label>
                 )
@@ -684,15 +685,13 @@ export function DraftEditor({
           {renderEditorActions()}
         </div>
       ) : (
-        <p className="qa-note">This draft is {draft.status}. Open the published questionnaire to start another draft.</p>
+        <p className="qa-note">{de.draftEditor.draftClosed(draft.status)}</p>
       )}
 
       <details className="qa-advanced">
-        <summary>Grouping (optional)</summary>
+        <summary>{de.draftEditor.groupingSummary}</summary>
         <div className="qa-advanced-body">
-          <p className="qa-note">
-            Groups are not required and are not shown to clients. Form names, form numbers and PDF field mappings are separate configuration.
-          </p>
+          <p className="qa-note">{de.draftEditor.groupingBody}</p>
           {draft.pack.sections.map((section) => (
             <p key={section.key} className="qa-note">
               {textOf(section.title, language, readableKey(section.key))}:{" "}
@@ -703,7 +702,9 @@ export function DraftEditor({
         </div>
       </details>
       {draft.status === "published" && draft.published_version_id ? (
-        <p><a href={`/${locale}/admin/questionnaires/versions/${draft.published_version_id}`}>Open the published version</a></p>
+        <p>
+          <a href={`/${locale}/admin/questionnaires/versions/${draft.published_version_id}`}>{de.draftEditor.openPublishedVersion}</a>
+        </p>
       ) : null}
     </div>
   );
