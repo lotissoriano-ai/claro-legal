@@ -10,7 +10,10 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "next lint",
-    "audit:prod": "npm audit --omit=dev"
+    "audit:prod": "npm audit --omit=dev",
+    "test:sso-scenarios": "node scripts/sso-scenarios.mjs",
+    "test:sso-e2e": "node scripts/sso-e2e.mjs",
+    "test:auth-smoke": "node scripts/auth-login-logout-smoke.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.2.5",

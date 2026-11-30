@@ -8,7 +8,7 @@ import type {
   QuestionnaireVersionDetail,
   RuleValue,
   ViewerQuestion,
-} from "@/lib/admin";
+} from "@/lib/adminTypes";
 import {
   adminCopyForRoute,
   adminQuestionnaireCopy,

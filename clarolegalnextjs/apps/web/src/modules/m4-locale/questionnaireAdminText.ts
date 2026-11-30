@@ -3,8 +3,7 @@
  * Import rule/type helpers from `@/modules/m4-locale`, not from `@/components/admin/questionnaireText`.
  */
 
-import type { RuleValue } from "@/lib/admin";
-import type { Localized } from "@/lib/admin";
+import type { Localized, RuleValue } from "@/lib/adminTypes";
 import { adminQuestionnaireCopy } from "./copy/adminQuestionnaire";
 
 export type QuestionnaireAdminLanguage = "en" | "es";

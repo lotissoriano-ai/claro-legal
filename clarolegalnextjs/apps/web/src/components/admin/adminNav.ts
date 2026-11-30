@@ -30,13 +30,13 @@ export function adminNav(
       label: t.roleAccess,
       icon: "⊞",
     },
+    { permission: "analytics.view", href: `/${locale}/admin/analytics`, label: t.analytics, icon: "▦" },
   ];
   for (const item of gated) {
     if (permissions.includes(item.permission)) {
       items.push({ href: item.href, label: item.label, icon: item.icon });
     }
   }
-  items.push({ href: `/${locale}/admin/analytics`, label: t.analytics, icon: "▦" });
   for (const stub of [
     { path: "documents", label: t.documents },
     { path: "notifications", label: t.notifications },

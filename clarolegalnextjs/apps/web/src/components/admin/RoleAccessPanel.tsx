@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { deleteAccess, postAccess, putAccess, type AccessAssignee } from "@/components/admin/accessClient";
 import { Modal } from "@/components/admin/Modal";
 import styles from "@/components/admin/roleAccessPanel.module.css";
-import type { RolePermissionCatalog } from "@/lib/admin";
+import type { RolePermissionCatalog } from "@/lib/adminTypes";
 import { adminCopyForRoute, adminRouteLanguage } from "@/modules/m4-locale";
 
 const GENERIC_ACTIONS = new Set(["view", "draft", "publish"]);

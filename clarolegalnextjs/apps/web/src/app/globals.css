@@ -1906,9 +1906,33 @@ a {
   font-weight: 650;
   text-decoration: none;
 }
-.pager-link:hover { background: var(--teal-soft); }
-.pager-link--current { background: var(--navy-800); border-color: var(--navy-800); color: var(--white); }
-.pager-link--disabled { color: var(--slate-400); background: var(--cream-100); }
+.pager-link:hover,
+.pager-link:focus-visible {
+  background: var(--teal-soft);
+  border-color: var(--navy-700);
+  color: var(--navy-800);
+}
+.pager-link--current {
+  background: var(--navy-800);
+  border-color: var(--navy-800);
+  color: var(--white);
+}
+.pager-link--current:hover,
+.pager-link--current:focus-visible {
+  background: var(--navy-900);
+  border-color: var(--navy-900);
+  color: var(--white);
+}
+.pager-link--disabled {
+  color: var(--slate-400);
+  background: var(--cream-100);
+}
+.pager-link--disabled:hover,
+.pager-link--disabled:focus-visible {
+  color: var(--slate-400);
+  background: var(--cream-100);
+  border-color: var(--border);
+}
 
 .qa-add { scroll-margin-top: 1rem; }
 .qa-add h3 { margin: 0; }

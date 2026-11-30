@@ -1,6 +1,8 @@
 /** App routes that must not require an existing PropelAuth session (locale-prefixed paths). */
 const PUBLIC_SEGMENTS = [
   "/auth/launch",
+  "/auth/sso-check",
+  "/auth/shop-sync",
   "/callback",
   "/access",
   "/support",

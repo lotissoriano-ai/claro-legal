@@ -9,7 +9,6 @@ import {
   accessLabel,
   adminConsoleRole,
   adminNavigation,
-  isSuperAdminPortalUser,
   loadAdminFirms,
   loadAdminMe,
   loadAdminRoleCatalog,
@@ -78,31 +77,28 @@ export default async function AdminUsersPage({
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">{c.users.colPerson}</th>
+                  <th scope="col">{c.users.colEmail}</th>
+                  <th scope="col">{c.users.colName}</th>
                   <th scope="col">{c.users.colPortals}</th>
+                  <th scope="col">{c.users.colLawFirm}</th>
+                  <th scope="col">{c.users.colFirmClients}</th>
                   <th scope="col">{c.users.colStatus}</th>
-                  <th scope="col">{c.users.colAccount}</th>
+                  <th scope="col">{c.users.colActions}</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id}>
-                    <td>
-                      <span className="audit-action">{user.email ?? c.common.noEmail}</span>
-                      {user.display_name ? <span className="admin-sub">{user.display_name}</span> : null}
-                    </td>
+                    <td className="audit-action">{user.email ?? c.common.noEmail}</td>
+                    <td>{user.display_name?.trim() || "—"}</td>
                     <td>{accessLabel(user)}</td>
+                    <td>{user.has_firm ? (user.primary_firm_name ?? c.common.unassigned) : "—"}</td>
+                    <td>{user.has_firm ? (user.firm_client_count ?? 0) : "—"}</td>
                     <td>
                       <StatusPill value={user.status} locale={locale} />
                     </td>
                     <td>
-                      {isSuperAdminPortalUser(user) ? (
-                        <span className="timeline-meta" aria-hidden>
-                          —
-                        </span>
-                      ) : (
-                        <UserDetailButton userId={user.id} canManage={canManage} canDelete={canDelete} locale={locale} />
-                      )}
+                      <UserDetailButton userId={user.id} canManage={canManage} canDelete={canDelete} locale={locale} />
                     </td>
                   </tr>
                 ))}

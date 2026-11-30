@@ -10,6 +10,8 @@ export type SignInCopy = {
   submit: string;
   submitting: string;
   forgotPassword: string;
+  ssoLink: string;
+  localSignInLink: string;
   backHome: string;
   backSignIn: string;
   errors: {
@@ -51,7 +53,9 @@ const SIGN_IN_EN: SignInCopy = {
   submit: "Sign in",
   submitting: "Signing in…",
   forgotPassword: "Forgot password",
-  backHome: "Back to home",
+    ssoLink: "Already signed in on the shop? Use shop session (optional)",
+    localSignInLink: "Sign in with email and password on this page",
+    backHome: "Back to home",
   backSignIn: "Back to sign in",
   errors: {
     credentials: "We could not sign you in. Check your email and password.",
@@ -80,7 +84,9 @@ const SIGN_IN_ES: SignInCopy = {
   submit: "Iniciar sesión",
   submitting: "Iniciando sesión…",
   forgotPassword: "Olvidé mi contraseña",
-  backHome: "Volver al inicio",
+    ssoLink: "¿Ya inició sesión en la tienda? Usar esa sesión (opcional)",
+    localSignInLink: "Iniciar sesión con correo y contraseña en esta página",
+    backHome: "Volver al inicio",
   backSignIn: "Volver al inicio de sesión",
   errors: {
     credentials: "No pudimos iniciar su sesión. Revise su correo y contraseña.",

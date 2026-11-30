@@ -18,6 +18,8 @@ export {
   adminQuestionnaireStatusFilters,
   adminEntitlementStatusFilters,
   adminFirmStatusFilters,
+  adminAnalyticsCreatedWindows,
+  adminAnalyticsEngagementFilters,
   adminMatterStatusFilters,
   adminAuditRecordFilters,
 } from "./copy";

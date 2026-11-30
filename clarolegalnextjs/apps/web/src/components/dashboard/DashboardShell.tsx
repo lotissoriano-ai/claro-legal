@@ -44,7 +44,7 @@ export function DashboardShell({
 
   async function signOut() {
     await logout();
-    window.location.assign(signOutLandingPath(pathname));
+    window.location.replace(signOutLandingPath(pathname));
   }
 
   return (

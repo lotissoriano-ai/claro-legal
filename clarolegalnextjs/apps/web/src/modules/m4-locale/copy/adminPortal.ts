@@ -55,6 +55,45 @@ export type AdminPortalCopy = {
   analytics: PageShell & {
     scopePanel: string;
     scopeBody: string;
+    engagementPanel: string;
+    engagementSubtitle: string;
+    notStarted: string;
+    notStartedHint: string;
+    openCases: string;
+    openCasesHint: string;
+    completeCases: string;
+    completeCasesHint: string;
+    otherStatus: string;
+    otherStatusHint: string;
+    ownerPanel: string;
+    ownerIndividual: string;
+    ownerFirm: string;
+    ownerUnassigned: string;
+    localePanel: string;
+    localeNone: string;
+    recentPanel: string;
+    recentList: (n: number) => string;
+    recentEmpty: string;
+    recentTab7: string;
+    recentTab30: string;
+    colCreated: string;
+    openCasesDirectory: string;
+    mattersListPanel: string;
+    searchPlaceholder: string;
+    engagementFilterLabel: string;
+    windowFilterLabel: string;
+    localeFilterLabel: string;
+    ownerFilterLabel: string;
+    filterDateHint: string;
+    started: string;
+    startedHint: string;
+    emptySearch: string;
+    listLoadFailed: string;
+    jurisdictionPanel: string;
+    matterTypePanel: string;
+    casePackagePanel: string;
+    staffRolesPanel: string;
+    breakdownEmpty: string;
   };
   users: PageShell & {
     directory: string;
@@ -62,9 +101,15 @@ export type AdminPortalCopy = {
     emptySearch: string;
     empty: string;
     colPerson: string;
+    colEmail: string;
+    colName: string;
     colPortals: string;
+    colLawFirm: string;
+    colFirmClients: string;
     colStatus: string;
     colAccount: string;
+    colActions: string;
+    viewUserDetail: string;
     membershipsPanel: string;
     entitlementsPanel: string;
     entitlementsNote: string;
@@ -78,6 +123,14 @@ export type AdminPortalCopy = {
     loading: string;
     revision: string;
     platformAdmin: string;
+    userId: string;
+    language: string;
+    portalAccess: string;
+    staffRoles: string;
+    firmClients: string;
+    noStaffRoles: string;
+    membershipFirmStatus: string;
+    matterId: string;
   };
   firms: PageShell & {
     listPanel: string;
@@ -427,9 +480,49 @@ const EN: AdminPortalCopy = {
   },
   analytics: {
     title: "Analytics",
-    subtitle: "Application counts only. No revenue.",
+    subtitle: "Engagement and trends only — platform totals stay on Overview; directories stay under Users and Cases.",
     scopePanel: "Scope",
     scopeBody: "These counts come from the application database. Purchases stay in WooCommerce.",
+    engagementPanel: "Case engagement",
+    engagementSubtitle: "By matter status in the database (not questionnaire progress %).",
+    notStarted: "Not started",
+    notStartedHint: "Status draft",
+    openCases: "Open",
+    openCasesHint: "In progress, review ready, or generating",
+    completeCases: "Complete",
+    completeCasesHint: "Status complete",
+    otherStatus: "Other status",
+    otherStatusHint: "Statuses outside the standard lifecycle",
+    ownerPanel: "Cases by owner",
+    ownerIndividual: "Individual-owned",
+    ownerFirm: "Law-firm client cases",
+    ownerUnassigned: "No owner on file",
+    localePanel: "Cases by language",
+    localeNone: "No cases yet.",
+    recentPanel: "New cases",
+    recentList: (n) => `${n} in this window`,
+    recentEmpty: "No cases were created in this period.",
+    recentTab7: "Last 7 days",
+    recentTab30: "Last 30 days",
+    colCreated: "Created",
+    openCasesDirectory: "Open full case directory",
+    mattersListPanel: "Filtered cases",
+    searchPlaceholder: "Client, email, firm or package",
+    engagementFilterLabel: "Engagement",
+    windowFilterLabel: "Created",
+    localeFilterLabel: "Language",
+    ownerFilterLabel: "Owner",
+    filterDateHint: "List and KPIs use case created_at (UTC).",
+    started: "Started",
+    startedHint: "Any status beyond draft",
+    emptySearch: "No cases match these filters.",
+    listLoadFailed:
+      "The case list could not be loaded. Rebuild the Access API image (analytics/matters endpoint) and refresh.",
+    jurisdictionPanel: "Cases by jurisdiction",
+    matterTypePanel: "Cases by matter type",
+    casePackagePanel: "Cases by package",
+    staffRolesPanel: "Active staff by role",
+    breakdownEmpty: "No rows to show.",
   },
   users: {
     title: "Users",
@@ -439,9 +532,15 @@ const EN: AdminPortalCopy = {
     emptySearch: "No accounts match this search.",
     empty: "No accounts yet.",
     colPerson: "Person",
+    colEmail: "Email",
+    colName: "Name",
     colPortals: "Portals",
+    colLawFirm: "Law firm",
+    colFirmClients: "Firm clients",
     colStatus: "Status",
     colAccount: "Account",
+    colActions: "Actions",
+    viewUserDetail: "View details",
     membershipsPanel: "Firm memberships",
     entitlementsPanel: "Entitlements",
     entitlementsNote: "Application access only. Purchases are managed in WooCommerce.",
@@ -458,6 +557,14 @@ const EN: AdminPortalCopy = {
     loading: "Loading this account…",
     revision: "revision",
     platformAdmin: "platform administrator",
+    userId: "User ID",
+    language: "Language preference",
+    portalAccess: "Portal access",
+    staffRoles: "Staff roles",
+    firmClients: "Firm portal clients",
+    noStaffRoles: "No active staff roles.",
+    membershipFirmStatus: "Firm status",
+    matterId: "Case",
   },
   firms: {
     title: "Firms",
@@ -733,6 +840,7 @@ const EN: AdminPortalCopy = {
       "answers.reveal": "Reveal sensitive answers",
       "access.roles_view": "View role access",
       "access.roles_manage": "Manage role access",
+      "analytics.view": "View analytics",
     },
   },
   filters: {
@@ -881,9 +989,49 @@ const ES: AdminPortalCopy = {
   },
   analytics: {
     title: "Analítica",
-    subtitle: "Solo conteos de la aplicación. Sin ingresos.",
+    subtitle: "Solo compromiso y tendencias — los totales están en Resumen; los directorios en Usuarios y Casos.",
     scopePanel: "Alcance",
     scopeBody: "Estos totales provienen de la base de datos de la aplicación. Las compras permanecen en WooCommerce.",
+    engagementPanel: "Compromiso de casos",
+    engagementSubtitle: "Por estado del asunto en la base de datos (no % del cuestionario).",
+    notStarted: "Sin iniciar",
+    notStartedHint: "Estado borrador",
+    openCases: "Abiertos",
+    openCasesHint: "En curso, listo para revisión o generando",
+    completeCases: "Completos",
+    completeCasesHint: "Estado completo",
+    otherStatus: "Otro estado",
+    otherStatusHint: "Estados fuera del ciclo habitual",
+    ownerPanel: "Casos por titular",
+    ownerIndividual: "Propiedad individual",
+    ownerFirm: "Casos de clientes del despacho",
+    ownerUnassigned: "Sin titular registrado",
+    localePanel: "Casos por idioma",
+    localeNone: "Aún no hay casos.",
+    recentPanel: "Casos nuevos",
+    recentList: (n) => `${n} en este período`,
+    recentEmpty: "No se crearon casos en este período.",
+    recentTab7: "Últimos 7 días",
+    recentTab30: "Últimos 30 días",
+    colCreated: "Creado",
+    openCasesDirectory: "Abrir directorio de casos",
+    mattersListPanel: "Casos filtrados",
+    searchPlaceholder: "Cliente, correo, despacho o paquete",
+    engagementFilterLabel: "Compromiso",
+    windowFilterLabel: "Creado",
+    localeFilterLabel: "Idioma",
+    ownerFilterLabel: "Titular",
+    filterDateHint: "La lista y los KPI usan created_at del caso (UTC).",
+    started: "Iniciados",
+    startedHint: "Cualquier estado distinto de borrador",
+    emptySearch: "Ningún caso coincide con estos filtros.",
+    listLoadFailed:
+      "No se pudo cargar la lista de casos. Reconstruya la imagen Access API (endpoint analytics/matters) y actualice.",
+    jurisdictionPanel: "Casos por jurisdicción",
+    matterTypePanel: "Casos por tipo de asunto",
+    casePackagePanel: "Casos por paquete",
+    staffRolesPanel: "Personal activo por rol",
+    breakdownEmpty: "No hay filas que mostrar.",
   },
   users: {
     title: "Usuarios",
@@ -893,9 +1041,15 @@ const ES: AdminPortalCopy = {
     emptySearch: "Ninguna cuenta coincide con esta búsqueda.",
     empty: "Aún no hay cuentas.",
     colPerson: "Persona",
+    colEmail: "Correo",
+    colName: "Nombre",
     colPortals: "Portales",
+    colLawFirm: "Despacho",
+    colFirmClients: "Clientes del despacho",
     colStatus: "Estado",
     colAccount: "Cuenta",
+    colActions: "Acciones",
+    viewUserDetail: "Ver detalle",
     membershipsPanel: "Membresías de despacho",
     entitlementsPanel: "Accesos",
     entitlementsNote: "Solo acceso a la aplicación. Las compras se gestionan en WooCommerce.",
@@ -912,6 +1066,14 @@ const ES: AdminPortalCopy = {
     loading: "Cargando esta cuenta…",
     revision: "revisión",
     platformAdmin: "administrador de plataforma",
+    userId: "ID de usuario",
+    language: "Idioma preferido",
+    portalAccess: "Acceso al portal",
+    staffRoles: "Roles de personal",
+    firmClients: "Clientes en portal de despacho",
+    noStaffRoles: "Sin roles de personal activos.",
+    membershipFirmStatus: "Estado del despacho",
+    matterId: "Caso",
   },
   firms: {
     title: "Despachos",
@@ -1189,6 +1351,7 @@ const ES: AdminPortalCopy = {
       "answers.reveal": "Revelar respuestas sensibles",
       "access.roles_view": "Ver acceso por rol",
       "access.roles_manage": "Gestionar acceso por rol",
+      "analytics.view": "Ver analítica",
     },
   },
   filters: {
@@ -1319,6 +1482,26 @@ export function adminFirmStatusFilters(language: AppLanguage) {
     { value: "pending", label: f.pending },
     { value: "approved", label: f.approved },
     { value: "suspended", label: f.suspended },
+  ] as const;
+}
+
+export function adminAnalyticsEngagementFilters(language: AppLanguage) {
+  const a = adminPortalCopy(language).analytics;
+  return [
+    { value: "not_started", label: a.notStarted },
+    { value: "open", label: a.openCases },
+    { value: "complete", label: a.completeCases },
+    { value: "other", label: a.otherStatus },
+  ] as const;
+}
+
+export function adminAnalyticsCreatedWindows(language: AppLanguage) {
+  const a = adminPortalCopy(language).analytics;
+  return [
+    { value: "7", label: a.recentTab7 },
+    { value: "30", label: a.recentTab30 },
+    { value: "90", label: `${language === "es" ? "Últimos" : "Last"} 90 ${language === "es" ? "días" : "days"}` },
+    { value: "0", label: language === "es" ? "Todos" : "All time" },
   ] as const;
 }
 

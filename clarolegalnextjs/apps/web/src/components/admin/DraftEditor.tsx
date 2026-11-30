@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { DraftQuestion, QuestionnaireDraft, RuleValue } from "@/lib/admin";
+import type { DraftQuestion, QuestionnaireDraft, RuleValue } from "@/lib/adminTypes";
 import {
   adminCopyForRoute,
   adminQuestionnaireCopy,

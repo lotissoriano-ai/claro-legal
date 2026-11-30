@@ -19,7 +19,7 @@ export function PortalSignOutButton({ language, className = "portal-signout" }: 
 
   async function signOut() {
     await logout();
-    window.location.assign(signOutLandingPath(pathname || "/"));
+    window.location.replace(signOutLandingPath(pathname || "/"));
   }
 
   return (

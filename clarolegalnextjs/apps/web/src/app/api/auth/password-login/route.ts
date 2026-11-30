@@ -4,7 +4,7 @@ import { propelAuthPasswordLogin } from "@/lib/propelauthPasswordLogin";
 import { appendSessionCookiesToResponse, mintSsrSessionTokens } from "@/lib/propelauthSession";
 import { type NextRequest, NextResponse } from "next/server";
 
-/** Single server login: PropelAuth fe/v3 credentials → Next.js SSR session cookies. */
+/** Server-only fallback (scripts/legacy). Prefer in-app fe login + `/api/auth/login?sso=1` callback. */
 export async function POST(req: NextRequest) {
   let email = "";
   let password = "";

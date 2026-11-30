@@ -96,17 +96,52 @@
     );
   }
 
+  const loggedInUi =
+    Boolean(document.querySelector(".woocommerce-MyAccount-navigation")) &&
+  !Boolean(document.querySelector(".woocommerce-form-login"));
+
+  const provider = window.claroProvider ?? null;
+  const propelLoggedInAt = (() => {
+    try {
+      return localStorage.getItem("__PROPEL_AUTH_LOGGED_IN_AT");
+    } catch {
+      return null;
+    }
+  })();
+  const propelLoggedOutAt = (() => {
+    try {
+      return localStorage.getItem("__PROPEL_AUTH_LOGGED_OUT_AT");
+    } catch {
+      return null;
+    }
+  })();
+
+  console.log("── PropelAuth / claro-legal-sso (browser only) ──");
+  console.log("woocommerce_logged_in_ui:", loggedInUi);
+  console.log("claroProvider:", provider);
+  console.log("__PROPEL_AUTH_LOGGED_IN_AT:", propelLoggedInAt);
+  console.log("__PROPEL_AUTH_LOGGED_OUT_AT:", propelLoggedOutAt);
+  console.info(
+    "PropelAuth user_id is not on WordPress. After Claro sign-in, run console-propelauth-user-id.js on localhost:3000.",
+  );
+
   console.table({
     claro_sync_email: claroSyncEmail,
     wordpress_user_id: wordpressUserId,
     display_name: displayName,
+    woocommerce_logged_in_ui: loggedInUi,
+    propel_auth_url: provider?.authUrl ?? null,
   });
 
   return {
-    ok: Boolean(claroSyncEmail),
+    ok: Boolean(claroSyncEmail) || loggedInUi,
     site: origin,
     claro_sync_email: claroSyncEmail,
     wordpress_user_id: wordpressUserId,
     display_name: displayName,
+    woocommerce_logged_in_ui: loggedInUi,
+    claroProvider: provider,
+    propelLoggedInAt,
+    propelLoggedOutAt,
   };
 })();
