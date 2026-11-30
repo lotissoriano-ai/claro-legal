@@ -8,14 +8,10 @@ export type AdminNavItem = {
   note?: string;
 };
 
-export function adminNav(
-  locale: string,
-  permissions: readonly string[],
-  console?: "SuperAdmin" | "AdminStaff",
-): AdminNavItem[] {
+export function adminNav(locale: string, permissions: readonly string[]): AdminNavItem[] {
   const t = adminCopyForRoute(locale).nav;
   const items: AdminNavItem[] = [{ href: `/${locale}/admin/dashboard`, label: t.overview, icon: "◫" }];
-  const firmsLabel = console === "SuperAdmin" ? t.firmUsers : t.firms;
+  const firmsLabel = t.firmUsers;
   const gated: { permission: string; href: string; label: string; icon: string }[] = [
     { permission: "users.view", href: `/${locale}/admin/users`, label: t.users, icon: "◎" },
     { permission: "firms.view", href: `/${locale}/admin/firms`, label: firmsLabel, icon: "⌂" },

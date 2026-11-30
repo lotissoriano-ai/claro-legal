@@ -24,8 +24,9 @@ export default async function CustomerDashboardPage({
   const current = openMatter(matters);
   const inProgress = matters.filter((matter) => matter.status === "in_progress" || matter.status === "draft").length;
   const complete = matters.filter((matter) => matter.status === "complete").length;
-  const overviewHref = current ? `/${locale}/matters/${current.id}/overview` : `/${locale}/matters`;
-  const questionnaireHref = current ? `/${locale}/matters/${current.id}/questionnaire` : overviewHref;
+  const matterKey = current ? current.id.trim().toLowerCase() : "";
+  const overviewHref = matterKey ? `/${locale}/matters/${matterKey}/overview` : `/${locale}/matters`;
+  const questionnaireHref = matterKey ? `/${locale}/matters/${matterKey}/questionnaire` : overviewHref;
 
   return (
     <DashboardShell
@@ -93,7 +94,7 @@ export default async function CustomerDashboardPage({
             lead="matter"
             empty={c.matters.empty}
             locale={locale}
-            hrefFor={(matter) => `/${locale}/matters/${matter.id}/overview`}
+            hrefFor={(matter) => `/${locale}/matters/${matter.id.trim().toLowerCase()}/overview`}
           />
         </Panel>
       ) : null}

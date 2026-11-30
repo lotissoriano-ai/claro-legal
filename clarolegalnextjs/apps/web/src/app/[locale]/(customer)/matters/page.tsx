@@ -31,7 +31,7 @@ export default async function MattersListPage({
             lead="matter"
             empty={c.matters.empty}
             locale={locale}
-            hrefFor={(matter) => `/${locale}/matters/${matter.id}/overview`}
+            hrefFor={(matter) => `/${locale}/matters/${matter.id.trim().toLowerCase()}/overview`}
           />
         ) : (
           <p className="audit-empty">{result.message}</p>

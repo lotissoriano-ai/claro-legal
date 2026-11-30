@@ -5,6 +5,7 @@ import { consumeLaunchToken } from "@/lib/launch";
 import { signInPath } from "@/lib/signIn";
 import { languageOf } from "@/lib/locale";
 import { INITIAL_LOCALE_COOKIE } from "@/lib/initialLocale";
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import {
   launchCopy,
   launchErrorMessage,
@@ -22,15 +23,7 @@ function LaunchError({ title, message, locale }: { title: string; message: strin
   return (
     <main className="portal launch-page">
       <header className="portal-header">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden>
-            C
-          </div>
-          <div>
-            <div className="brand-name">Claro Legal</div>
-            <div className="brand-tagline">{language === "es" ? "Claridad en trámites legales" : "Clarity in legal paperwork"}</div>
-          </div>
-        </div>
+        <ClaroBrand href={`/${locale}`} variant="full" className="claro-brand-lockup--auth" />
       </header>
       <div className="portal-hero">
         <h1>{title}</h1>

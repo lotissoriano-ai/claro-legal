@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
 import { signOutLandingPath } from "@/lib/signIn";
-import { languageOf, ShellSidebarLocale, ShellTopbarLocale, shellCopy } from "@/modules/m4-locale";
+import { languageOf, ShellTopbarLocale, shellCopy } from "@/modules/m4-locale";
 import { useState, type ReactNode } from "react";
 
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { SectionInfoTip } from "@/components/dashboard/SectionInfoTip";
 import { panelHint } from "@/components/dashboard/panelHints";
 
@@ -25,6 +26,9 @@ type DashboardShellProps = {
   nav: NavItem[];
   children: ReactNode;
   matterId?: string;
+  backHref?: string;
+  backLabel?: string;
+  actions?: ReactNode;
 };
 
 export function DashboardShell({
@@ -34,6 +38,9 @@ export function DashboardShell({
   nav,
   children,
   matterId,
+  backHref,
+  backLabel = "Back",
+  actions,
 }: DashboardShellProps) {
   const pathname = usePathname();
   const lang = languageOf(pathname.split("/").filter(Boolean)[0]);
@@ -52,22 +59,21 @@ export function DashboardShell({
       <div className={`shell${navOpen ? " shell--nav-open" : ""}`}>
         <aside className="sidebar">
           <div className="sidebar-brand">
-            <div className="brand-mark" aria-hidden>
-              C
+            <div className="sidebar-brand-row">
+              <div className="sidebar-brand-text">
+                <ClaroBrand variant="full" className="claro-brand-lockup--sidebar" />
+                <span className="role-badge">{role}</span>
+              </div>
+              <button
+                type="button"
+                className="shell-nav-toggle"
+                aria-expanded={navOpen}
+                aria-controls="shell-main-nav"
+                onClick={() => setNavOpen((open) => !open)}
+              >
+                {navOpen ? shell.nav.closeMenu : shell.nav.menu}
+              </button>
             </div>
-            <div className="sidebar-brand-text">
-              <div className="brand-name">Claro Legal</div>
-              <span className="role-badge">{role}</span>
-            </div>
-            <button
-              type="button"
-              className="shell-nav-toggle"
-              aria-expanded={navOpen}
-              aria-controls="shell-main-nav"
-              onClick={() => setNavOpen((open) => !open)}
-            >
-              {navOpen ? shell.nav.closeMenu : shell.nav.menu}
-            </button>
           </div>
           <nav id="shell-main-nav" className="sidebar-nav" aria-label="Main">
             {nav.map((item) => {
@@ -102,7 +108,6 @@ export function DashboardShell({
             {auth.loading ? null : auth.isLoggedIn ? (
               <p className="sidebar-user">{auth.user.email}</p>
             ) : null}
-            <ShellSidebarLocale matterId={matterId} />
             <button type="button" className="sidebar-signout" onClick={signOut}>
               {shell.nav.signOut}
             </button>
@@ -111,12 +116,20 @@ export function DashboardShell({
         </aside>
         <div className="main">
           <header className="topbar">
+            {backHref ? (
+              <Link className="page-back" href={backHref}>
+                ← {backLabel}
+              </Link>
+            ) : null}
             <div className="topbar-title-row">
               <div className="topbar-title-group">
                 <h1>{title}</h1>
                 <SectionInfoTip text={subtitle} label={`About ${title}`} />
               </div>
-              <ShellTopbarLocale matterId={matterId} />
+              <div className="topbar-actions">
+                {actions}
+                <ShellTopbarLocale matterId={matterId} />
+              </div>
             </div>
           </header>
           <div className="content">{children}</div>

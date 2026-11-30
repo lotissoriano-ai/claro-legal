@@ -45,7 +45,7 @@ export default async function AdminMattersPage({
   const canActivate = me.ok && me.data.permissions.includes("questionnaire.publish");
   const published = questionnaires.ok
     ? questionnaires.data.questionnaires.flatMap((questionnaire) =>
-        questionnaire.versions
+        (questionnaire.versions ?? [])
           .filter((version) => version.status === "published")
           .map((version) => ({ ...version, synthetic: questionnaire.synthetic })),
       )[0]

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { CaseOverview } from "@/components/matters/CaseOverview";
-import { clientLabel, loadMatter, placeName } from "@/lib/matters";
+import { clientLabel, placeName, resolveClientMatter } from "@/lib/matters";
 import { customerNav } from "@/lib/portalNav";
 import { customerPortalCopy } from "@/modules/m4-locale";
 import { caseKindLabel } from "@/modules/m4-locale/copy/matterDisplay";
@@ -15,8 +15,8 @@ export default async function MatterOverviewPage({
   const { locale, matterId } = await params;
   const lang = languageOf(locale);
   const c = customerPortalCopy(lang);
-  const matter = await loadMatter(matterId);
-  if (!matter || matter.firm_name) {
+  const matter = await resolveClientMatter(matterId, lang);
+  if (!matter) {
     redirect(`/${locale}/matters`);
   }
 

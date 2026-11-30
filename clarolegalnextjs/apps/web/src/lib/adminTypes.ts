@@ -199,11 +199,24 @@ export type QuestionnaireVersionSummary = {
   customer_approvals: number;
 };
 
+export type AdminQuestionnaireOpenDraft = {
+  draft_id: string;
+  base_version: number;
+  revision?: number;
+};
+
+/** Case API list shape: M3 summary fields plus optional M7 `versions` for binding tabs. */
 export type AdminQuestionnaire = {
   code: string;
   title: Localized;
   synthetic: boolean;
-  versions: QuestionnaireVersionSummary[];
+  versions?: QuestionnaireVersionSummary[];
+  live_version?: number | null;
+  live_version_id?: string | null;
+  live_published_at?: string | null;
+  live_customer_approvals?: number;
+  retired_version_count?: number;
+  open_draft?: AdminQuestionnaireOpenDraft | null;
 };
 
 export type RuleValue = unknown;

@@ -10,7 +10,7 @@ export default async function ForgotPasswordPage({ params }: { params: Promise<{
   return (
     <div className="app-bg">
       <main className="portal signin-page">
-        <PublicPortalHeader homeHref="/" />
+        <PublicPortalHeader homeHref="/" variant="signin" />
         <section className="panel signin-panel">
           <div className="panel-header">
             <h2 className="signin-title">{copy.title}</h2>

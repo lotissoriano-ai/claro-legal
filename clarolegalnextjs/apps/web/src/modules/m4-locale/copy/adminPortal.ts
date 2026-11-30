@@ -194,6 +194,7 @@ export type AdminPortalCopy = {
     draftSubtitleCopyCanPublish: string;
     draftSubtitleCopyNoPublish: string;
     draftErrorPanel: string;
+    questionsTitle: string;
   };
   entitlements: PageShell & {
     panelTitle: string;
@@ -236,6 +237,30 @@ export type AdminPortalCopy = {
     notApproved: string;
     approvedCount: (n: number) => string;
     view: string;
+    hubSubtitle: string;
+    hubPanelTitle: string;
+    emptySearchHub: string;
+    colLive: string;
+    colDraft: string;
+    colType: string;
+    srOpen: string;
+    codePrefix: string;
+    retiredVersions: (n: number) => string;
+    liveVersion: (n: number) => string;
+    publishedAt: (when: string) => string;
+    customerApproved: (n: number) => string;
+    syntheticNoApproval: string;
+    notCustomerApproved: string;
+    viewLiveVersion: string;
+    draftStatusOpen: string;
+    draftBehind: (base: number, live: number) => string;
+    draftRevision: (r: number) => string;
+    continueDraft: string;
+    noOpenDraft: string;
+    contentSynthetic: string;
+    contentProduction: string;
+    actionOpenDraft: string;
+    actionEditQuestions: string;
   };
   viewer: {
     versionChip: (n: number) => string;
@@ -642,6 +667,7 @@ const EN: AdminPortalCopy = {
     draftSubtitleCopyNoPublish:
       "You can change English and Spanish labels and help on open drafts. Someone with publish permission must publish before clients see changes.",
     draftErrorPanel: "Draft",
+    questionsTitle: "Questions",
   },
   entitlements: {
     title: "Entitlements",
@@ -689,6 +715,31 @@ const EN: AdminPortalCopy = {
     notApproved: "Not approved",
     approvedCount: (n) => `${n} approved`,
     view: "View",
+    hubSubtitle:
+      "Each row is one questionnaire code. Live version is what new cases can bind to; open a draft to change questions, then publish.",
+    hubPanelTitle: "Questionnaires",
+    emptySearchHub: "No questionnaires match this search.",
+    colLive: "Live",
+    colDraft: "Draft",
+    colType: "Type",
+    srOpen: "Open",
+    codePrefix: "Code:",
+    retiredVersions: (n) => `${n} older retired version(s)`,
+    liveVersion: (n) => `Version ${n}`,
+    publishedAt: (when) => ` · published ${when}`,
+    customerApproved: (n) => `Approved for customers (${n})`,
+    syntheticNoApproval: "Synthetic test pack (no customer approval)",
+    notCustomerApproved: "Not customer-approved yet",
+    viewLiveVersion: "View live version",
+    draftStatusOpen: "Open",
+    draftBehind: (base, live) => ` (based on v${base}; live is v${live})`,
+    draftRevision: (r) => ` · revision ${r}`,
+    continueDraft: "Continue draft",
+    noOpenDraft: "No open draft",
+    contentSynthetic: "Synthetic / QA",
+    contentProduction: "Production content",
+    actionOpenDraft: "Open draft",
+    actionEditQuestions: "Edit questions",
   },
   viewer: {
     versionChip: (n) => `Version ${n}`,
@@ -1152,6 +1203,7 @@ const ES: AdminPortalCopy = {
     draftSubtitleCopyNoPublish:
       "Puede cambiar etiquetas y ayuda en borradores abiertos. Alguien con permiso de publicación debe publicar antes de que los clientes vean los cambios.",
     draftErrorPanel: "Borrador",
+    questionsTitle: "Preguntas",
   },
   entitlements: {
     title: "Accesos",
@@ -1199,6 +1251,31 @@ const ES: AdminPortalCopy = {
     notApproved: "Sin aprobación",
     approvedCount: (n) => `${n} aprobados`,
     view: "Ver",
+    hubSubtitle:
+      "Cada fila es un código de cuestionario. La versión en producción es la que pueden vincular los casos nuevos; abra un borrador para cambiar preguntas y publíquelo.",
+    hubPanelTitle: "Cuestionarios",
+    emptySearchHub: "Ningún cuestionario coincide con esta búsqueda.",
+    colLive: "Producción",
+    colDraft: "Borrador",
+    colType: "Tipo",
+    srOpen: "Abrir",
+    codePrefix: "Código:",
+    retiredVersions: (n) => `${n} versión(es) retirada(s) anterior(es)`,
+    liveVersion: (n) => `Versión ${n}`,
+    publishedAt: (when) => ` · publicado ${when}`,
+    customerApproved: (n) => `Aprobado para clientes (${n})`,
+    syntheticNoApproval: "Paquete sintético de prueba (sin aprobación de clientes)",
+    notCustomerApproved: "Aún sin aprobación de clientes",
+    viewLiveVersion: "Ver versión en producción",
+    draftStatusOpen: "Abierto",
+    draftBehind: (base, live) => ` (basado en v${base}; producción es v${live})`,
+    draftRevision: (r) => ` · revisión ${r}`,
+    continueDraft: "Continuar borrador",
+    noOpenDraft: "Sin borrador abierto",
+    contentSynthetic: "Sintético / QA",
+    contentProduction: "Contenido de producción",
+    actionOpenDraft: "Abrir borrador",
+    actionEditQuestions: "Editar preguntas",
   },
   viewer: {
     versionChip: (n) => `Versión ${n}`,

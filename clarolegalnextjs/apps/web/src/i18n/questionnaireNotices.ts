@@ -13,6 +13,7 @@ type Notices = {
   confirmRemoveGroup: string;
   confirmLeaveUnsaved: string;
   loadCaseServiceDown: string;
+  loadAuthorizationUnavailable: string;
   loadNotAvailable: string;
   loadFailed: string;
   startFailed: string;
@@ -43,6 +44,8 @@ const EN: Notices = {
   confirmLeaveUnsaved: "Some answers are not saved yet. Leave anyway and lose them?",
   loadCaseServiceDown:
     "The case service is not running. Start the stack case-api container (port 8011), then reload this page.",
+  loadAuthorizationUnavailable:
+    "Your access to this case could not be verified. Sign out and sign in again, or try again in a moment.",
   loadNotAvailable: "This case is not available.",
   loadFailed: "The questionnaire could not be loaded.",
   startFailed: "The questionnaire could not be started.",
@@ -75,6 +78,8 @@ const ES: Notices = {
   confirmLeaveUnsaved: "Hay respuestas sin guardar. ¿Salir de todos modos y perderlas?",
   loadCaseServiceDown:
     "El servicio de casos no está en ejecución. Inicie el contenedor case-api (puerto 8011) y recargue la página.",
+  loadAuthorizationUnavailable:
+    "No se pudo verificar su acceso a este caso. Cierre sesión y vuelva a entrar, o inténtelo de nuevo en un momento.",
   loadNotAvailable: "Este caso no está disponible.",
   loadFailed: "No se pudo cargar el cuestionario.",
   startFailed: "No se pudo iniciar el cuestionario.",

@@ -204,7 +204,7 @@ export function adminConsoleRole(me: AdminMe | null | undefined, locale?: string
 
 export async function adminNavigation(locale: string) {
   const me = await loadAdminMe();
-  return adminNav(locale, me.ok ? me.data.permissions : [], me.ok ? me.data.console : undefined);
+  return adminNav(locale, me.ok ? me.data.permissions : []);
 }
 
 export function loadAdminFirmUserClients(userId: string) {

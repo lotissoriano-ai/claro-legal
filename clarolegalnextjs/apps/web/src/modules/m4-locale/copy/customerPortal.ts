@@ -61,6 +61,7 @@ export type CustomerPortalCopy = {
     subtitle: string;
     languagePanel: string;
     languageIntro: string;
+    languageTopbarHint: string;
     communicationPanel: string;
     communicationNote: string;
   };
@@ -164,6 +165,7 @@ const EN: CustomerPortalCopy = {
     languagePanel: "Language",
     languageIntro:
       "Choose the interface language. Questionnaire answers do not change when you switch language.",
+    languageTopbarHint: "Use the EN / ES control at the top right of the page.",
     communicationPanel: "Communication preferences",
     communicationNote:
       "WhatsApp opt-in and consent timestamps are stored by notification-service when the BFF is connected. Messages include a login link only, per platform security policy.",
@@ -269,6 +271,7 @@ const ES: CustomerPortalCopy = {
     languagePanel: "Idioma",
     languageIntro:
       "Elija el idioma de la interfaz. Sus respuestas del cuestionario no cambian al cambiar idioma.",
+    languageTopbarHint: "Use el control EN / ES en la parte superior derecha de la página.",
     communicationPanel: "Preferencias de comunicación",
     communicationNote:
       "La opción de WhatsApp y las marcas de consentimiento las guarda el servicio de notificaciones cuando el BFF está conectado. Los mensajes solo incluyen un enlace para iniciar sesión, según la política de seguridad.",

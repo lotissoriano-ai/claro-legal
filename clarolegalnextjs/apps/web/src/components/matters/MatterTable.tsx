@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { caseKindLabel } from "@/modules/m4-locale/copy/matterDisplay";
 import { customerPortalCopy } from "@/modules/m4-locale/copy/customerPortal";
@@ -39,6 +38,7 @@ export function MatterTable({
         <tbody>
           {matters.map((matter) => {
             const name = matter.client_name?.trim();
+            const href = hrefFor(matter);
             return (
               <tr key={matter.id}>
                 <td className="audit-action">
@@ -55,9 +55,9 @@ export function MatterTable({
                   <StatusPill value={matter.status} locale={locale} />
                 </td>
                 <td>
-                  <Link className="admin-link" href={hrefFor(matter)}>
+                  <a className="admin-link matter-row-open" href={href}>
                     {t.open}
-                  </Link>
+                  </a>
                 </td>
               </tr>
             );

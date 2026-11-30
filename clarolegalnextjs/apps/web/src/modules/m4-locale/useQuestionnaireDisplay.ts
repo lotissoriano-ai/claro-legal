@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { questionnaireUi } from "@/i18n/questionnaireUi";
 import { languageOf } from "@/lib/locale";
-import { questionnaireMessage } from "@/components/questionnaire/questionnaireMessages";
+import { questionnaireValidationMessage } from "@/modules/m4-locale";
 import { questionnaireNotices } from "@/i18n/questionnaireNotices";
 import { useDisplayLocaleContext } from "./DisplayLocaleContext";
 
@@ -18,6 +18,9 @@ export function useQuestionnaireDisplay(pathLocale: string) {
     (text: Localized | null | undefined) => (text ? (text[lang] ?? text.en ?? "") : ""),
     [lang],
   );
-  const message = useCallback((code: string | null | undefined) => questionnaireMessage(code, lang), [lang]);
+  const message = useCallback(
+    (code: string | null | undefined) => questionnaireValidationMessage(code, lang),
+    [lang],
+  );
   return { lang, ui, notices, pick, message };
 }

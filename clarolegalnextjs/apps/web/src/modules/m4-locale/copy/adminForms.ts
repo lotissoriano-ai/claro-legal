@@ -123,6 +123,8 @@ export type AdminFormsCopy = {
     createDraft: string;
     hintCopyOnly: string;
     hintCreate: string;
+    editQuestions: string;
+    editWording: string;
   };
 };
 
@@ -256,6 +258,8 @@ const EN: AdminFormsCopy = {
     hintCopyOnly:
       "Opens the working draft so you can change English and Spanish labels and help, then publish when ready.",
     hintCreate: "Opens a draft copy. The published version stays as it is until you publish the draft.",
+    editQuestions: "Edit questions",
+    editWording: "Edit wording",
   },
 };
 
@@ -391,6 +395,8 @@ const ES: AdminFormsCopy = {
     hintCopyOnly:
       "Abre el borrador de trabajo para cambiar etiquetas y ayuda en inglés y español, y publicar cuando esté listo.",
     hintCreate: "Abre una copia en borrador. La versión publicada no cambia hasta que publique el borrador.",
+    editQuestions: "Editar preguntas",
+    editWording: "Editar textos",
   },
 };
 

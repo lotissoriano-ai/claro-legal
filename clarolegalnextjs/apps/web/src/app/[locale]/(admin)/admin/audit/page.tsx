@@ -1,4 +1,4 @@
-import { actionLabel, formatTime, recordLabel } from "@/components/admin/auditFormat";
+import { auditActionLabel as actionLabel, auditFormatTime as formatTime, auditRecordLabel as recordLabel } from "@/modules/m4-locale";
 import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";

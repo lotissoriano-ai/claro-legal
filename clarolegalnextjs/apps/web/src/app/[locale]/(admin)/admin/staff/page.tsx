@@ -1,4 +1,4 @@
-import { formatTime } from "@/components/admin/auditFormat";
+import { auditFormatTime as formatTime } from "@/modules/m4-locale";
 import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { RevokeRoleButton, StaffAddButton } from "@/components/admin/StaffRoleForm";

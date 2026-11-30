@@ -26,7 +26,7 @@ export default async function AdminQuestionnaireVersionPage({
       role={adminConsoleRole(me.ok ? me.data : null, locale)}
       nav={await adminNavigation(locale)}
       backHref={`/${locale}/admin/questionnaires`}
-      backLabel="Questionnaires"
+      backLabel={c.questionnaires.title}
       actions={
         canOpen && published && code ? (
           <OpenDraftButton code={code} locale={locale} copyOnly={copyOnly} toolbar />

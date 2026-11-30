@@ -127,9 +127,14 @@ export async function loadMatterList(scope: "me" | "firm", language: AppLanguage
   }
 }
 
+function normalizeMatterId(matterId: string): string {
+  return matterId.trim().toLowerCase();
+}
+
 export async function loadMatter(matterId: string): Promise<ClientMatter | null> {
+  const id = normalizeMatterId(matterId);
   try {
-    const response = await authorizedGet(`/api/v1/matters/${matterId}`);
+    const response = await authorizedGet(`/api/v1/matters/${id}`);
     if (response.status === 401) {
       redirect(signInRedirectUrl("/"));
     }
@@ -144,6 +149,23 @@ export async function loadMatter(matterId: string): Promise<ClientMatter | null>
     unstable_rethrow(error);
     return null;
   }
+}
+
+/** Use when GET /matters/{id} fails but the case appeared on the portal list (same session). */
+export async function resolveClientMatter(
+  matterId: string,
+  language: AppLanguage = "en",
+): Promise<ClientMatter | null> {
+  const id = normalizeMatterId(matterId);
+  const direct = await loadMatter(id);
+  if (direct) {
+    return direct;
+  }
+  const list = await loadMatterList("me", language);
+  if (!list.ok) {
+    return null;
+  }
+  return list.matters.find((matter) => normalizeMatterId(matter.id) === id) ?? null;
 }
 
 function looksLikeEmail(value: string): boolean {
