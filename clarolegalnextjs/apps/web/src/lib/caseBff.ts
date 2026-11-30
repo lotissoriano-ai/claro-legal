@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireAppOrigin, requireEnv } from "@/lib/requiredEnv";
 
 const caseApiUrl = requireEnv("CASE_API_URL");
+const accessApiUrl = requireEnv("ACCESS_API_URL");
 const appOrigin = requireAppOrigin();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UPSTREAM_TIMEOUT_MS = 10_000;
@@ -30,11 +31,25 @@ function sameOrigin(request: NextRequest): boolean {
   return request.headers.get("origin") === appOrigin && request.headers.get(CSRF_HEADER) === "1";
 }
 
+async function markQuestionnaireEngaged(token: string, matterId: string): Promise<void> {
+  try {
+    await fetch(`${accessApiUrl}/api/v1/matters/${matterId.toLowerCase()}/questionnaire-engaged`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  } catch {
+    /* Case answers saved; case status refresh is best-effort. */
+  }
+}
+
 export async function forwardToCase(
   request: NextRequest,
   matterId: string,
   path: string,
   method: "GET" | "POST" | "PATCH",
+  options?: { body?: string; engageOnAnswerSave?: boolean },
 ): Promise<NextResponse> {
   if (!UUID.test(matterId)) {
     return failure(404, "MATTER_NOT_FOUND", "Case not found.");
@@ -48,7 +63,7 @@ export async function forwardToCase(
   }
   let body: string | undefined;
   if (method !== "GET") {
-    body = await request.text();
+    body = options?.body ?? (await request.text());
     if (new TextEncoder().encode(body).length > MAX_BODY_BYTES) {
       return failure(413, "REQUEST_TOO_LARGE", "Too much was sent at once.");
     }
@@ -77,6 +92,16 @@ export async function forwardToCase(
     return failure(503, "DEPENDENCY_UNAVAILABLE", "The case service is unavailable.");
   }
   const text = await upstream.text();
+  if (options?.engageOnAnswerSave && upstream.ok && body) {
+    try {
+      const parsed = JSON.parse(body) as { changes?: unknown[] };
+      if (Array.isArray(parsed.changes) && parsed.changes.length > 0) {
+        await markQuestionnaireEngaged(token, matterId);
+      }
+    } catch {
+      /* ignore malformed body after successful save */
+    }
+  }
   return new NextResponse(text, {
     status: upstream.status,
     headers: {
@@ -92,7 +117,9 @@ const ADMIN_PATH = new RegExp(
   "^questionnaires/[a-z][a-z0-9_]{1,62}/drafts$"
   + `|^drafts/${UUID_PART}/questions$`
   + `|^drafts/${UUID_PART}/questions/reorder$`
+  + `|^drafts/${UUID_PART}/title$`
   + `|^drafts/${UUID_PART}/questions/[a-z][a-z0-9_]{1,62}$`
+  + `|^drafts/${UUID_PART}/questions/[a-z][a-z0-9_]{1,62}/remove$`
   + `|^drafts/${UUID_PART}/(validate|preview|publish|discard)$`
   + `|^questionnaire-versions/${UUID_PART}/customer-approvals$`
   + `|^matters/${UUID_PART}/test-designation$`

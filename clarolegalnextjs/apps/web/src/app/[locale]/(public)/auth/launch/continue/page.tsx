@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { signInPath } from "@/lib/signIn";
@@ -28,17 +29,10 @@ export default async function LaunchContinuePage({ params }: ContinuePageProps) 
   const signIn = signInPath(locale, returnTo, hint || undefined);
 
   return (
+    <div className="app-bg">
     <main className="portal launch-page">
       <header className="portal-header">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden>
-            C
-          </div>
-          <div>
-            <div className="brand-name">Claro Legal</div>
-            <div className="brand-tagline">Purchase confirmed</div>
-          </div>
-        </div>
+        <ClaroBrand href="/" />
       </header>
       <div className="portal-hero">
         <h1>Continue to your workspace</h1>
@@ -66,5 +60,6 @@ export default async function LaunchContinuePage({ params }: ContinuePageProps) 
         </p>
       </div>
     </main>
+    </div>
   );
 }

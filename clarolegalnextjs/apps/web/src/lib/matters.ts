@@ -146,8 +146,28 @@ export async function loadMatter(matterId: string): Promise<ClientMatter | null>
   }
 }
 
+function looksLikeEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/** Plaintiff / party name for court papers — not the login email. */
+export function nameOnCase(matter: ClientMatter): string {
+  const raw = matter.client_name?.trim();
+  if (!raw) return "Not set yet";
+  if (looksLikeEmail(raw)) return "Not set yet";
+  return raw;
+}
+
+/** Primary label when the stored name is only the account email. */
 export function clientLabel(matter: ClientMatter): string {
-  return matter.client_name?.trim() || "Client";
+  const raw = matter.client_name?.trim();
+  if (raw && !looksLikeEmail(raw)) return raw;
+  return "Client";
+}
+
+/** Short page title for a matter (type of case, not party name). */
+export function matterPageTitle(matter: ClientMatter): string {
+  return caseKind(matter);
 }
 
 export function caseKind(matter: ClientMatter): string {

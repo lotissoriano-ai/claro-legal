@@ -23,7 +23,8 @@ const PANEL_HINTS: Record<string, string> = {
   "Your cases": "Individual uncontested matters tied to your purchase.",
   "Continue this case": "The case you were working on most recently.",
   "What happens next": "Steps after you save answers and generate documents.",
-  "What happens on this case": "Overview of questionnaire, documents, and signing for this matter.",
+  "What happens on this case":
+    "Three steps: answer the questionnaire, review your answers, then download court forms when they are ready.",
   Questionnaire: "Sections and progress for this case’s intake.",
   Answers: "Reveal only when support needs to inspect submitted values.",
   Entitlements: "Packages and access tied to this person’s email or user record.",
