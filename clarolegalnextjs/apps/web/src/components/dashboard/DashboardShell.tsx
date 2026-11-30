@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
 import { signOutLandingPath } from "@/lib/signIn";
+import { languageOf, ShellTopbarLocale, shellCopy } from "@/modules/m4-locale";
 import { useState, type ReactNode } from "react";
 
 import { ClaroBrand } from "@/components/brand/ClaroBrand";
@@ -24,6 +25,7 @@ type DashboardShellProps = {
   role: string;
   nav: NavItem[];
   children: ReactNode;
+  matterId?: string;
   backHref?: string;
   backLabel?: string;
   actions?: ReactNode;
@@ -35,18 +37,21 @@ export function DashboardShell({
   role,
   nav,
   children,
+  matterId,
   backHref,
   backLabel = "Back",
   actions,
 }: DashboardShellProps) {
   const pathname = usePathname();
+  const lang = languageOf(pathname.split("/").filter(Boolean)[0]);
+  const shell = shellCopy(lang);
   const auth = useUser();
   const logout = useLogoutFunction();
   const [navOpen, setNavOpen] = useState(false);
 
   async function signOut() {
     await logout();
-    window.location.assign(signOutLandingPath(pathname));
+    window.location.replace(signOutLandingPath(pathname));
   }
 
   return (
@@ -55,19 +60,19 @@ export function DashboardShell({
         <aside className="sidebar">
           <div className="sidebar-brand">
             <div className="sidebar-brand-row">
-            <div className="sidebar-brand-text">
-              <ClaroBrand variant="full" className="claro-brand-lockup--sidebar" />
-              <span className="role-badge">{role}</span>
-            </div>
-            <button
-              type="button"
-              className="shell-nav-toggle"
-              aria-expanded={navOpen}
-              aria-controls="shell-main-nav"
-              onClick={() => setNavOpen((open) => !open)}
-            >
-              {navOpen ? "Close" : "Menu"}
-            </button>
+              <div className="sidebar-brand-text">
+                <ClaroBrand variant="full" className="claro-brand-lockup--sidebar" />
+                <span className="role-badge">{role}</span>
+              </div>
+              <button
+                type="button"
+                className="shell-nav-toggle"
+                aria-expanded={navOpen}
+                aria-controls="shell-main-nav"
+                onClick={() => setNavOpen((open) => !open)}
+              >
+                {navOpen ? shell.nav.closeMenu : shell.nav.menu}
+              </button>
             </div>
           </div>
           <nav id="shell-main-nav" className="sidebar-nav" aria-label="Main">
@@ -104,41 +109,28 @@ export function DashboardShell({
               <p className="sidebar-user">{auth.user.email}</p>
             ) : null}
             <button type="button" className="sidebar-signout" onClick={signOut}>
-              <svg
-                className="sidebar-signout-icon"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-              Sign out
+              {shell.nav.signOut}
             </button>
-            <Link href="/">← Portal home</Link>
+            <Link href="/">{shell.nav.portalHome}</Link>
           </div>
         </aside>
         <div className="main">
           <header className="topbar">
-            <div className="topbar-lead">
-              {backHref ? (
-                <Link className="page-back" href={backHref}>
-                  ← {backLabel}
-                </Link>
-              ) : null}
-              <div className="topbar-title-row">
+            {backHref ? (
+              <Link className="page-back" href={backHref}>
+                ← {backLabel}
+              </Link>
+            ) : null}
+            <div className="topbar-title-row">
+              <div className="topbar-title-group">
                 <h1>{title}</h1>
                 <SectionInfoTip text={subtitle} label={`About ${title}`} />
               </div>
+              <div className="topbar-actions">
+                {actions}
+                <ShellTopbarLocale matterId={matterId} />
+              </div>
             </div>
-            {actions ? <div className="topbar-actions">{actions}</div> : null}
           </header>
           <div className="content">{children}</div>
         </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClaroBrand } from "@/components/brand/ClaroBrand";
+import { PublicPortalHeader } from "@/modules/m4-locale";
 import { signInPath } from "@/lib/signIn";
 
 type SupportAccessPageProps = {
@@ -11,11 +11,8 @@ export default async function SupportAccessPage({ params }: SupportAccessPagePro
   const login = signInPath(locale, `/${locale}/dashboard`);
 
   return (
-    <div className="app-bg">
     <main className="portal launch-page">
-      <header className="portal-header">
-        <ClaroBrand href="/" />
-      </header>
+      <PublicPortalHeader homeHref={`/${locale}`} />
       <div className="portal-hero">
         <h1>Paid but can&apos;t get in?</h1>
         <p>
@@ -41,6 +38,5 @@ export default async function SupportAccessPage({ params }: SupportAccessPagePro
         </p>
       </div>
     </main>
-    </div>
   );
 }

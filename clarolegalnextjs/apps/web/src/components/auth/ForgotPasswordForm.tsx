@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AuthValidatedInput } from "@/components/auth/AuthValidatedInput";
+import { forgotPasswordCopy } from "@/modules/m4-locale";
+import { languageOf } from "@/lib/locale";
 
 function readFieldErrors(payload: Record<string, unknown>): string[] {
   const block = payload.user_facing_errors;
@@ -13,6 +16,7 @@ function readFieldErrors(payload: Record<string, unknown>): string[] {
 }
 
 export function ForgotPasswordForm({ locale }: { locale: string }) {
+  const copy = forgotPasswordCopy(languageOf(locale));
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -33,19 +37,17 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
       });
       const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       if (!response.ok) {
-        setErrors(readFieldErrors(payload).length > 0 ? readFieldErrors(payload) : ["We could not continue. Try again."]);
+        setErrors(readFieldErrors(payload).length > 0 ? readFieldErrors(payload) : [copy.errors.generic]);
         setPending(false);
         return;
       }
       setMessage(
-        typeof payload.message === "string"
-          ? payload.message
-          : "If this email is registered, check your inbox for a reset link from PropelAuth.",
+        typeof payload.message === "string" ? payload.message : copy.successDefault,
       );
       setDone(true);
       setPending(false);
     } catch {
-      setMessage("We could not reach the server. Check your connection and try again.");
+      setMessage(copy.errors.network);
       setPending(false);
     }
   }
@@ -55,12 +57,14 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
       <div className="signin-form">
         <p className="signin-message">{message}</p>
         <p className="qa-note">
-          After you set a new password, use the same email on{" "}
-          <Link href={`/${locale}/sign-in?login_hint=${encodeURIComponent(email.trim())}`}>sign in</Link>. If you are
-          already signed in on the PropelAuth page, you may land on your dashboard automatically.
+          {copy.successHintBefore}{" "}
+          <Link href={`/${locale}/sign-in?login_hint=${encodeURIComponent(email.trim())}`}>
+            {copy.successHintSignIn}
+          </Link>
+          {copy.successHintAfter}
         </p>
         <p className="signin-meta">
-          <Link href={`/${locale}/sign-in`}>Back to sign in</Link>
+          <Link href={`/${locale}/sign-in`}>{copy.backSignIn}</Link>
         </p>
       </div>
     );
@@ -68,14 +72,12 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
 
   return (
     <form className="signin-form" onSubmit={(event) => void submitEmail(event)}>
-      <p className="qa-note">
-        Enter the email for your Claro Legal account. PropelAuth will email a reset link. Open the link, update your
-        password on the secure sign-in site, then sign in here.
-      </p>
+      <p className="qa-note">{copy.intro}</p>
       <label>
-        Email
-        <input
-          type="email"
+        {copy.email}
+        <AuthValidatedInput
+          locale={locale}
+          field="email"
           name="email"
           autoComplete="username"
           value={email}
@@ -84,7 +86,7 @@ export function ForgotPasswordForm({ locale }: { locale: string }) {
         />
       </label>
       <button className="btn btn--primary signin-submit" type="submit" disabled={pending}>
-        {pending ? "Sending link…" : "Continue"}
+        {pending ? copy.submitting : copy.submit}
       </button>
       {message ? <p className="signin-message">{message}</p> : null}
       {errors.length > 0 ? (

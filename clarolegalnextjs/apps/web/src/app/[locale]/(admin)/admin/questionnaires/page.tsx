@@ -2,7 +2,6 @@ import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { OpenDraftButton } from "@/components/admin/OpenDraftButton";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { languageOf, textOf } from "@/components/admin/questionnaireText";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import {
   adminConsoleRole,
@@ -12,19 +11,30 @@ import {
   type AdminQuestionnaire,
 } from "@/lib/admin";
 import Link from "next/link";
+import {
+  adminCopyForRoute,
+  adminListChrome,
+  questionnaireAdminLanguageOf,
+  questionnaireAdminTextOf,
+} from "@/modules/m4-locale";
 
 const PAGE_SIZE = 20;
 
-function formatWhen(iso: string | null): string {
+function formatWhen(iso: string | null, locale: string): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const lang = locale === "es" ? "es" : "en";
+  return date.toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function questionnaireRows(questionnaires: AdminQuestionnaire[], q: string, language: ReturnType<typeof languageOf>) {
+function questionnaireRows(
+  questionnaires: AdminQuestionnaire[],
+  q: string,
+  language: ReturnType<typeof questionnaireAdminLanguageOf>,
+) {
   return questionnaires.filter((questionnaire) => {
-    const title = textOf(questionnaire.title, language, questionnaire.code);
+    const title = questionnaireAdminTextOf(questionnaire.title, language, questionnaire.code);
     return !q || `${title} ${questionnaire.code}`.toLowerCase().includes(q);
   });
 }
@@ -37,89 +47,93 @@ export default async function AdminQuestionnairesPage({
   searchParams: Promise<{ offset?: string; q?: string }>;
 }) {
   const { locale } = await params;
+  const { copy: c, toolbar } = adminListChrome(locale);
+  const qn = c.questionnaires;
   const query = await searchParams;
   const typed = readQuery(query.q);
   const q = typed.toLowerCase();
   const offset = pageOffset(query.offset);
+  const language = questionnaireAdminLanguageOf(locale);
   const [nav, me, result] = await Promise.all([adminNavigation(locale), loadAdminMe(), loadQuestionnaires()]);
   const permissions = me.ok ? me.data.permissions : [];
   const canOpenDraft = permissions.includes("questionnaire.draft") || permissions.includes("questionnaire.copy_edit");
   const copyOnly = !permissions.includes("questionnaire.draft") && permissions.includes("questionnaire.copy_edit");
   const path = `/${locale}/admin/questionnaires`;
-  const language = languageOf(locale);
   const rows = result.ok ? questionnaireRows(result.data.questionnaires, q, language) : [];
   const visible = rows.slice(offset, offset + PAGE_SIZE);
 
   return (
     <DashboardShell
-      title="Questionnaires"
-      subtitle="Each row is one questionnaire code. Live version is what new cases can bind to; open a draft to change questions, then publish."
+      title={qn.title}
+      subtitle={qn.hubSubtitle}
       role={adminConsoleRole(me.ok ? me.data : null, locale)}
       nav={nav}
     >
-      <ListToolbar path={path} query={typed} placeholder="Name or code" />
-      <Panel title="Questionnaires" action={result.ok ? <span className="audit-count">{rows.length}</span> : undefined}>
+      <ListToolbar path={path} query={typed} placeholder={c.list.searchNameCode} toolbar={toolbar} />
+      <Panel title={qn.hubPanelTitle} action={result.ok ? <span className="audit-count">{rows.length}</span> : undefined}>
         {!result.ok ? (
           <p className="audit-empty">{result.message}</p>
         ) : visible.length === 0 ? (
-          <p className="audit-empty">{q ? "No questionnaires match this search." : "No questionnaires are configured."}</p>
+          <p className="audit-empty">{q ? qn.emptySearchHub : qn.empty}</p>
         ) : (
           <div className="audit-scroll">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">Questionnaire</th>
-                  <th scope="col">Live</th>
-                  <th scope="col">Draft</th>
-                  <th scope="col">Type</th>
-                  <th scope="col"><span className="sr-only">Open</span></th>
+                  <th scope="col">{qn.colQuestionnaire}</th>
+                  <th scope="col">{qn.colLive}</th>
+                  <th scope="col">{qn.colDraft}</th>
+                  <th scope="col">{qn.colType}</th>
+                  <th scope="col">
+                    <span className="sr-only">{qn.srOpen}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((questionnaire) => {
-                  const title = textOf(questionnaire.title, language, questionnaire.code);
+                  const title = questionnaireAdminTextOf(questionnaire.title, language, questionnaire.code);
                   const draft = questionnaire.open_draft;
                   const live = questionnaire.live_version;
                   const draftBehind =
-                    draft && live !== null && draft.base_version < live
-                      ? ` (based on v${draft.base_version}; live is v${live})`
+                    draft && live != null && draft.base_version < live
+                      ? qn.draftBehind(draft.base_version, live)
                       : "";
                   return (
                     <tr key={questionnaire.code}>
                       <td>
                         <span className="audit-action">{title}</span>
                         <span className="admin-sub">
-                          Code: <code>{questionnaire.code}</code>
+                          {qn.codePrefix} <code>{questionnaire.code}</code>
                         </span>
-                        {questionnaire.retired_version_count > 0 ? (
-                          <span className="admin-sub">{questionnaire.retired_version_count} older retired version(s)</span>
+                        {(questionnaire.retired_version_count ?? 0) > 0 ? (
+                          <span className="admin-sub">{qn.retiredVersions(questionnaire.retired_version_count ?? 0)}</span>
                         ) : null}
                       </td>
                       <td>
-                        {live !== null ? (
+                        {live != null ? (
                           <>
                             <StatusPill value="published" />
                             <span className="admin-sub">
-                              Version {live}
+                              {qn.liveVersion(live)}
                               {questionnaire.live_published_at
-                                ? ` · published ${formatWhen(questionnaire.live_published_at)}`
+                                ? qn.publishedAt(formatWhen(questionnaire.live_published_at, locale))
                                 : null}
                             </span>
-                            {!questionnaire.synthetic && questionnaire.live_customer_approvals > 0 ? (
+                            {!questionnaire.synthetic && (questionnaire.live_customer_approvals ?? 0) > 0 ? (
                               <span className="admin-sub">
-                                Approved for customers ({questionnaire.live_customer_approvals})
+                                {qn.customerApproved(questionnaire.live_customer_approvals ?? 0)}
                               </span>
                             ) : questionnaire.synthetic ? (
-                              <span className="admin-sub">Synthetic test pack (no customer approval)</span>
+                              <span className="admin-sub">{qn.syntheticNoApproval}</span>
                             ) : (
-                              <span className="admin-sub">Not customer-approved yet</span>
+                              <span className="admin-sub">{qn.notCustomerApproved}</span>
                             )}
                             {questionnaire.live_version_id && permissions.includes("questionnaire.view") ? (
                               <Link
                                 className="admin-link admin-sub"
                                 href={`/${locale}/admin/questionnaires/versions/${questionnaire.live_version_id}`}
                               >
-                                View live version
+                                {qn.viewLiveVersion}
                               </Link>
                             ) : null}
                           </>
@@ -132,24 +146,26 @@ export default async function AdminQuestionnairesPage({
                           <>
                             <StatusPill value="draft" />
                             <span className="admin-sub">
-                              Open{draftBehind} · revision {draft.revision}
+                              {qn.draftStatusOpen}
+                              {draftBehind}
+                              {draft.revision != null ? qn.draftRevision(draft.revision) : null}
                             </span>
                             <Link
                               className="admin-link admin-sub"
                               href={`/${locale}/admin/questionnaires/drafts/${draft.draft_id}`}
                             >
-                              Continue draft
+                              {qn.continueDraft}
                             </Link>
                           </>
                         ) : (
-                          <span className="admin-sub">No open draft</span>
+                          <span className="admin-sub">{qn.noOpenDraft}</span>
                         )}
                       </td>
                       <td>
                         {questionnaire.synthetic ? (
-                          <span className="admin-sub">Synthetic / QA</span>
+                          <span className="admin-sub">{qn.contentSynthetic}</span>
                         ) : (
-                          <span className="admin-sub">Production content</span>
+                          <span className="admin-sub">{qn.contentProduction}</span>
                         )}
                       </td>
                       <td>
@@ -160,7 +176,7 @@ export default async function AdminQuestionnairesPage({
                               locale={locale}
                               copyOnly={copyOnly}
                               toolbar
-                              buttonLabel={draft ? "Open draft" : "Edit questions"}
+                              buttonLabel={draft ? qn.actionOpenDraft : qn.actionEditQuestions}
                             />
                           ) : null}
                         </div>

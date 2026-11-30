@@ -1,30 +1,13 @@
-import { headers } from "next/headers";
 import { languageOf, type AppLanguage } from "@/lib/locale";
+import { requestPathname } from "@/lib/requestPath";
 
-function localeFromPathname(pathname: string): AppLanguage | null {
-  const segment = pathname.split("/").filter(Boolean)[0];
-  if (!segment) return null;
-  return languageOf(segment);
-}
-
-/** Best-effort UI language for server-side error copy (no route params in loadAdmin). */
-export async function displayLanguageFromRequest(): Promise<AppLanguage> {
-  const headerList = await headers();
-  const candidates = [
-    headerList.get("x-pathname"),
-    headerList.get("x-middleware-request-url"),
-    headerList.get("x-invoke-path"),
-    headerList.get("referer"),
-  ];
-  for (const raw of candidates) {
-    if (!raw) continue;
-    try {
-      const pathname = raw.startsWith("http") ? new URL(raw).pathname : raw;
-      const language = localeFromPathname(pathname);
-      if (language) return language;
-    } catch {
-      continue;
-    }
+/** Display language for server-side fallback copy (from URL segment). */
+export async function displayLanguageFromRequest(fallback: AppLanguage = "en"): Promise<AppLanguage> {
+  const path = await requestPathname();
+  const segment = path.split("/").filter(Boolean)[0];
+  if (!segment) {
+    return fallback;
   }
-  return "en";
+  const lang = languageOf(segment);
+  return segment.trim().toLowerCase() === lang ? lang : fallback;
 }

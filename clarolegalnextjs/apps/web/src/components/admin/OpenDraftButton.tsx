@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { adminFormsCopy, adminRouteLanguage } from "@/modules/m4-locale";
 
 export function OpenDraftButton({
   code,
@@ -17,6 +18,7 @@ export function OpenDraftButton({
   toolbar?: boolean;
   buttonLabel?: string;
 }) {
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -31,27 +33,25 @@ export function OpenDraftButton({
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.id) {
-        setMessage(body?.error?.message ?? "The draft could not be opened.");
+        setMessage(body?.error?.message ?? f.openDraft.openFailed);
         setPending(false);
         return;
       }
       window.location.assign(`/${locale}/admin/questionnaires/drafts/${body.id}`);
     } catch {
-      setMessage("The draft could not be opened.");
+      setMessage(f.openDraft.openFailed);
       setPending(false);
     }
   }
 
-  const label = pending ? "Opening draft" : copyOnly ? "Edit wording" : "Edit questions";
+  const defaultLabel = copyOnly ? f.openDraft.editWording : f.openDraft.editQuestions;
+  const label = pending ? f.openDraft.opening : (buttonLabel ?? defaultLabel);
 
   if (compact) {
     return (
       <>
         <button className="icon-btn icon-btn--primary" type="button" onClick={openDraft} disabled={pending} aria-label={label} title={label}>
-          <svg viewBox="0 0 24 24" aria-hidden width="18" height="18">
-            <path fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
-            <path fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" d="M13.5 6.5l3 3" />
-          </svg>
+          {pending ? "…" : "✎"}
         </button>
         {message ? <p className="qv-warning">{message}</p> : null}
       </>
@@ -60,23 +60,24 @@ export function OpenDraftButton({
 
   if (toolbar) {
     return (
-      <button className="btn btn--primary" type="button" onClick={openDraft} disabled={pending}>
-        {pending ? "Opening…" : buttonLabel ?? "Edit"}
-      </button>
+      <>
+        <button className="btn btn--primary btn--small" type="button" onClick={openDraft} disabled={pending}>
+          {label}
+        </button>
+        {message ? <p className="qv-warning">{message}</p> : null}
+      </>
     );
   }
 
   return (
     <div className="qv-actions">
       <button className="btn btn--primary" type="button" onClick={openDraft} disabled={pending}>
-        {pending ? "Opening draft…" : label}
+        {pending ? f.openDraft.opening : copyOnly ? f.openDraft.openCopy : f.openDraft.createDraft}
       </button>
       {message ? <p className="qv-warning">{message}</p> : null}
-      <p className="timeline-meta">
-        {copyOnly
-          ? "Opens the working draft so you can change English and Spanish labels and help, then publish when ready."
-          : "Opens a draft copy. The published version stays as it is until you publish the draft."}
-      </p>
+      {!compact ? (
+        <p className="timeline-meta">{copyOnly ? f.openDraft.hintCopyOnly : f.openDraft.hintCreate}</p>
+      ) : null}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   type Language,
 } from "@/components/admin/questionnaireText";
 import type { DraftQuestion, QuestionnaireDraft, RuleValue } from "@/lib/admin";
+import { adminQuestionnaireCopy } from "@/modules/m4-locale";
 
 type OptionRow = { value: string; en: string; es: string };
 type Follow = { question: string; op: "equals" | "not_equals" | "answered" | "not_answered"; value: string };
@@ -252,6 +253,7 @@ export function DraftEditor({
     };
   }, []);
   const [language, setLanguage] = useState<Language>(languageOf(locale));
+  const de = adminQuestionnaireCopy(language);
   const [branchingOnly, setBranchingOnly] = useState(false);
   const [hideWebsitePrequal, setHideWebsitePrequal] = useState(true);
   const [listSearch, setListSearch] = useState("");
@@ -375,7 +377,7 @@ export function DraftEditor({
     setLabelEs(question.label?.es ?? "");
     setHelpEn(question.help?.en ?? "");
     setHelpEs(question.help?.es ?? "");
-    setRequired(requiredSummary(question.required) === "Required");
+    setRequired(requiredSummary(question.required, language) === de.rules.required);
     setKeepRequired(complexRequired(question.required));
     setLookup(question.lookup ?? draft.pack.lookups?.[0]?.binding ?? "");
     setOptions(

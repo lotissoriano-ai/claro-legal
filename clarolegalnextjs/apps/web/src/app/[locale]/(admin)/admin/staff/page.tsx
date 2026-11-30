@@ -1,10 +1,11 @@
-import { formatTime } from "@/components/admin/auditFormat";
+import { auditFormatTime as formatTime } from "@/modules/m4-locale";
 import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { RevokeRoleButton, StaffAddButton } from "@/components/admin/StaffRoleForm";
 import { roleLabel, roleLabelsFromCatalog, staffRoleOptionsFromCatalog } from "@/components/admin/staffRoles";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminMe, loadAdminRoleCatalog, loadAdminStaff, loadStaffGrantCandidates } from "@/lib/admin";
+import { adminListChrome } from "@/modules/m4-locale";
 
 export default async function AdminStaffPage({
   params,
@@ -14,6 +15,7 @@ export default async function AdminStaffPage({
   searchParams: Promise<{ offset?: string; q?: string; role?: string }>;
 }) {
   const { locale } = await params;
+  const { language, copy: c, toolbar, pager } = adminListChrome(locale);
   const query = await searchParams;
   const q = readQuery(query.q);
   const rawRole = readQuery(query.role, 40);
@@ -33,54 +35,55 @@ export default async function AdminStaffPage({
   const path = `/${locale}/admin/staff`;
 
   return (
-    <DashboardShell title="Staff" subtitle="A person can grant only permissions they already hold." role={adminConsoleRole(me.ok ? me.data : null)} nav={nav}>
+    <DashboardShell title={c.staff.title} subtitle={c.staff.subtitle} role={adminConsoleRole(me.ok ? me.data : null, locale)} nav={nav}>
       <ListToolbar
         path={path}
         query={q}
         filter={role}
         filterName="role"
-        filterLabel="Role"
+        filterLabel={c.toolbar.roleLabel}
         filters={roleOptions}
-        placeholder="Email or name"
+        placeholder={c.list.searchEmailName}
+        toolbar={toolbar}
       />
       <Panel
-        title="Active roles"
+        title={c.staff.activeRolesPanel}
         action={
           <span className="panel-actions">
-            {result.ok ? <span className="audit-count">{result.data.total} roles</span> : null}
-            {canManage ? <StaffAddButton users={staffAccounts} roleOptions={roleOptions} /> : null}
+            {result.ok ? <span className="audit-count">{c.staff.rolesCount(result.data.total)}</span> : null}
+            {canManage ? <StaffAddButton locale={locale} users={staffAccounts} roleOptions={roleOptions} /> : null}
           </span>
         }
       >
         {!result.ok ? (
           <p className="audit-empty">{result.message}</p>
         ) : result.data.grants.length === 0 ? (
-          <p className="audit-empty">{q || role ? "No staff roles match this search." : "No active staff roles."}</p>
+          <p className="audit-empty">{q || role ? c.staff.emptySearch : c.staff.empty}</p>
         ) : (
           <div className="audit-scroll">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">Person</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Granted</th>
-                  <th scope="col">Reason</th>
-                  {canManage ? <th scope="col">Action</th> : null}
+                  <th scope="col">{c.staff.colPerson}</th>
+                  <th scope="col">{c.staff.colRole}</th>
+                  <th scope="col">{c.staff.colGranted}</th>
+                  <th scope="col">{c.staff.colReason}</th>
+                  {canManage ? <th scope="col">{c.staff.colAction}</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {result.data.grants.map((grant) => (
                   <tr key={grant.grant_id}>
                     <td>
-                      <span className="audit-action">{grant.email ?? "No email"}</span>
+                      <span className="audit-action">{grant.email ?? c.common.noEmail}</span>
                       {grant.display_name ? <span className="admin-sub">{grant.display_name}</span> : null}
                     </td>
                     <td>{roleLabel(grant.role, roleLabels)}</td>
-                    <td className="audit-when">{grant.granted_at ? formatTime(grant.granted_at) : "—"}</td>
+                    <td className="audit-when">{grant.granted_at ? formatTime(grant.granted_at, language) : "—"}</td>
                     <td className="audit-reason">{grant.granted_reason || "—"}</td>
                     {canManage ? (
                       <td>
-                        <RevokeRoleButton grantId={grant.grant_id} />
+                        <RevokeRoleButton locale={locale} grantId={grant.grant_id} />
                       </td>
                     ) : null}
                   </tr>
@@ -90,7 +93,7 @@ export default async function AdminStaffPage({
           </div>
         )}
         {result.ok ? (
-          <Pager path={path} pages keep={{ q, role }} offset={result.data.offset} limit={result.data.limit} total={result.data.total} />
+          <Pager path={path} pages keep={{ q, role }} offset={result.data.offset} limit={result.data.limit} total={result.data.total} pager={pager} />
         ) : null}
       </Panel>
     </DashboardShell>

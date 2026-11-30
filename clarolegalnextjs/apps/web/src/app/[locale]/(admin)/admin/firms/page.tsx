@@ -3,14 +3,15 @@ import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
-import { adminConsoleRole, adminNavigation, loadAdminFirms, loadAdminMe } from "@/lib/admin";
+import {
+  adminConsoleRole,
+  adminNavigation,
+  loadAdminMe,
+  loadAdminUsers,
+} from "@/lib/admin";
+import { adminListChrome, adminStatusFilters } from "@/modules/m4-locale";
 
-const STATUSES = [
-  { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
-  { value: "suspended", label: "Suspended" },
-];
-
+/** Law firm portal accounts and their client caseload — same view for SuperAdmin and AdminStaff. */
 export default async function AdminFirmsPage({
   params,
   searchParams,
@@ -19,42 +20,67 @@ export default async function AdminFirmsPage({
   searchParams: Promise<{ offset?: string; q?: string; status?: string }>;
 }) {
   const { locale } = await params;
+  const { language: lang, copy: c, toolbar, pager } = adminListChrome(locale);
   const query = await searchParams;
   const q = readQuery(query.q);
-  const status = STATUSES.some((item) => item.value === readQuery(query.status, 20)) ? readQuery(query.status, 20) : "";
   const offset = pageOffset(query.offset);
-  const [nav, me, result] = await Promise.all([adminNavigation(locale), loadAdminMe(), loadAdminFirms(offset, q, status)]);
+  const [nav, me] = await Promise.all([adminNavigation(locale), loadAdminMe()]);
   const path = `/${locale}/admin/firms`;
+  const userStatuses = adminStatusFilters(lang);
+  const status = userStatuses.some((item) => item.value === readQuery(query.status, 20))
+    ? readQuery(query.status, 20)
+    : "";
+  const result = await loadAdminUsers(offset, q, status, "firm");
 
   return (
-    <DashboardShell title="Firms" subtitle="Suspending a firm blocks firm access only." role={adminConsoleRole(me.ok ? me.data : null)} nav={nav}>
-      <ListToolbar path={path} query={q} filter={status} filters={STATUSES} placeholder="Firm name" />
-      <Panel title="Firms" action={result.ok ? <span className="audit-count">{result.data.total} firms</span> : undefined}>
+    <DashboardShell
+      title={c.nav.firmUsers}
+      subtitle={c.firms.firmUserClientsSubtitle}
+      role={adminConsoleRole(me.ok ? me.data : null, locale)}
+      nav={nav}
+    >
+      <ListToolbar
+        path={path}
+        query={q}
+        filter={status}
+        filters={[...userStatuses]}
+        placeholder={c.list.searchEmailName}
+        toolbar={toolbar}
+      />
+      <Panel
+        title={c.firms.firmUsersListPanel}
+        action={result.ok ? <span className="audit-count">{c.firms.firmUsersCount(result.data.total)}</span> : undefined}
+      >
         {!result.ok ? (
           <p className="audit-empty">{result.message}</p>
-        ) : result.data.firms.length === 0 ? (
-          <p className="audit-empty">{q || status ? "No firms match this search." : "No firms yet."}</p>
+        ) : result.data.users.length === 0 ? (
+          <p className="audit-empty">{q || status ? c.firms.emptyFirmUsersSearch : c.firms.emptyFirmUsers}</p>
         ) : (
           <div className="audit-scroll">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">Firm</th>
-                  <th scope="col">Members</th>
-                  <th scope="col">Status</th>
+                  <th scope="col">{c.firms.colLawFirmUser}</th>
+                  <th scope="col">{c.users.colStatus}</th>
+                  <th scope="col">{c.firms.colClients}</th>
+                  <th scope="col">{c.firms.colDetail}</th>
                 </tr>
               </thead>
               <tbody>
-                {result.data.firms.map((firm) => (
-                  <tr key={firm.id}>
+                {result.data.users.map((user) => (
+                  <tr key={user.id}>
                     <td>
-                      <Link className="admin-link" href={`/${locale}/admin/firms/${firm.id}`}>
-                        {firm.name}
-                      </Link>
+                      <span className="audit-action">{user.email ?? c.common.noEmail}</span>
+                      {user.display_name ? <span className="admin-sub">{user.display_name}</span> : null}
                     </td>
-                    <td>{firm.member_count} active</td>
                     <td>
-                      <StatusPill value={firm.status} />
+                      <StatusPill value={user.status} locale={locale} />
+                    </td>
+                    <td>{user.firm_client_count ?? 0}</td>
+                    <td>
+                      <Link className="btn btn--small" href={`/${locale}/admin/firms/users/${user.id}`}>
+                        {c.firms.viewClientsDetail}
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -63,7 +89,15 @@ export default async function AdminFirmsPage({
           </div>
         )}
         {result.ok ? (
-          <Pager path={path} pages keep={{ q, status }} offset={result.data.offset} limit={result.data.limit} total={result.data.total} />
+          <Pager
+            path={path}
+            pages
+            keep={{ q, status }}
+            offset={result.data.offset}
+            limit={result.data.limit}
+            total={result.data.total}
+            pager={pager}
+          />
         ) : null}
       </Panel>
     </DashboardShell>

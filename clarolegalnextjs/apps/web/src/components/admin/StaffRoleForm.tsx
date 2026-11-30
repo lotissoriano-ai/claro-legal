@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { postAccess } from "@/components/admin/accessClient";
 import { Modal } from "@/components/admin/Modal";
 import { type StaffRoleOption, staffRoleOptionsFromCatalog } from "@/components/admin/staffRoles";
+import { adminFormsCopy, adminRouteLanguage } from "@/modules/m4-locale";
 
 export type StaffGrantCandidate = {
   id: string;
@@ -12,18 +13,21 @@ export type StaffGrantCandidate = {
   display_name: string | null;
 };
 
-function personLabel(user: StaffGrantCandidate) {
-  const email = user.email ?? "No email";
+function personLabel(user: StaffGrantCandidate, noEmail: string) {
+  const email = user.email ?? noEmail;
   return user.display_name ? `${email} — ${user.display_name}` : email;
 }
 
 export function StaffAddButton({
+  locale,
   users: seedUsers,
   roleOptions = staffRoleOptionsFromCatalog(null),
 }: {
+  locale: string;
   users: StaffGrantCandidate[];
   roleOptions?: StaffRoleOption[];
 }) {
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [open, setOpen] = useState(false);
   const [users, setUsers] = useState(seedUsers);
 
@@ -57,11 +61,11 @@ export function StaffAddButton({
   return (
     <>
       <button className="btn btn--primary" type="button" onClick={() => setOpen(true)}>
-        Add role
+        {f.staff.addRole}
       </button>
       {open ? (
-        <Modal title="Add a staff role" onClose={() => setOpen(false)}>
-          <StaffRoleForm users={users} roleOptions={roleOptions} onDone={() => setOpen(false)} />
+        <Modal title={f.staff.addTitle} onClose={() => setOpen(false)}>
+          <StaffRoleForm locale={locale} users={users} roleOptions={roleOptions} onDone={() => setOpen(false)} />
         </Modal>
       ) : null}
     </>
@@ -69,15 +73,18 @@ export function StaffAddButton({
 }
 
 export function StaffRoleForm({
+  locale,
   users,
   roleOptions,
   onDone,
 }: {
+  locale: string;
   users: StaffGrantCandidate[];
   roleOptions: StaffRoleOption[];
   onDone?: () => void;
 }) {
   const router = useRouter();
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [userId, setUserId] = useState(users[0]?.id ?? "");
   const [role, setRole] = useState(roleOptions[0]?.value ?? "support");
   const [reason, setReason] = useState("");
@@ -90,7 +97,7 @@ export function StaffRoleForm({
     const result = await postAccess("staff/roles", { user_id: userId.trim(), role, reason });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "The role could not be granted.");
+      setMessage(result.message ?? f.staff.grantFailed);
       return;
     }
     router.refresh();
@@ -100,24 +107,24 @@ export function StaffRoleForm({
   return (
     <div className="qv-form">
       <label>
-        Staff account
+        {f.staff.staffAccount}
         {users.length === 0 ? (
           <p className="timeline-meta" style={{ margin: "0.35rem 0 0" }}>
-            No staff-console accounts match. Create a staff user under Users first (not client or law firm).
+            {f.staff.noStaffUsers}
           </p>
         ) : (
           <select value={userId} autoFocus onChange={(event) => setUserId(event.target.value)}>
-            <option value="">Choose a person</option>
+            <option value="">{f.common.choosePerson}</option>
             {users.map((user) => (
               <option key={user.id} value={user.id}>
-                {personLabel(user)}
+                {personLabel(user, f.common.noEmail)}
               </option>
             ))}
           </select>
         )}
       </label>
       <label>
-        Role
+        {f.staff.roleLabel}
         <select value={role} onChange={(event) => setRole(event.target.value)}>
           {roleOptions.map((item) => (
             <option key={item.value} value={item.value}>
@@ -127,7 +134,7 @@ export function StaffRoleForm({
         </select>
       </label>
       <label>
-        Reason
+        {f.common.reason}
         <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} />
       </label>
       <button
@@ -136,15 +143,16 @@ export function StaffRoleForm({
         disabled={pending || reason.trim().length < 5 || userId.length < 36 || users.length === 0}
         onClick={grant}
       >
-        {pending ? "Saving…" : "Grant role"}
+        {pending ? f.staff.granting : f.staff.grant}
       </button>
       {message ? <p className="timeline-meta">{message}</p> : null}
     </div>
   );
 }
 
-export function RevokeRoleButton({ grantId }: { grantId: string }) {
+export function RevokeRoleButton({ locale, grantId }: { locale: string; grantId: string }) {
   const router = useRouter();
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -156,7 +164,7 @@ export function RevokeRoleButton({ grantId }: { grantId: string }) {
     const result = await postAccess(`staff/roles/${grantId}/revoke`, { reason });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "The role could not be removed.");
+      setMessage(result.message ?? f.staff.removeFailed);
       return;
     }
     setOpen(false);
@@ -166,17 +174,17 @@ export function RevokeRoleButton({ grantId }: { grantId: string }) {
   return (
     <>
       <button className="btn" type="button" onClick={() => setOpen(true)}>
-        Remove
+        {f.common.remove}
       </button>
       {open ? (
-        <Modal title="Remove staff role" onClose={() => setOpen(false)}>
+        <Modal title={f.staff.removeTitle} onClose={() => setOpen(false)}>
           <div className="qv-form">
             <label>
-              Reason
+              {f.common.reason}
               <input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} />
             </label>
             <button className="btn btn--primary" type="button" disabled={pending || reason.trim().length < 5} onClick={revoke}>
-              {pending ? "Removing…" : "Remove role"}
+              {pending ? f.staff.removing : f.staff.removeRole}
             </button>
             {message ? <p className="timeline-meta">{message}</p> : null}
           </div>

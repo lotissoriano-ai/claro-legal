@@ -1,13 +1,13 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { QuestionnaireRunner } from "@/components/questionnaire/QuestionnaireRunner";
-import { loadMatter, matterPageTitle } from "@/lib/matters";
-
-const customerNav = (locale: string) => [
-  { href: `/${locale}/dashboard`, label: "Overview", icon: "◫" },
-  { href: `/${locale}/matters`, label: "My matters", icon: "§" },
-  { href: `/${locale}/account/settings`, label: "Settings", icon: "⚙" },
-];
+import { loadAccess } from "@/lib/access";
+import { readInitialLocale } from "@/lib/initialLocale";
+import { clientLabel, resolveClientMatter } from "@/lib/matters";
+import { customerNav } from "@/lib/portalNav";
+import { resolveDisplayLocale } from "@/lib/localeResolve";
+import { switchLocaleInPath, languageOf } from "@/lib/locale";
+import { QuestionnaireLocaleShell, questionnaireShellCopy } from "@/modules/m4-locale";
 
 export default async function MatterQuestionnairePage({
   params,
@@ -15,19 +15,42 @@ export default async function MatterQuestionnairePage({
   params: Promise<{ locale: string; matterId: string }>;
 }) {
   const { locale, matterId } = await params;
-  const matter = await loadMatter(matterId);
-  if (!matter || matter.firm_name) {
+  const lang = languageOf(locale);
+  const [matter, access, initialLocale] = await Promise.all([
+    resolveClientMatter(matterId, lang),
+    loadAccess(),
+    readInitialLocale(),
+  ]);
+  if (!matter) {
     redirect(`/${locale}/matters`);
   }
+  const displayLocale = resolveDisplayLocale({
+    pathLocale: locale,
+    matterLocale: matter.preferred_locale,
+    userLocale: access.ok ? access.access.user.locale : null,
+    initialLocale,
+  });
+  if (displayLocale !== locale) {
+    redirect(switchLocaleInPath(`/${locale}/matters/${matterId}/questionnaire`, displayLocale));
+  }
+
+  const shell = questionnaireShellCopy(languageOf(locale));
 
   return (
-    <DashboardShell
-      title={`${matterPageTitle(matter)} questionnaire`}
-      subtitle="Answers save as you go. You can leave and pick up where you stopped."
-      role="Client"
-      nav={customerNav(locale)}
-    >
-      <QuestionnaireRunner matterId={matter.id} locale={locale} exitHref={`/${locale}/matters/${matter.id}/overview`} />
-    </DashboardShell>
+    <QuestionnaireLocaleShell locale={locale}>
+      <DashboardShell
+        title={shell.pageTitle(clientLabel(matter))}
+        subtitle={shell.customerSubtitle}
+        role="Client"
+        nav={customerNav(locale)}
+        matterId={matter.id}
+      >
+        <QuestionnaireRunner
+          matterId={matter.id}
+          locale={locale}
+          exitHref={`/${locale}/matters/${matter.id}/overview`}
+        />
+      </DashboardShell>
+    </QuestionnaireLocaleShell>
   );
 }

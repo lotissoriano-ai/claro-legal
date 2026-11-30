@@ -1,3 +1,6 @@
+import { adminStatusLabel } from "@/modules/m4-locale";
+import { languageOf } from "@/lib/locale";
+
 const TONE: Record<string, string> = {
   active: "ok",
   approved: "ok",
@@ -19,6 +22,7 @@ export function statusText(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function StatusPill({ value }: { value: string }) {
-  return <span className={`status-pill status-pill--${TONE[value] ?? "muted"}`}>{statusText(value)}</span>;
+export function StatusPill({ value, locale }: { value: string; locale?: string }) {
+  const label = locale ? adminStatusLabel(value, languageOf(locale)) : statusText(value);
+  return <span className={`status-pill status-pill--${TONE[value] ?? "muted"}`}>{label}</span>;
 }

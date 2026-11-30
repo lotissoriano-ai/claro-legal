@@ -1,10 +1,8 @@
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
-
-const customerNav = (locale: string) => [
-  { href: `/${locale}/dashboard`, label: "Overview", icon: "◫" },
-  { href: `/${locale}/matters`, label: "My matters", icon: "§" },
-  { href: `/${locale}/account/settings`, label: "Settings", icon: "⚙" },
-];
+import { LanguageSettingsPanel } from "@/components/locale/LanguageSettingsPanel";
+import { customerNav } from "@/lib/portalNav";
+import { customerPortalCopy } from "@/modules/m4-locale";
+import { languageOf } from "@/lib/locale";
 
 export default async function AccountSettingsPage({
   params,
@@ -12,18 +10,21 @@ export default async function AccountSettingsPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  const c = customerPortalCopy(languageOf(locale));
 
   return (
     <DashboardShell
-      title="Account & notifications"
-      subtitle="Email updates and optional WhatsApp reminders—never with case details in the message."
-      role="Client"
+      title={c.settings.title}
+      subtitle={c.settings.subtitle}
+      role={c.roleClient}
       nav={customerNav(locale)}
     >
-      <Panel title="Communication preferences">
+      <Panel title={c.settings.languagePanel}>
+        <LanguageSettingsPanel locale={locale} />
+      </Panel>
+      <Panel title={c.settings.communicationPanel}>
         <p className="timeline-meta" style={{ margin: 0 }}>
-          WhatsApp opt-in and consent timestamps are stored by notification-service when the BFF
-          is connected. Messages include a login link only, per platform security policy.
+          {c.settings.communicationNote}
         </p>
       </Panel>
     </DashboardShell>

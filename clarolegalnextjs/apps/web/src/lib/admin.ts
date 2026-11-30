@@ -6,111 +6,31 @@ import { adminPortalCopy } from "@/modules/m4-locale";
 import { languageOf, type AppLanguage } from "@/lib/locale";
 import { requireEnv } from "@/lib/requiredEnv";
 import { displayLanguageFromRequest } from "@/lib/requestLocale";
+import type {
+  AdminAuditEvent,
+  AdminEntitlement,
+  AdminFirm,
+  AdminFirmDetail,
+  AdminFirmUserClients,
+  AdminAnalyticsEngagement,
+  AdminAnalyticsMatterList,
+  AdminAnalyticsSummary,
+  AdminGrant,
+  AdminMatter,
+  AdminMe,
+  AdminQuestionnaire,
+  AdminSummary,
+  AdminUser,
+  AdminUserDetail,
+  MatterQuestionnaireBinding,
+  Page,
+  QuestionnaireDraft,
+  QuestionnaireVersionDetail,
+  RolePermissionCatalog,
+} from "@/lib/adminTypes";
 
-export type AdminSummary = {
-  users: number;
-  firms: number;
-  matters: number;
-  entitlements: number;
-};
-
-export type AdminUser = {
-  id: string;
-  email: string | null;
-  display_name: string | null;
-  status: string;
-  revision: number;
-  is_platform_admin: boolean;
-  has_client: boolean;
-  has_firm: boolean;
-  has_staff: boolean;
-};
-
-export type AdminMatter = {
-  id: string;
-  client_name: string | null;
-  jurisdiction_code: string;
-  matter_type_code: string;
-  status: string;
-  package_name: string;
-  firm_name: string | null;
-  owner_email: string | null;
-};
-
-export type MatterQuestionnaireBinding = {
-  matter_id: string;
-  version_id: string;
-  version: number;
-  synthetic: boolean;
-};
-
-export type AdminMembership = {
-  membership_id: string;
-  firm_id: string;
-  firm_name?: string;
-  firm_status?: string;
-  user_id?: string;
-  email?: string | null;
-  role: string;
-  status: string;
-  revision: number;
-};
-
-export type AdminEntitlement = {
-  entitlement_id: string;
-  matter_id: string | null;
-  package_name: string;
-  status: string;
-  expires_at: string | null;
-  revision: number;
-  user_id?: string | null;
-  email?: string | null;
-  firm_id?: string | null;
-  firm_name?: string | null;
-};
-
-export type AdminUserDetail = AdminUser & {
-  memberships: AdminMembership[];
-  entitlements: AdminEntitlement[];
-};
-
-export type AdminFirm = {
-  id: string;
-  name: string;
-  status: string;
-  revision: number;
-  member_count: number;
-};
-
-export type AdminFirmDetail = {
-  id: string;
-  name: string;
-  status: string;
-  revision: number;
-  members: AdminMembership[];
-  entitlements: AdminEntitlement[];
-};
-
-export type AdminGrant = {
-  grant_id: string;
-  user_id: string;
-  email: string | null;
-  display_name: string | null;
-  role: string;
-  granted_at?: string;
-  granted_reason?: string | null;
-};
-
-export type AdminAuditEvent = {
-  id: number;
-  occurred_at: string;
-  actor_email?: string | null;
-  actor_user_id: string | null;
-  action: string;
-  target_type: string;
-  target_id: string;
-  reason: string | null;
-};
+export type * from "@/lib/adminTypes";
+export { accessLabel, isSuperAdminPortalUser } from "@/lib/adminPortalAccess";
 
 type AdminResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -167,13 +87,108 @@ export function loadAdminSummary() {
   return loadAdmin<AdminSummary>("/api/v1/admin/summary");
 }
 
-export type Page<T> = { total: number; limit: number; offset: number } & T;
+export function loadAdminAnalyticsSummary() {
+  return loadAdmin<AdminAnalyticsSummary>("/api/v1/admin/analytics");
+}
 
-export type AdminMe = {
-  permissions: string[];
-  roles: string[];
-  console: "SuperAdmin" | "AdminStaff";
+export type AdminAnalyticsMatterQuery = {
+  offset?: number;
+  q?: string;
+  status?: string;
+  engagement?: string;
+  locale?: string;
+  owner?: string;
+  createdDays?: number;
 };
+
+export function normalizeAnalyticsEngagement(
+  engagement: Partial<AdminAnalyticsEngagement> | undefined,
+): AdminAnalyticsEngagement {
+  const not_started = engagement?.not_started ?? 0;
+  const open = engagement?.open ?? 0;
+  const complete = engagement?.complete ?? 0;
+  const other = engagement?.other ?? 0;
+  const total = engagement?.total ?? not_started + open + complete + other;
+  const started = engagement?.started ?? Math.max(0, total - not_started);
+  return { total, not_started, started, open, complete, other };
+}
+
+export function loadAdminAnalyticsMatters({
+  offset = 0,
+  q = "",
+  status = "",
+  engagement = "",
+  locale = "",
+  owner = "",
+  createdDays = 30,
+}: AdminAnalyticsMatterQuery = {}) {
+  const params = new URLSearchParams({ limit: "5", offset: String(offset), created_days: String(createdDays) });
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  if (engagement) params.set("engagement", engagement);
+  if (locale) params.set("locale", locale);
+  if (owner) params.set("owner", owner);
+  return loadAdmin<AdminAnalyticsMatterList>(`/api/v1/admin/analytics/matters?${params.toString()}`);
+}
+
+/** Primary filtered list; falls back to legacy recent-matters when API is not upgraded yet. */
+export async function loadAdminAnalyticsList(
+  query: AdminAnalyticsMatterQuery,
+  summaryEngagement?: AdminAnalyticsEngagement,
+) {
+  const primary = await loadAdminAnalyticsMatters(query);
+  if (primary.ok) {
+    return { ...primary, data: { ...primary.data, engagement: normalizeAnalyticsEngagement(primary.data.engagement) } };
+  }
+
+  const hasAdvancedFilters = Boolean(
+    query.q?.trim() || query.status || query.engagement || query.locale || query.owner,
+  );
+  const days = query.createdDays ?? 30;
+  const legacyDays = days > 0 ? days : 365;
+  if (!hasAdvancedFilters) {
+    const legacy = await loadAdminAnalyticsRecentMatters(legacyDays, query.offset ?? 0);
+    if (legacy.ok) {
+      return {
+        ok: true as const,
+        data: {
+          matters: legacy.data.matters,
+          total: legacy.data.total,
+          limit: 5,
+          offset: query.offset ?? 0,
+          sort: "created_at_desc",
+          filter_date_field: "created_at",
+          filters_applied: {
+            q: null,
+            status: null,
+            engagement: null,
+            locale: null,
+            owner: null,
+            created_days: days,
+          },
+          engagement: normalizeAnalyticsEngagement(summaryEngagement),
+        },
+      };
+    }
+  }
+
+  return primary;
+}
+
+export function loadAdminAnalyticsRecentMatters(days: number, offset = 0) {
+  const params = new URLSearchParams({
+    days: String(days),
+    limit: "5",
+    offset: String(offset),
+  });
+  return loadAdmin<{ matters: AdminMatter[]; total: number; limit: number; offset: number; days: number }>(
+    `/api/v1/admin/analytics/recent-matters?${params.toString()}`,
+  );
+}
+
+export function adminCanViewAnalytics(me: AdminMe | null | undefined): boolean {
+  return Boolean(me?.permissions.includes("analytics.view"));
+}
 
 export function loadAdminMe() {
   return loadAdmin<AdminMe>("/api/v1/admin/me");
@@ -190,6 +205,14 @@ export function adminConsoleRole(me: AdminMe | null | undefined, locale?: string
 export async function adminNavigation(locale: string) {
   const me = await loadAdminMe();
   return adminNav(locale, me.ok ? me.data.permissions : []);
+}
+
+export function loadAdminFirmUserClients(userId: string) {
+  return loadAdmin<AdminFirmUserClients>(`/api/v1/admin/users/${encodeURIComponent(userId)}/firm-clients`);
+}
+
+export function adminIsSuperAdmin(me: AdminMe | null | undefined): boolean {
+  return me?.console === "SuperAdmin" || Boolean(me?.roles?.includes("platform_admin"));
 }
 
 const LIST_SIZE = 10;
@@ -218,6 +241,60 @@ export function loadAdminMatters(offset = 0, q = "", status = "", owner = "") {
   return loadAdmin<Page<{ matters: AdminMatter[] }>>(
     listPath("/api/v1/admin/matters", offset, q, { status, owner }),
   );
+}
+
+const MATTER_SCAN_CAP = 5000;
+const BINDING_CHUNK = 100;
+
+/** Filter cases by questionnaire activation (bindings live in Case API). */
+export async function loadAdminMattersByQuestionnaireTab(
+  offset: number,
+  q: string,
+  status: string,
+  owner: string,
+  tab: "activated" | "pending",
+) {
+  const matters: AdminMatter[] = [];
+  let scanOffset = 0;
+  let platformTotal = 0;
+  for (;;) {
+    const batch = await loadAdminMatters(scanOffset, q, status, owner);
+    if (!batch.ok) {
+      return { ok: false as const, message: batch.message, bindings: new Map<string, MatterQuestionnaireBinding>() };
+    }
+    platformTotal = batch.data.total;
+    matters.push(...batch.data.matters);
+    scanOffset += batch.data.limit;
+    if (batch.data.matters.length === 0 || matters.length >= platformTotal || matters.length >= MATTER_SCAN_CAP) {
+      break;
+    }
+  }
+  const bindings = new Map<string, MatterQuestionnaireBinding>();
+  for (let i = 0; i < matters.length; i += BINDING_CHUNK) {
+    const chunk = matters.slice(i, i + BINDING_CHUNK).map((matter) => matter.id);
+    const part = await loadMatterQuestionnaireBindings(chunk);
+    if (!part.ok) {
+      return {
+        ok: false as const,
+        message: "Questionnaire activation status could not be loaded.",
+        bindings,
+      };
+    }
+    for (const [id, binding] of part.map) {
+      bindings.set(id, binding);
+    }
+  }
+  const filtered = matters.filter((matter) => (tab === "activated" ? bindings.has(matter.id) : !bindings.has(matter.id)));
+  return {
+    ok: true as const,
+    data: {
+      matters: filtered.slice(offset, offset + LIST_SIZE),
+      total: filtered.length,
+      offset,
+      limit: LIST_SIZE,
+    },
+    bindings,
+  };
 }
 
 export function loadAdminUser(userId: string) {
@@ -269,24 +346,6 @@ export function loadAdminStaff(offset = 0, q = "", role = "") {
   return loadAdmin<Page<{ grants: AdminGrant[] }>>(listPath("/api/v1/admin/staff", offset, q, { role }));
 }
 
-export type RolePermissionCatalog = {
-  modules: string[];
-  module_permissions: Record<string, string[]>;
-  roles: {
-    role: string;
-    label: string;
-    permissions: string[];
-    modules: Record<string, string[]>;
-    is_system?: boolean;
-    editable?: boolean;
-    deletable?: boolean;
-    active_grants?: number;
-    revoked_grants?: number;
-  }[];
-  editable: boolean;
-  note: string;
-};
-
 export function loadAdminRoleCatalog() {
   return loadAdmin<RolePermissionCatalog>("/api/v1/admin/role-permissions", apiUrl, {
     redirectOnForbidden: false,
@@ -304,115 +363,6 @@ export function loadCaseAudit(offset = 0, q = "", record = "") {
   );
 }
 
-export type Localized = { en?: string; es?: string } | null;
-
-export type QuestionnaireVersionSummary = {
-  version_id: string;
-  version: number;
-  status: "draft" | "published" | "retired";
-  published_at: string | null;
-  customer_approvals: number;
-};
-
-export type QuestionnaireOpenDraft = {
-  draft_id: string;
-  revision: number;
-  base_version: number;
-};
-
-export type AdminQuestionnaire = {
-  code: string;
-  title: Localized;
-  synthetic: boolean;
-  versions: QuestionnaireVersionSummary[];
-  live_version?: number | null;
-  live_version_id?: string | null;
-  live_published_at?: string | null;
-  live_customer_approvals?: number;
-  retired_version_count?: number;
-  open_draft?: QuestionnaireOpenDraft | null;
-};
-
-export type RuleValue = unknown;
-
-export type OptionSource = {
-  kind: "lookup" | "pack" | "none";
-  binding: string | null;
-  dataset: string | null;
-  dataset_version: number | null;
-  item_count: number;
-};
-
-export type ViewerOption = { value: string; label: Localized; visibility: RuleValue };
-
-export type ViewerQuestion = {
-  position: number;
-  key: string;
-  type: string;
-  label: Localized;
-  help: Localized;
-  required: RuleValue;
-  visibility: RuleValue;
-  validation: RuleValue;
-  option_source: OptionSource;
-  options: ViewerOption[];
-};
-
-export type ViewerStep = {
-  position: number;
-  key: string;
-  title: Localized;
-  repeat_group: string | null;
-  visibility: RuleValue;
-  questions: ViewerQuestion[];
-};
-
-export type ViewerSection = {
-  position: number;
-  key: string;
-  title: Localized;
-  intro: Localized;
-  visibility: RuleValue;
-  steps: ViewerStep[];
-};
-
-export type ViewerDependency = {
-  kind: string;
-  source: { type: string; key: string };
-  target: { type: string; key: string; question?: string };
-};
-
-export type QuestionnaireVersionDetail = {
-  version_id: string;
-  questionnaire: { code: string; title: Localized; synthetic: boolean };
-  version: { number: number; status: string; published_at: string | null };
-  integrity: { stored_checksum: string | null; recomputed_checksum: string; matches: boolean };
-  approval: {
-    state: "synthetic" | "approved" | "not_approved";
-    message: string;
-    approvals: {
-      approval_id: string;
-      jurisdiction_code: string;
-      matter_type_code: string;
-      approved_at: string;
-    }[];
-  };
-  lookups: Record<
-    string,
-    {
-      dataset: string;
-      dataset_version: number;
-      status: string | null;
-      items: { value: string; label: Localized; attributes: RuleValue }[];
-    }
-  >;
-  repeat_groups: { key: string; label: Localized; min_items: number; max_items: number; parent: string | null }[];
-  sections: ViewerSection[];
-  dependencies: ViewerDependency[];
-  translations: { locales: string[]; gaps: { where: string; missing: string[] }[]; complete: boolean };
-  counts: { sections: number; steps: number; questions: number; options: number; dependencies: number };
-};
-
 export function loadQuestionnaires() {
   return loadAdmin<{ questionnaires: AdminQuestionnaire[] }>("/api/v1/admin/questionnaires", caseApiUrl);
 }
@@ -424,43 +374,6 @@ export function loadQuestionnaireVersion(versionId: string) {
   );
 }
 
-export type DraftAnswerType = { code: string; option_source: "none" | "options" | "lookup"; accepts_answer: boolean };
-
-export type DraftQuestion = {
-  key: string;
-  type: string;
-  label: Localized;
-  help: Localized;
-  required: RuleValue;
-  visibility?: RuleValue;
-  validation?: Record<string, unknown>;
-  options: { value: string; label: Localized }[];
-  lookup: string | null;
-};
-
-export type QuestionnaireDraft = {
-  id: string;
-  code: string;
-  base_version_id: string;
-  revision: number;
-  has_unpublished_edits?: boolean;
-  status: "open" | "published" | "discarded";
-  published_version_id: string | null;
-  pack: {
-    code: string;
-    synthetic?: boolean;
-    title: Localized;
-    lookups?: { binding: string; dataset: string; dataset_version: number }[];
-    sections: {
-      key: string;
-      title: Localized;
-      steps: { key: string; title: Localized; questions: DraftQuestion[] }[];
-    }[];
-  };
-  answer_types: DraftAnswerType[];
-  visibility: string;
-};
-
 export function loadQuestionnaireDraft(draftId: string) {
   return loadAdmin<QuestionnaireDraft>(
     `/api/v1/admin/drafts/${encodeURIComponent(draftId)}`,
@@ -468,22 +381,3 @@ export function loadQuestionnaireDraft(draftId: string) {
   );
 }
 
-export function isSuperAdminPortalUser(user: AdminUser): boolean {
-  return user.is_platform_admin;
-}
-
-export function accessLabel(user: AdminUser): string {
-  const parts: string[] = [];
-  if (isSuperAdminPortalUser(user)) {
-    parts.push("SuperAdmin");
-  } else if (user.has_staff) {
-    parts.push("AdminStaff");
-  }
-  if (user.has_firm) {
-    parts.push("Law firm");
-  }
-  if (user.has_client) {
-    parts.push("Client");
-  }
-  return parts.length > 0 ? parts.join(" · ") : "No portal";
-}

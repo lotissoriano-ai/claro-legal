@@ -1,13 +1,10 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { CaseOverview } from "@/components/matters/CaseOverview";
-import { caseKind, clientLabel, loadMatter, placeName } from "@/lib/matters";
-
-const firmNav = (locale: string) => [
-  { href: `/${locale}/firm/dashboard`, label: "Overview", icon: "◫" },
-  { href: `/${locale}/firm/matters`, label: "Client matters", icon: "§" },
-  { href: `/${locale}/firm/account`, label: "Firm profile", icon: "⚙" },
-];
+import { loadMatter, placeName } from "@/lib/matters";
+import { firmNav } from "@/lib/portalNav";
+import { adminRouteLanguage, firmCopyForRoute } from "@/modules/m4-locale";
+import { caseKindLabel } from "@/modules/m4-locale/copy/matterDisplay";
 
 export default async function FirmMatterPage({
   params,
@@ -15,21 +12,25 @@ export default async function FirmMatterPage({
   params: Promise<{ locale: string; matterId: string }>;
 }) {
   const { locale, matterId } = await params;
+  const lang = adminRouteLanguage(locale);
+  const f = firmCopyForRoute(locale);
   const matter = await loadMatter(matterId);
   if (!matter?.firm_name) {
     redirect(`/${locale}/firm/matters`);
   }
+  const label = matter.client_name?.trim() || f.common.client;
 
   return (
     <DashboardShell
-      title={clientLabel(matter)}
-      subtitle={`${caseKind(matter)} · ${placeName(matter.jurisdiction_code)} · ${matter.firm_name}`}
-      role="Law firm"
+      title={label}
+      subtitle={`${caseKindLabel(matter.matter_type_code, lang)} · ${placeName(matter.jurisdiction_code)} · ${matter.firm_name}`}
+      role={f.roleFirm}
       nav={firmNav(locale)}
     >
       <CaseOverview
         matter={matter}
         audience="firm"
+        locale={locale}
         questionnaireHref={`/${locale}/firm/matters/${matter.id}/questionnaire`}
       />
     </DashboardShell>

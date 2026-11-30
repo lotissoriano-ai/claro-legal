@@ -2,33 +2,35 @@ import Link from "next/link";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { Panel } from "@/components/dashboard/DashboardShell";
 import { CaseGuide } from "@/components/matters/CaseGuide";
-import { caseKind, nameOnCase, placeName, questionnaireAction, type ClientMatter } from "@/lib/matters";
+import { caseKindLabel, questionnaireCta } from "@/modules/m4-locale/copy/matterDisplay";
+import { customerPortalCopy } from "@/modules/m4-locale/copy/customerPortal";
+import { clientLabel, placeName, type ClientMatter } from "@/lib/matters";
+import { languageOf } from "@/lib/locale";
 
 export function CaseOverview({
   matter,
   questionnaireHref,
   audience,
+  locale,
 }: {
   matter: ClientMatter;
   questionnaireHref: string;
   audience: "client" | "firm";
+  locale: string;
 }) {
-  const facts = [
-    [
-      "Name on the case",
-      nameOnCase(matter) === "Not set yet"
-        ? "Not set yet — you will enter party names in the questionnaire"
-        : nameOnCase(matter),
-    ],
-    ["Matter", caseKind(matter)],
-    ["Place", placeName(matter.jurisdiction_code)],
-    ["Package", matter.package_name],
-    ...(matter.firm_name ? [["Law firm", matter.firm_name] as const] : []),
+  const lang = languageOf(locale);
+  const c = customerPortalCopy(lang);
+  const facts: [string, string][] = [
+    [c.facts.nameOnCase, matter.client_name?.trim() || c.facts.notRecorded],
+    [c.facts.matter, caseKindLabel(matter.matter_type_code, lang)],
+    [c.facts.place, placeName(matter.jurisdiction_code)],
+    [c.facts.package, matter.package_name],
+    ...(matter.firm_name ? ([[c.facts.lawFirm, matter.firm_name]] as [string, string][]) : []),
   ];
 
   return (
     <>
-      <Panel title="Case details" action={<StatusPill value={matter.status} />}>
+      <Panel title={clientLabel(matter)} action={<StatusPill value={matter.status} locale={locale} />}>
         <dl className="fact-grid">
           {facts.map(([label, value]) => (
             <div key={label}>
@@ -39,12 +41,12 @@ export function CaseOverview({
         </dl>
         <div className="portal-actions">
           <Link className="btn btn--primary" href={questionnaireHref}>
-            {questionnaireAction(matter.status)}
+            {questionnaireCta(matter.status, lang)}
           </Link>
         </div>
       </Panel>
-      <Panel title="What happens on this case">
-        <CaseGuide audience={audience} />
+      <Panel title={c.matters.overviewPanel}>
+        <CaseGuide audience={audience} locale={locale} />
       </Panel>
     </>
   );

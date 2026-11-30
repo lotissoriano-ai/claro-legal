@@ -2,6 +2,8 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { getAccessTokenAsync, getUserOrRedirect } from "@propelauth/nextjs/server/app-router";
 import { signInRedirectUrl } from "@/lib/signIn";
 import { requireEnv } from "@/lib/requiredEnv";
+import { displayLanguageFromRequest } from "@/lib/requestLocale";
+import { workspaceAccessCopy } from "@/modules/m4-locale/copy/workspaceAccess";
 
 export type PortalAccess = {
   user: {
@@ -9,6 +11,7 @@ export type PortalAccess = {
     email: string | null;
     display_name: string | null;
     status: string;
+    locale: string;
     is_platform_admin: boolean;
   };
   portals: {
@@ -36,6 +39,8 @@ export async function loadAccess(): Promise<AccessResult> {
   if (!token) {
     redirect(signInRedirectUrl("/"));
   }
+  const language = await displayLanguageFromRequest();
+  const errors = workspaceAccessCopy(language);
 
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -53,7 +58,7 @@ export async function loadAccess(): Promise<AccessResult> {
       redirect(signInRedirectUrl("/"));
     }
     if (!bootstrap.ok) {
-      return { ok: false, message: "Your account could not be confirmed. Try signing in again." };
+      return { ok: false, message: errors.bootstrapFailed };
     }
 
     const accessResponse = await fetch(`${apiUrl}/api/v1/me/access`, {
@@ -64,12 +69,12 @@ export async function loadAccess(): Promise<AccessResult> {
       redirect(signInRedirectUrl("/"));
     }
     if (!accessResponse.ok) {
-      return { ok: false, message: "Workspace access could not be loaded." };
+      return { ok: false, message: errors.accessLoadFailed };
     }
     const access = (await accessResponse.json()) as PortalAccess;
     return { ok: true, access };
   } catch (error) {
     unstable_rethrow(error);
-    return { ok: false, message: "Workspace access could not be loaded." };
+    return { ok: false, message: errors.accessLoadFailed };
   }
 }

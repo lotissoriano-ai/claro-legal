@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { adminRouteLanguage, firmPortalCopy } from "@/modules/m4-locale";
 
 export type CreateFirmClientAction = (
   clientName: string,
@@ -15,6 +16,8 @@ type Props = {
 
 export function FirmAddClientForm({ locale, slotsAvailable, createClient }: Props) {
   const router = useRouter();
+  const lang = adminRouteLanguage(locale);
+  const copy = useMemo(() => firmPortalCopy(lang), [lang]);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -32,7 +35,7 @@ export function FirmAddClientForm({ locale, slotsAvailable, createClient }: Prop
         setError(null);
         const trimmed = name.trim();
         if (!trimmed) {
-          setError("Enter the client name.");
+          setError(copy.addClient.errorNameRequired);
           return;
         }
         startTransition(async () => {
@@ -48,29 +51,22 @@ export function FirmAddClientForm({ locale, slotsAvailable, createClient }: Prop
       }}
     >
       <label className="field-label" htmlFor="firm-client-name">
-        {canAdd
-          ? `Client name (${slotsAvailable} slot${slotsAvailable === 1 ? "" : "s"} left)`
-          : "Add client"}
+        {canAdd ? copy.addClient.labelSlots(slotsAvailable) : copy.addClient.labelNoSlots}
       </label>
-      {!canAdd ? (
-        <p className="audit-hint">
-          Purchase a firm package first — each paid line adds client slots. Then enter the individual&apos;s name here
-          and start their questionnaire.
-        </p>
-      ) : null}
+      {!canAdd ? <p className="audit-hint">{copy.addClient.hintNoSlots}</p> : null}
       <div className="firm-add-client__row">
         <input
           id="firm-client-name"
           className="field-input"
           type="text"
           maxLength={200}
-          placeholder={canAdd ? "Individual client full name" : "Buy slots to enable"}
+          placeholder={canAdd ? copy.addClient.placeholderEnabled : copy.addClient.placeholderDisabled}
           value={name}
           onChange={(event) => setName(event.target.value)}
           disabled={pending || !canAdd}
         />
         <button className="btn btn--primary" type="submit" disabled={pending || !canAdd}>
-          {pending ? "Adding…" : "Add client"}
+          {pending ? copy.addClient.submitting : copy.addClient.submit}
         </button>
       </div>
       {error ? <p className="field-error">{error}</p> : null}

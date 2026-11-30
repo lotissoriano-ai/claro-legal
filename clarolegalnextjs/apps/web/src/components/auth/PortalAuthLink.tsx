@@ -1,44 +1,33 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
-import { signOutLandingPath } from "@/lib/signIn";
+import { useUser } from "@propelauth/nextjs/client";
+import { languageOf, type AppLanguage } from "@/lib/locale";
+import { PortalSignOutButton } from "@/components/auth/PortalSignOutButton";
 
-export function PortalAuthLink() {
+type PortalAuthLinkProps = {
+  /** When the server already confirmed a session (e.g. home `/` with no workspace). */
+  serverEmail?: string | null;
+  language?: AppLanguage;
+};
+
+export function PortalAuthLink({ serverEmail, language }: PortalAuthLinkProps) {
   const pathname = usePathname();
   const auth = useUser();
-  const logout = useLogoutFunction();
+  const lang = language ?? languageOf(pathname.split("/").filter(Boolean)[0]);
 
-  if (auth.loading || !auth.isLoggedIn) {
+  const email = serverEmail ?? (auth.isLoggedIn ? auth.user.email : null);
+  if (!email) {
+    if (auth.loading && !serverEmail) {
+      return null;
+    }
     return null;
-  }
-
-  async function signOut() {
-    await logout();
-    window.location.assign(signOutLandingPath(pathname || "/en/dashboard"));
   }
 
   return (
     <div className="portal-auth">
-      <span className="portal-auth-email">{auth.user.email}</span>
-      <button type="button" className="portal-signout" onClick={signOut}>
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <polyline points="16 17 21 12 16 7" />
-          <line x1="21" y1="12" x2="9" y2="12" />
-        </svg>
-        Sign out
-      </button>
+      <span className="portal-auth-email">{email}</span>
+      <PortalSignOutButton language={lang} />
     </div>
   );
 }

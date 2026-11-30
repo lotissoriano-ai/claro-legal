@@ -1,24 +1,9 @@
-export function CaseGuide({ audience }: { audience: "client" | "firm" }) {
-  const steps = [
-    {
-      title: "Questionnaire",
-      body:
-        audience === "client"
-          ? "Answer one question at a time. You can leave and come back; saved answers stay on the case."
-          : "Open a client case and continue the questionnaire. Saved answers stay on that case.",
-    },
-    {
-      title: "Review",
-      body: "When the required answers are complete, the case is ready to review before any forms are prepared.",
-    },
-    {
-      title: "Documents",
-      body:
-        audience === "client"
-          ? "When your answers are complete, court forms will appear here for download. That step is not turned on in this environment yet."
-          : "Court forms for the client will appear on this case when document generation is enabled.",
-    },
-  ];
+import { customerPortalCopy } from "@/modules/m4-locale/copy/customerPortal";
+import { languageOf } from "@/lib/locale";
+
+export function CaseGuide({ audience, locale }: { audience: "client" | "firm"; locale: string }) {
+  const guide = customerPortalCopy(languageOf(locale)).guide;
+  const steps = audience === "client" ? guide.steps : guide.firmSteps;
   return (
     <ol className="portal-guide">
       {steps.map((step, index) => (

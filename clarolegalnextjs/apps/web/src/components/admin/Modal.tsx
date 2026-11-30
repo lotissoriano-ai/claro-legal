@@ -1,18 +1,26 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { adminCopyForRoute } from "@/modules/m4-locale";
 
 export function Modal({
   title,
   onClose,
   wide,
   children,
+  closeLabel,
 }: {
   title: string;
   onClose: () => void;
   wide?: boolean;
   children: ReactNode;
+  closeLabel?: string;
 }) {
+  const pathname = usePathname();
+  const locale = pathname.split("/").filter(Boolean)[0] || "en";
+  const label = closeLabel ?? adminCopyForRoute(locale).actions.close;
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -38,7 +46,7 @@ export function Modal({
         <div className="modal-header">
           <h2 id="modal-title">{title}</h2>
           <button className="btn btn--quiet" type="button" onClick={onClose}>
-            Close
+            {label}
           </button>
         </div>
         {children}

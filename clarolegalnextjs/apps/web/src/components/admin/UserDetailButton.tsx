@@ -4,50 +4,44 @@ import { useEffect, useState } from "react";
 import { AccountActions } from "@/components/admin/AccountActions";
 import { Modal } from "@/components/admin/Modal";
 import { StatusPill } from "@/components/admin/StatusPill";
+import { accessLabel } from "@/lib/adminPortalAccess";
+import type { AdminEntitlement, AdminMembership, AdminUser } from "@/lib/adminTypes";
+import { adminCopyForRoute } from "@/modules/m4-locale";
 
-type Membership = {
-  membership_id: string;
-  firm_name?: string;
-  role: string;
-  status: string;
-};
-
-type Entitlement = {
-  entitlement_id: string;
-  package_name: string;
-  status: string;
-  expires_at: string | null;
-};
-
-type UserDetail = {
-  id: string;
-  email: string | null;
-  display_name: string | null;
-  status: string;
-  revision: number;
-  is_platform_admin: boolean;
-  memberships: Membership[];
-  entitlements: Entitlement[];
+type UserDetail = AdminUser & {
+  locale?: string | null;
+  staff_roles?: string[];
+  memberships: AdminMembership[];
+  entitlements: AdminEntitlement[];
 };
 
 export function UserDetailButton({
   userId,
   canManage,
   canDelete,
+  locale,
 }: {
   userId: string;
   canManage: boolean;
   canDelete: boolean;
+  locale: string;
 }) {
   const [open, setOpen] = useState(false);
+  const c = adminCopyForRoute(locale);
 
   return (
     <>
-      <button className="btn" type="button" onClick={() => setOpen(true)}>
-        View
+      <button className="btn btn--small" type="button" onClick={() => setOpen(true)}>
+        {c.users.viewUserDetail}
       </button>
       {open ? (
-        <UserDetailModal userId={userId} canManage={canManage} canDelete={canDelete} onClose={() => setOpen(false)} />
+        <UserDetailModal
+          userId={userId}
+          canManage={canManage}
+          canDelete={canDelete}
+          locale={locale}
+          onClose={() => setOpen(false)}
+        />
       ) : null}
     </>
   );
@@ -57,11 +51,13 @@ function UserDetailModal({
   userId,
   canManage,
   canDelete,
+  locale,
   onClose,
 }: {
   userId: string;
   canManage: boolean;
   canDelete: boolean;
+  locale: string;
   onClose: () => void;
 }) {
   const [detail, setDetail] = useState<UserDetail | null>(null);
@@ -77,32 +73,72 @@ function UserDetailModal({
         const body = (await response.json().catch(() => ({}))) as UserDetail & { error?: { message?: string } };
         if (cancelled) return;
         if (!response.ok) {
-          setError(body.error?.message ?? "This account could not be loaded.");
+          setError(body.error?.message ?? adminCopyForRoute(locale).userDetail.loadFailed);
           return;
         }
         setDetail(body);
       })
       .catch(() => {
-        if (!cancelled) setError("This account could not be loaded.");
+        if (!cancelled) setError(adminCopyForRoute(locale).userDetail.loadFailed);
       });
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, locale]);
+
+  const ui = adminCopyForRoute(locale);
 
   return (
-    <Modal title={detail?.email ?? "Account"} wide onClose={onClose}>
+    <Modal title={detail?.email ?? ui.common.account} wide onClose={onClose}>
       {error ? <p className="timeline-meta">{error}</p> : null}
-      {!detail && !error ? <p className="timeline-meta">Loading this account…</p> : null}
+      {!detail && !error ? <p className="timeline-meta">{ui.userDetail.loading}</p> : null}
       {detail ? (
         <>
-          {detail.display_name ? <p className="audit-intro">{detail.display_name}</p> : null}
-          <p className="timeline-meta">
-            <StatusPill value={detail.status} />
-            <span> · revision {detail.revision}</span>
-            {detail.is_platform_admin ? <span> · platform administrator</span> : null}
-          </p>
+          <section className="modal-section">
+            <dl className="timeline-meta" style={{ margin: 0, display: "grid", gap: "0.35rem" }}>
+              <div>
+                <dt style={{ fontWeight: 600 }}>{ui.users.colName}</dt>
+                <dd style={{ margin: 0 }}>{detail.display_name?.trim() || ui.common.unassigned}</dd>
+              </div>
+              <div>
+                <dt style={{ fontWeight: 600 }}>{ui.userDetail.userId}</dt>
+                <dd style={{ margin: 0, fontFamily: "monospace", fontSize: "0.9em" }}>{detail.id}</dd>
+              </div>
+              <div>
+                <dt style={{ fontWeight: 600 }}>{ui.userDetail.language}</dt>
+                <dd style={{ margin: 0 }}>{(detail.locale || "en").toUpperCase()}</dd>
+              </div>
+              <div>
+                <dt style={{ fontWeight: 600 }}>{ui.userDetail.portalAccess}</dt>
+                <dd style={{ margin: 0 }}>{accessLabel(detail)}</dd>
+              </div>
+              <div>
+                <dt style={{ fontWeight: 600 }}>{ui.users.colStatus}</dt>
+                <dd style={{ margin: 0 }}>
+                  <StatusPill value={detail.status} locale={locale} />
+                  <span>
+                    {" "}
+                    · {ui.common.revision} {detail.revision}
+                  </span>
+                  {detail.is_platform_admin ? <span> · {ui.userDetail.platformAdmin}</span> : null}
+                </dd>
+              </div>
+              {detail.has_firm ? (
+                <div>
+                  <dt style={{ fontWeight: 600 }}>{ui.users.colLawFirm}</dt>
+                  <dd style={{ margin: 0 }}>{detail.primary_firm_name ?? ui.common.unassigned}</dd>
+                </div>
+              ) : null}
+              {detail.has_firm ? (
+                <div>
+                  <dt style={{ fontWeight: 600 }}>{ui.userDetail.firmClients}</dt>
+                  <dd style={{ margin: 0 }}>{detail.firm_client_count ?? 0}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
           <AccountActions
+            locale={locale}
             userId={detail.id}
             status={detail.status}
             revision={detail.revision}
@@ -112,27 +148,45 @@ function UserDetailModal({
             onDeleted={onClose}
           />
           <section className="modal-section">
-            <h3>Firm memberships</h3>
-            {detail.memberships.length === 0 ? (
-              <p className="timeline-meta">No firm memberships.</p>
+            <h3>{ui.userDetail.staffRoles}</h3>
+            {!detail.staff_roles?.length ? (
+              <p className="timeline-meta">{ui.userDetail.noStaffRoles}</p>
             ) : (
-              detail.memberships.map((membership) => (
-                <p key={membership.membership_id} className="timeline-meta">
-                  {membership.firm_name} · {membership.role} · {membership.status}
+              detail.staff_roles.map((role) => (
+                <p key={role} className="timeline-meta">
+                  {role}
                 </p>
               ))
             )}
           </section>
           <section className="modal-section">
-            <h3>Entitlements</h3>
-            <p className="timeline-meta">Application access only. Purchases are managed in WooCommerce.</p>
+            <h3>{ui.users.membershipsPanel}</h3>
+            {detail.memberships.length === 0 ? (
+              <p className="timeline-meta">{ui.users.noMemberships}</p>
+            ) : (
+              detail.memberships.map((membership) => (
+                <p key={membership.membership_id} className="timeline-meta">
+                  {membership.firm_name ?? membership.firm_id} · {membership.role} · {membership.status}
+                  {membership.firm_status
+                    ? ` · ${ui.userDetail.membershipFirmStatus}: ${membership.firm_status}`
+                    : null}
+                  {membership.revision != null ? ` · ${ui.common.revision} ${membership.revision}` : null}
+                </p>
+              ))
+            )}
+          </section>
+          <section className="modal-section">
+            <h3>{ui.users.entitlementsPanel}</h3>
+            <p className="timeline-meta">{ui.users.entitlementsNote}</p>
             {detail.entitlements.length === 0 ? (
-              <p className="timeline-meta">No entitlements.</p>
+              <p className="timeline-meta">{ui.users.noEntitlements}</p>
             ) : (
               detail.entitlements.map((item) => (
                 <p key={item.entitlement_id} className="timeline-meta">
                   {item.package_name} · {item.status}
-                  {item.expires_at ? ` · until ${item.expires_at}` : ""}
+                  {item.expires_at ? ` · ${ui.common.until} ${item.expires_at}` : ""}
+                  {item.matter_id ? ` · ${ui.userDetail.matterId}: ${item.matter_id}` : ""}
+                  {item.client_name ? ` · ${item.client_name}` : ""}
                 </p>
               ))
             )}

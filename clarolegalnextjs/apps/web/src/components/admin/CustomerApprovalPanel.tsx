@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { adminFormsCopy, adminRouteLanguage } from "@/modules/m4-locale";
 
 type Approval = {
   approval_id: string;
@@ -24,16 +25,19 @@ async function post(path: string, body: unknown) {
  * and matter type. Synthetic versions cannot be approved; the server enforces it too.
  */
 export function CustomerApprovalPanel({
+  locale,
   versionId,
   synthetic,
   published,
   approvals,
 }: {
+  locale: string;
   versionId: string;
   synthetic: boolean;
   published: boolean;
   approvals: Approval[];
 }) {
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [jurisdiction, setJurisdiction] = useState("NY");
   const [matterType, setMatterType] = useState("uncontested_divorce");
   const [reason, setReason] = useState("");
@@ -50,7 +54,7 @@ export function CustomerApprovalPanel({
     });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.payload?.error?.message ?? "The approval could not be saved.");
+      setMessage(result.payload?.error?.message ?? f.customerApproval.approveFailed);
       return;
     }
     window.location.reload();
@@ -62,7 +66,7 @@ export function CustomerApprovalPanel({
     const result = await post(`customer-approvals/${approvalId}/withdraw`, { reason: reason.trim() });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.payload?.error?.message ?? "The approval could not be withdrawn.");
+      setMessage(result.payload?.error?.message ?? f.customerApproval.withdrawFailed);
       return;
     }
     window.location.reload();
@@ -71,20 +75,18 @@ export function CustomerApprovalPanel({
   return (
     <section className="panel" style={{ marginBottom: "1rem" }}>
       <div className="panel-header">
-        <h2>Customer approval</h2>
+        <h2>{f.customerApproval.title}</h2>
       </div>
       <div className="panel-body qv-form">
         {synthetic ? (
-          <p className="timeline-meta">Synthetic test content cannot be approved for customers.</p>
+          <p className="timeline-meta">{f.customerApproval.syntheticNote}</p>
         ) : !published ? (
-          <p className="timeline-meta">Only a published version can be approved for customers.</p>
+          <p className="timeline-meta">{f.customerApproval.unpublishedNote}</p>
         ) : (
           <>
-            <p className="timeline-meta">
-              Customers see this version only for approved jurisdiction and matter type pairs. Existing cases keep the version they started with.
-            </p>
+            <p className="timeline-meta">{f.customerApproval.intro}</p>
             {approvals.length === 0 ? (
-              <p>Not approved for any customer.</p>
+              <p>{f.customerApproval.noneApproved}</p>
             ) : (
               <ul>
                 {approvals.map((item) => (
@@ -93,27 +95,32 @@ export function CustomerApprovalPanel({
                       {item.jurisdiction_code} · {item.matter_type_code}
                     </span>
                     <button className="btn" type="button" disabled={pending} onClick={() => withdraw(item.approval_id)}>
-                      Withdraw
+                      {f.customerApproval.withdraw}
                     </button>
                   </li>
                 ))}
               </ul>
             )}
             <label>
-              Jurisdiction
+              {f.customerApproval.jurisdiction}
               <input value={jurisdiction} onChange={(event) => setJurisdiction(event.target.value)} />
             </label>
             <label>
-              Matter type
+              {f.customerApproval.matterType}
               <input value={matterType} onChange={(event) => setMatterType(event.target.value)} />
             </label>
             <label>
-              Reason (recorded in the audit trail)
+              {f.customerApproval.reasonAudit}
               <input value={reason} onChange={(event) => setReason(event.target.value)} />
             </label>
             <div className="qv-actions">
-              <button className="btn btn--primary" type="button" disabled={pending || reason.trim().length < 5} onClick={approve}>
-                Approve for customers
+              <button
+                className="btn btn--primary"
+                type="button"
+                disabled={pending || reason.trim().length < 5}
+                onClick={approve}
+              >
+                {pending ? f.customerApproval.approving : f.customerApproval.approve}
               </button>
             </div>
           </>

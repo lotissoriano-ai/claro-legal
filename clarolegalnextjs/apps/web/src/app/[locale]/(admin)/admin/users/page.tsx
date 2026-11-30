@@ -9,18 +9,12 @@ import {
   accessLabel,
   adminConsoleRole,
   adminNavigation,
-  isSuperAdminPortalUser,
   loadAdminFirms,
   loadAdminMe,
   loadAdminRoleCatalog,
   loadAdminUsers,
 } from "@/lib/admin";
-
-const STATUSES = [
-  { value: "active", label: "Active" },
-  { value: "suspended", label: "Suspended" },
-  { value: "closed", label: "Closed" },
-];
+import { adminListChrome, adminStatusFilters } from "@/modules/m4-locale";
 
 export default async function AdminUsersPage({
   params,
@@ -30,6 +24,8 @@ export default async function AdminUsersPage({
   searchParams: Promise<{ offset?: string; q?: string; status?: string }>;
 }) {
   const { locale } = await params;
+  const { language, copy: c, toolbar, pager } = adminListChrome(locale);
+  const STATUSES = adminStatusFilters(language);
   const query = await searchParams;
   const q = readQuery(query.q);
   const status = STATUSES.some((item) => item.value === readQuery(query.status, 20)) ? readQuery(query.status, 20) : "";
@@ -52,21 +48,22 @@ export default async function AdminUsersPage({
   const users = result.ok ? result.data.users : [];
 
   return (
-    <DashboardShell title="Users" subtitle="Who can open each portal. Passwords stay in PropelAuth." role={adminConsoleRole(me.ok ? me.data : null)} nav={nav}>
-      <ListToolbar path={path} query={q} filter={status} filters={STATUSES} placeholder="Email or name" />
+    <DashboardShell title={c.users.title} subtitle={c.users.subtitle} role={adminConsoleRole(me.ok ? me.data : null, locale)} nav={nav}>
+      <ListToolbar path={path} query={q} filter={status} filters={[...STATUSES]} placeholder={c.list.searchEmailName} toolbar={toolbar} />
       <Panel
-        title="Directory"
+        title={c.users.directory}
         action={
           result.ok ? (
             <div className="panel-actions">
               <UserAddButton
+                locale={locale}
                 canCreate={canCreate}
                 canCreateEndUser={canCreateEndUser}
                 canCreateStaff={canCreateStaff}
                 firms={firms}
                 roleOptions={roleOptions}
               />
-              <span className="audit-count">{result.data.total} accounts</span>
+              <span className="audit-count">{c.users.accounts(result.data.total)}</span>
             </div>
           ) : undefined
         }
@@ -74,37 +71,34 @@ export default async function AdminUsersPage({
         {!result.ok ? (
           <p className="audit-empty">{result.message}</p>
         ) : users.length === 0 ? (
-          <p className="audit-empty">{q || status ? "No accounts match this search." : "No accounts yet."}</p>
+          <p className="audit-empty">{q || status ? c.users.emptySearch : c.users.empty}</p>
         ) : (
           <div className="audit-scroll">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">Person</th>
-                  <th scope="col">Portals</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Account</th>
+                  <th scope="col">{c.users.colEmail}</th>
+                  <th scope="col">{c.users.colName}</th>
+                  <th scope="col">{c.users.colPortals}</th>
+                  <th scope="col">{c.users.colLawFirm}</th>
+                  <th scope="col">{c.users.colFirmClients}</th>
+                  <th scope="col">{c.users.colStatus}</th>
+                  <th scope="col">{c.users.colActions}</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map((user) => (
                   <tr key={user.id}>
-                    <td>
-                      <span className="audit-action">{user.email ?? "No email"}</span>
-                      {user.display_name ? <span className="admin-sub">{user.display_name}</span> : null}
-                    </td>
+                    <td className="audit-action">{user.email ?? c.common.noEmail}</td>
+                    <td>{user.display_name?.trim() || "—"}</td>
                     <td>{accessLabel(user)}</td>
+                    <td>{user.has_firm ? (user.primary_firm_name ?? c.common.unassigned) : "—"}</td>
+                    <td>{user.has_firm ? (user.firm_client_count ?? 0) : "—"}</td>
                     <td>
-                      <StatusPill value={user.status} />
+                      <StatusPill value={user.status} locale={locale} />
                     </td>
                     <td>
-                      {isSuperAdminPortalUser(user) ? (
-                        <span className="timeline-meta" aria-hidden>
-                          —
-                        </span>
-                      ) : (
-                        <UserDetailButton userId={user.id} canManage={canManage} canDelete={canDelete} />
-                      )}
+                      <UserDetailButton userId={user.id} canManage={canManage} canDelete={canDelete} locale={locale} />
                     </td>
                   </tr>
                 ))}
@@ -113,7 +107,7 @@ export default async function AdminUsersPage({
           </div>
         )}
         {result.ok ? (
-          <Pager path={path} pages keep={{ q, status }} offset={result.data.offset} limit={result.data.limit} total={result.data.total} />
+          <Pager path={path} pages keep={{ q, status }} offset={result.data.offset} limit={result.data.limit} total={result.data.total} pager={pager} />
         ) : null}
       </Panel>
     </DashboardShell>

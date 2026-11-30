@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { postAccess } from "@/components/admin/accessClient";
+import { adminFormsCopy, adminRouteLanguage } from "@/modules/m4-locale";
 
 export function AccountActions({
+  locale,
   userId,
   status,
   revision,
@@ -13,6 +15,7 @@ export function AccountActions({
   onUpdated,
   onDeleted,
 }: {
+  locale: string;
   userId: string;
   status: string;
   revision: number;
@@ -22,6 +25,7 @@ export function AccountActions({
   onDeleted?: () => void;
 }) {
   const router = useRouter();
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [resetUrl, setResetUrl] = useState<string | null>(null);
@@ -35,31 +39,25 @@ export function AccountActions({
     setPending(true);
     setMessage(null);
     setResetUrl(null);
-    if (
-      action === "delete" &&
-      !window.confirm("Delete this account in Claro Legal and PropelAuth? This cannot be undone.")
-    ) {
+    if (action === "delete" && !window.confirm(f.account.confirmDelete)) {
+      setPending(false);
       return;
     }
     const body = action === "password-reset" ? { reason } : { reason, expected_revision: revision };
     const result = await postAccess(`users/${userId}/${action}`, body);
     setPending(false);
     if (!result.ok) {
-      setMessage(result.message ?? "The change could not be saved.");
+      setMessage(result.message ?? f.common.saveFailed);
       return;
     }
     if (action === "password-reset") {
       setResetUrl(result.payload.url ?? null);
       const sent = result.payload.email_sent === true;
-      setMessage(
-        sent
-          ? "PropelAuth was asked to email a password reset link to this user."
-          : "Reset page link recorded. PropelAuth did not accept an email send (check the account email).",
-      );
+      setMessage(sent ? f.account.resetEmailSent : f.account.resetLinkRecorded);
       return;
     }
     if (action === "delete") {
-      setMessage("The account was deleted from Claro Legal and PropelAuth.");
+      setMessage(f.account.deleted);
       onDeleted?.();
       router.refresh();
       return;
@@ -69,11 +67,11 @@ export function AccountActions({
       onUpdated?.({ status: result.payload.status, revision: result.payload.revision });
     }
     if (action === "suspend" && logout && logout.ok === false) {
-      setMessage("The account is suspended. Signing out of PropelAuth failed. Application access is already blocked.");
+      setMessage(f.account.suspendLogoutFailed);
     } else if (action === "suspend") {
-      setMessage("The account is suspended and its sign-in sessions were revoked.");
+      setMessage(f.account.suspended);
     } else {
-      setMessage("The account is active again. This did not send a password email.");
+      setMessage(f.account.reactivated);
     }
     router.refresh();
   }
@@ -81,37 +79,32 @@ export function AccountActions({
   return (
     <div className="qv-form">
       <label>
-        Reason
+        {f.common.reason}
         <input className="qn-input" value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} />
       </label>
       <div className="qv-actions">
         {status === "active" ? (
           <button className="btn btn--primary" type="button" disabled={pending || reason.trim().length < 5} onClick={() => run("suspend")}>
-            Suspend account
+            {f.account.suspend}
           </button>
         ) : null}
         {status === "suspended" ? (
           <button className="btn btn--primary" type="button" disabled={pending || reason.trim().length < 5} onClick={() => run("reactivate")}>
-            Reactivate account
+            {f.account.reactivate}
           </button>
         ) : null}
         <button className="btn" type="button" disabled={pending || reason.trim().length < 5} onClick={() => run("password-reset")}>
-          Password reset instructions
+          {f.account.passwordReset}
         </button>
         {canDelete ? (
-          <button
-            className="btn"
-            type="button"
-            disabled={pending || reason.trim().length < 5}
-            onClick={() => run("delete")}
-          >
-            Delete account
+          <button className="btn" type="button" disabled={pending || reason.trim().length < 5} onClick={() => run("delete")}>
+            {f.account.deleteAccount}
           </button>
         ) : null}
       </div>
       {resetUrl ? (
         <a className="btn" href={resetUrl} target="_blank" rel="noreferrer">
-          Open password reset page
+          {f.account.openResetPage}
         </a>
       ) : null}
       {message ? <p className="timeline-meta">{message}</p> : null}

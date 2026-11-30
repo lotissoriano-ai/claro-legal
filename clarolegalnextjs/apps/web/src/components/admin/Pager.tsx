@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ADMIN_DEFAULT_PAGER, type AdminPagerLabels } from "@/modules/m4-locale";
+
+export type PagerLabels = AdminPagerLabels;
 
 function pageHref(path: string, param: string, offset: number, keep?: Record<string, string | number | undefined>) {
   const params = new URLSearchParams();
@@ -28,6 +31,7 @@ export function Pager({
   param = "offset",
   keep,
   pages = false,
+  pager = ADMIN_DEFAULT_PAGER,
 }: {
   path: string;
   offset: number;
@@ -36,6 +40,7 @@ export function Pager({
   param?: string;
   keep?: Record<string, string | number | undefined>;
   pages?: boolean;
+  pager?: PagerLabels;
 }) {
   if (total === 0) return null;
   const pageCount = Math.max(1, Math.ceil(total / limit));
@@ -46,18 +51,18 @@ export function Pager({
   const next = offset + limit < total ? pageHref(path, param, offset + limit, keep) : null;
 
   return (
-    <nav className="pager" aria-label="Pages">
+    <nav className="pager" aria-label={pager.ariaLabel}>
       <span className="pager-range">
-        Showing {Math.min(offset + 1, total)}–{Math.min(offset + limit, total)} of {total}
+        {pager.showing(Math.min(offset + 1, total), Math.min(offset + limit, total), total)}
       </span>
       {pageCount > 1 ? (
         <span className="pager-links">
           {previous ? (
             <Link className="pager-link" href={previous}>
-              Previous
+              {pager.previous}
             </Link>
           ) : (
-            <span className="pager-link pager-link--disabled">Previous</span>
+            <span className="pager-link pager-link--disabled">{pager.previous}</span>
           )}
           {pages
             ? pageWindow(current, pageCount).map((number) =>
@@ -74,10 +79,10 @@ export function Pager({
             : null}
           {next ? (
             <Link className="pager-link" href={next}>
-              Next
+              {pager.next}
             </Link>
           ) : (
-            <span className="pager-link pager-link--disabled">Next</span>
+            <span className="pager-link pager-link--disabled">{pager.next}</span>
           )}
         </span>
       ) : null}

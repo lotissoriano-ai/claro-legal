@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Modal } from "@/components/admin/Modal";
 import { StatusPill } from "@/components/admin/StatusPill";
+import { adminFormsCopy, adminRouteLanguage } from "@/modules/m4-locale";
 
 async function postCase(path: string, body: unknown) {
   const response = await fetch(`/api/admin/case/${path}`, {
@@ -22,6 +23,7 @@ export function ActivateQuestionnaire({
   versionNumber,
   synthetic,
   binding,
+  locale,
 }: {
   matterId: string;
   clientName: string;
@@ -29,8 +31,10 @@ export function ActivateQuestionnaire({
   versionNumber: number;
   synthetic: boolean;
   binding?: { version: number; synthetic: boolean } | null;
+  locale: string;
 }) {
   const router = useRouter();
+  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -43,26 +47,26 @@ export function ActivateQuestionnaire({
     const designated = await postCase(`matters/${matterId}/test-designation`, { reason: text });
     if (!designated.ok) {
       setPending(false);
-      setMessage(designated.message ?? "This case could not be marked for the sample questionnaire.");
+      setMessage(designated.message ?? f.activateQ.designateFailed);
       return;
     }
     const bound = await postCase(`matters/${matterId}/test-binding`, { version_id: versionId, reason: text });
     setPending(false);
     if (!bound.ok) {
-      setMessage(bound.message ?? "The questionnaire could not be activated for this case.");
+      setMessage(bound.message ?? f.activateQ.bindFailed);
       return;
     }
-    setMessage("Activated. The law firm can start the questionnaire for this client.");
+    setMessage(f.activateQ.success);
     router.refresh();
   }
 
   if (binding) {
     return (
       <div className="activate-summary">
-        <StatusPill value="activated" />
+        <StatusPill value="activated" locale={locale} />
         <span className="timeline-meta">
-          Version {binding.version}
-          {binding.synthetic ? " · sample" : ""}
+          {f.common.versionWord} {binding.version}
+          {binding.synthetic ? f.common.sampleSuffix : ""}
         </span>
       </div>
     );
@@ -71,21 +75,23 @@ export function ActivateQuestionnaire({
   return (
     <>
       <button className="btn btn--primary" type="button" onClick={() => setOpen(true)}>
-        Activate
+        {f.activateQ.button}
       </button>
       {open ? (
-        <Modal title={`Activate ${clientName}`} onClose={() => setOpen(false)}>
+        <Modal title={f.activateQ.title(clientName)} onClose={() => setOpen(false)}>
           <div className="qv-form">
-            <p className="timeline-meta">
-              Version {versionNumber} is published
-              {synthetic ? " as sample content, so it is switched on for this case only." : "."} The law firm can then fill the questionnaire for this client.
-            </p>
+            <p className="timeline-meta">{f.activateQ.introPublished(versionNumber, synthetic)}</p>
             <label>
-              Reason
+              {f.common.reason}
               <input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} />
             </label>
-            <button className="btn btn--primary" type="button" disabled={pending || reason.trim().length < 5} onClick={() => void activate()}>
-              {pending ? "Activating…" : "Activate questionnaire"}
+            <button
+              className="btn btn--primary"
+              type="button"
+              disabled={pending || reason.trim().length < 5}
+              onClick={() => void activate()}
+            >
+              {pending ? f.activateQ.activating : f.activateQ.activate}
             </button>
             {message ? <p className="timeline-meta">{message}</p> : null}
           </div>
