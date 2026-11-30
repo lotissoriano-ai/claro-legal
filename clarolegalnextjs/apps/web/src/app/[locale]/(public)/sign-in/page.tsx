@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { SignInForm } from "@/components/auth/SignInForm";
 
 export default async function SignInPage({
@@ -20,28 +21,15 @@ export default async function SignInPage({
     <div className="app-bg">
       <main className="portal signin-page">
         <header className="portal-header">
-          <Link className="brand" href="/">
-            <div className="brand-mark" aria-hidden>
-              C
-            </div>
-            <div>
-              <div className="brand-name">Claro Legal</div>
-              <div className="brand-tagline">Clarity in legal paperwork</div>
-            </div>
-          </Link>
+          <ClaroBrand href="/" variant="full" className="claro-brand-lockup--auth" />
         </header>
         <section className="panel signin-panel">
-          <div className="panel-header">
-            <h2 className="signin-title">Sign in</h2>
-          </div>
           <div className="panel-body">
-            <p className="qa-note">
-              Use the email and password for your Claro Legal account. Checkout and invitations use the same email.
-            </p>
+            <h2 className="signin-title">Sign in</h2>
+            {/*<p className="qa-note">
+              Use the email and password for your Claro account. Checkout and invitations use the same email.
+            </p>*/}
             <SignInForm locale={locale} returnToPath={returnTo} loginHint={loginHint} />
-            <p className="signin-meta">
-              <Link href="/">Back to home</Link>
-            </p>
           </div>
         </section>
       </main>

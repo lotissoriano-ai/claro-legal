@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { QuestionnaireRunner } from "@/components/questionnaire/QuestionnaireRunner";
-import { clientLabel, loadMatter } from "@/lib/matters";
+import { loadMatter, matterPageTitle } from "@/lib/matters";
 
 const customerNav = (locale: string) => [
   { href: `/${locale}/dashboard`, label: "Overview", icon: "◫" },
@@ -22,7 +22,7 @@ export default async function MatterQuestionnairePage({
 
   return (
     <DashboardShell
-      title={`${clientLabel(matter)} — questionnaire`}
+      title={`${matterPageTitle(matter)} questionnaire`}
       subtitle="Answers save as you go. You can leave and pick up where you stopped."
       role="Client"
       nav={customerNav(locale)}

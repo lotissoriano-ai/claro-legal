@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { PortalAuthLink } from "@/components/auth/PortalAuthLink";
 import { NoWorkspaceAssigned } from "@/components/portal/NoWorkspaceAssigned";
 import { loadAccess } from "@/lib/access";
@@ -47,17 +48,9 @@ export default async function HomePage() {
 
   return (
     <div className="app-bg">
-      <main className="portal">
+      <main className="portal portal--home">
         <header className="portal-header">
-          <div className="brand">
-            <div className="brand-mark" aria-hidden>
-              C
-            </div>
-            <div>
-              <div className="brand-name">Claro Legal</div>
-              <div className="brand-tagline">Clarity in legal paperwork</div>
-            </div>
-          </div>
+          <ClaroBrand href="/" />
           <PortalAuthLink />
         </header>
         <div className="portal-hero">

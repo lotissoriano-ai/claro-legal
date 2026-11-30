@@ -2,7 +2,7 @@ import Link from "next/link";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { Panel } from "@/components/dashboard/DashboardShell";
 import { CaseGuide } from "@/components/matters/CaseGuide";
-import { caseKind, clientLabel, placeName, questionnaireAction, type ClientMatter } from "@/lib/matters";
+import { caseKind, nameOnCase, placeName, questionnaireAction, type ClientMatter } from "@/lib/matters";
 
 export function CaseOverview({
   matter,
@@ -14,7 +14,12 @@ export function CaseOverview({
   audience: "client" | "firm";
 }) {
   const facts = [
-    ["Name on the case", matter.client_name?.trim() || "Not recorded"],
+    [
+      "Name on the case",
+      nameOnCase(matter) === "Not set yet"
+        ? "Not set yet — you will enter party names in the questionnaire"
+        : nameOnCase(matter),
+    ],
     ["Matter", caseKind(matter)],
     ["Place", placeName(matter.jurisdiction_code)],
     ["Package", matter.package_name],
@@ -23,7 +28,7 @@ export function CaseOverview({
 
   return (
     <>
-      <Panel title={clientLabel(matter)} action={<StatusPill value={matter.status} />}>
+      <Panel title="Case details" action={<StatusPill value={matter.status} />}>
         <dl className="fact-grid">
           {facts.map(([label, value]) => (
             <div key={label}>

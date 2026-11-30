@@ -34,6 +34,8 @@ export const QUESTIONNAIRE_MESSAGES: Record<string, string> = {
   BELOW_REFERENCE: "This number is lower than allowed by an earlier answer.",
   ABOVE_REFERENCE: "This number is higher than allowed by an earlier answer.",
   MIN_ITEMS: "Add at least one item before continuing.",
+  UNKNOWN_QUESTION: "This question is not on the saved questionnaire version. Reload the page or contact support.",
+  NOT_ANSWERABLE: "This field cannot be answered.",
 };
 
 export function questionnaireMessage(code: string | null | undefined): string | null {

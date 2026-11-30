@@ -140,9 +140,10 @@ export function SignInForm({
       <button className="btn btn--primary signin-submit" type="submit" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
-      <p className="signin-meta">
+      <div className="signin-footer-links">
         <Link href={forgotPasswordPath(locale)}>Forgot password</Link>
-      </p>
+        <Link href="/">Back to home</Link>
+      </div>
       {message ? <p className="signin-message">{message}</p> : null}
       {errors.length > 0 ? (
         <ul className="signin-errors">

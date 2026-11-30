@@ -8,8 +8,8 @@ const authUrl = requireEnv("NEXT_PUBLIC_AUTH_URL");
 
 export const metadata: Metadata = {
   title: {
-    default: "Claro Legal",
-    template: "%s · Claro Legal",
+    default: "Claro",
+    template: "%s · Claro",
   },
   description: "Guided legal forms and court documents with clarity and care.",
 };
