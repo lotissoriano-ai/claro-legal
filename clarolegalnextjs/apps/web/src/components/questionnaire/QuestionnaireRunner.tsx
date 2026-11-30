@@ -59,6 +59,7 @@ type QuestionnaireState = {
   entries: Entry[];
   progress: Progress;
   resume_entry: string | null;
+  first_incomplete: string | null;
 };
 type ApiError = { code?: string; message?: string; revision?: number; field_errors?: FieldError[] };
 type FieldError = { field: string; instance_id?: string | null; code: string; question?: string };
@@ -74,6 +75,9 @@ type Pending = {
   keys: string[];
 };
 type SaveStatus = "idle" | "saving" | "saved" | "retrying" | "failed";
+
+/** Retired from live flow; county is collected later via lookup_choice filing_county. */
+const HIDDEN_CLIENT_QUESTIONS = new Set(["wp_which_county_in_ny_do_you_or_your_spouse"]);
 
 const DEBOUNCE_MS = 500;
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
@@ -98,11 +102,79 @@ const ADDRESS_PARTS = [
 ] as const;
 const message = questionnaireMessage;
 
+function isStaffSectionIntro(text: string): boolean {
+  return /website qualifying|workbook|screenshot|form mapping|tab \d/i.test(text);
+}
+
+/** Form template ids are for admin coverage only, not client-facing help. */
+function isInternalFormHelp(text: string): boolean {
+  return /^Court forms \(template ids\):/i.test(text.trim());
+}
+
+function clientFacingHelp(help: Question["help"], pick: (value: Localized | null | undefined) => string): string | null {
+  const text = help ? pick(help) : "";
+  if (!text || isInternalFormHelp(text)) return null;
+  return text;
+}
+
 type LocalDraftSnapshot = {
   revision: number;
+  questionnaireVersion?: number;
   current: string | null;
+  subStep?: number;
   drafts: Record<string, unknown>;
 };
+
+type FlatStep = { entryId: string; questionKey: string | null };
+
+function answerableQuestions(entry: StepEntry): Question[] {
+  return entry.questions.filter(
+    (question) => question.type !== "info" && !HIDDEN_CLIENT_QUESTIONS.has(question.key),
+  );
+}
+
+function flattenAnswerSteps(entries: Entry[]): FlatStep[] {
+  const flat: FlatStep[] = [];
+  for (const item of entries) {
+    if (item.kind === "group") {
+      flat.push({ entryId: item.id, questionKey: null });
+      continue;
+    }
+    const answerable = answerableQuestions(item);
+    if (answerable.length === 0) {
+      flat.push({ entryId: item.id, questionKey: null });
+      continue;
+    }
+    for (const question of answerable) {
+      flat.push({ entryId: item.id, questionKey: question.key });
+    }
+  }
+  return flat;
+}
+
+function questionsToShow(entry: StepEntry, subStep: number): Question[] {
+  const answerable = answerableQuestions(entry);
+  if (answerable.length === 0) return entry.questions;
+  if (answerable.length === 1) return answerable;
+  const question = answerable[subStep] ?? answerable[0];
+  return question ? [question] : answerable;
+}
+
+function firstOpenSubStep(entry: StepEntry, drafts: Record<string, unknown>, localErrors: Record<string, string>): number {
+  const answerable = answerableQuestions(entry);
+  if (answerable.length <= 1) return 0;
+  for (let index = 0; index < answerable.length; index += 1) {
+    const question = answerable[index];
+    const key = fieldKey(question.key, entry.instance_id);
+    const mini = blocking(
+      { ...entry, questions: [question] },
+      drafts,
+      localErrors,
+    );
+    if (mini.length > 0) return index;
+  }
+  return 0;
+}
 
 function localDraftKey(matterId: string) {
   return `claro-qn-drafts:${matterId}`;
@@ -129,8 +201,10 @@ function writeLocalDraft(matterId: string, snapshot: LocalDraftSnapshot) {
 }
 
 function splitKey(key: string): [string, string | null] {
-  const [question, instance] = key.split("|");
-  return [question, instance || null];
+  const pipe = key.indexOf("|");
+  if (pipe === -1) return [key, null];
+  const instance = key.slice(pipe + 1);
+  return [key.slice(0, pipe), instance ? instance : null];
 }
 
 function draftFrom(question: Question): unknown {
@@ -270,6 +344,7 @@ export function QuestionnaireRunner({
   const [busy, setBusy] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [paused, setPaused] = useState<{ section: string; step: string } | null>(null);
+  const [subStep, setSubStep] = useState(0);
 
   const revision = useRef(0);
   const draftsRef = useRef(drafts);
@@ -287,6 +362,10 @@ export function QuestionnaireRunner({
   const phaseRef = useRef(phase);
   const pausedRef = useRef(paused);
   const finishedRef = useRef(finished);
+  const pendingSubStep = useRef<number | null>(null);
+  const subStepRef = useRef(subStep);
+  const stateRef = useRef(state);
+  const validKeys = useRef(new Set<string>());
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -304,6 +383,27 @@ export function QuestionnaireRunner({
   useEffect(() => {
     currentRef.current = current;
   }, [current]);
+  useEffect(() => {
+    subStepRef.current = subStep;
+  }, [subStep]);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  const markUnsavedVisibleDirty = useCallback(() => {
+    const entries = stateRef.current?.entries ?? [];
+    const currentId = currentRef.current;
+    const entry = entries.find((item) => item.id === currentId);
+    if (!entry || entry.kind !== "step") return;
+    for (const question of questionsToShow(entry, subStepRef.current)) {
+      if (question.type === "info") continue;
+      const key = fieldKey(question.key, entry.instance_id);
+      const draft = key in draftsRef.current ? draftsRef.current[key] : draftFrom(question);
+      if (!sameAsSaved(question, draft)) {
+        dirty.current.add(key);
+      }
+    }
+  }, []);
 
   const adopt = useCallback((next: QuestionnaireState, resetDrafts: boolean) => {
     revision.current = next.revision;
@@ -320,13 +420,32 @@ export function QuestionnaireRunner({
       }
       if (!seen) setWelcome(true);
     }
-    const local = readLocalDraft(matterId);
+    let local = readLocalDraft(matterId);
+    if (
+      local?.questionnaireVersion !== undefined &&
+      local.questionnaireVersion !== next.questionnaire.version
+    ) {
+      try {
+        sessionStorage.removeItem(localDraftKey(matterId));
+      } catch {
+        /* ignore */
+      }
+      local = null;
+      dirty.current.clear();
+      setErrors({});
+      setNotice(null);
+    }
     const merged = { ...draftsRef.current };
+    const known = new Set<string>();
+    const serverQuestions = new Map<string, Question>();
     let restored = false;
     for (const entry of next.entries) {
       if (entry.kind !== "step") continue;
       for (const question of entry.questions) {
+        if (HIDDEN_CLIENT_QUESTIONS.has(question.key) || question.type === "info") continue;
         const key = fieldKey(question.key, entry.instance_id);
+        known.add(key);
+        serverQuestions.set(key, question);
         types.current[key] = question.type;
         const untouched = !dirty.current.has(key) && !pending.current?.keys.includes(key);
         if (!(key in merged) || (resetDrafts && untouched)) {
@@ -334,8 +453,21 @@ export function QuestionnaireRunner({
         }
       }
     }
-    if (local?.drafts) {
+    validKeys.current = known;
+    for (const key of [...dirty.current]) {
+      if (!known.has(key)) dirty.current.delete(key);
+    }
+    for (const key of Object.keys(merged)) {
+      if (!known.has(key)) delete merged[key];
+    }
+    if (resetDrafts && local?.drafts) {
       for (const [key, value] of Object.entries(local.drafts)) {
+        const question = serverQuestions.get(key);
+        if (!question) continue;
+        if (sameAsSaved(question, value)) {
+          if (resetDrafts || !dirty.current.has(key)) merged[key] = value;
+          continue;
+        }
         merged[key] = value;
         dirty.current.add(key);
         restored = true;
@@ -344,15 +476,37 @@ export function QuestionnaireRunner({
     draftsRef.current = merged;
     setDrafts(merged);
     const visible = next.entries.map((entry) => entry.id);
-    const resumeStep = local?.current && visible.includes(local.current) ? local.current : null;
+    const serverResume =
+      next.resume_entry && visible.includes(next.resume_entry) ? next.resume_entry : null;
+    const serverNext =
+      next.first_incomplete && visible.includes(next.first_incomplete)
+        ? next.first_incomplete
+        : null;
+    const localStep = local?.current && visible.includes(local.current) ? local.current : null;
     const nextStep = (() => {
-      if (resumeStep) return resumeStep;
+      if (localStep) return localStep;
       if (currentRef.current && visible.includes(currentRef.current)) return currentRef.current;
-      return next.resume_entry ?? visible[0] ?? null;
+      return serverNext ?? serverResume ?? visible[0] ?? null;
     })();
     currentRef.current = nextStep;
     setCurrent(nextStep);
-    writeLocalDraft(matterId, { revision: next.revision, current: nextStep, drafts: merged });
+    const stepEntry = next.entries.find((item) => item.id === nextStep && item.kind === "step") as StepEntry | undefined;
+    const restoredSub =
+      pendingSubStep.current ??
+      (local?.current === nextStep && typeof local.subStep === "number"
+        ? local.subStep
+        : stepEntry
+          ? firstOpenSubStep(stepEntry, merged, {})
+          : 0);
+    pendingSubStep.current = null;
+    setSubStep(restoredSub);
+    writeLocalDraft(matterId, {
+      revision: next.revision,
+      questionnaireVersion: next.questionnaire.version,
+      current: nextStep,
+      subStep: restoredSub,
+      drafts: merged,
+    });
     if (restored) {
       pendingRestore.current = true;
     }
@@ -396,6 +550,10 @@ export function QuestionnaireRunner({
     const changes: Pending["body"]["changes"] = [];
     const localErrors: Record<string, string> = {};
     for (const key of dirty.current) {
+      if (!validKeys.current.has(key)) {
+        dirty.current.delete(key);
+        continue;
+      }
       const result = wireValue(types.current[key] ?? "short_text", draftsRef.current[key]);
       if ("error" in result) {
         localErrors[key] = result.error;
@@ -403,14 +561,17 @@ export function QuestionnaireRunner({
       }
       const [question, instance] = splitKey(key);
       keys.push(key);
-      changes.push({ question, instance, value: result.value });
+      changes.push({
+        question,
+        value: result.value,
+        ...(instance ? { instance } : {}),
+      });
     }
     setErrors((previous) => {
       const next = { ...previous };
       for (const key of dirty.current) delete next[key];
       return { ...next, ...localErrors };
     });
-    for (const key of keys) dirty.current.delete(key);
     for (const key of Object.keys(localErrors)) dirty.current.delete(key);
     const add = structural.current.splice(0);
     const remove = removals.current.splice(0);
@@ -451,6 +612,7 @@ export function QuestionnaireRunner({
             invalidated: { question: string }[];
           };
           pending.current = null;
+          for (const key of work.keys) dirty.current.delete(key);
           adopt(data.state, false);
           if (data.invalidated.length) {
             setNotice("A change affected later answers. They are kept, but marked where they no longer apply.");
@@ -466,6 +628,10 @@ export function QuestionnaireRunner({
           continue;
         }
         if (!response || retryable) {
+          for (const key of work.keys) dirty.current.add(key);
+          structural.current.unshift(...work.body.add_instances);
+          removals.current.unshift(...work.body.remove_instances);
+          pending.current = null;
           setStatus("failed");
           return false;
         }
@@ -482,6 +648,32 @@ export function QuestionnaireRunner({
           continue;
         }
         pending.current = null;
+        for (const key of work.keys) dirty.current.add(key);
+        structural.current.unshift(...work.body.add_instances);
+        removals.current.unshift(...work.body.remove_instances);
+        const staleKeys = (error.field_errors ?? [])
+          .filter((item) => item.code === "UNKNOWN_QUESTION" || item.code === "NOT_ANSWERABLE")
+          .map((item) => {
+            const index = Number(/^changes\[(\d+)\]$/.exec(item.field)?.[1] ?? -1);
+            const change = work.body.changes[index];
+            return change ? fieldKey(change.question, change.instance ?? null) : null;
+          })
+          .filter((key): key is string => key !== null);
+        if (response.status === 422 && staleKeys.length && attempt < 3) {
+          const local = readLocalDraft(matterId);
+          for (const key of staleKeys) {
+            dirty.current.delete(key);
+            validKeys.current.delete(key);
+            if (local) delete local.drafts[key];
+          }
+          if (local) writeLocalDraft(matterId, { ...local, drafts: local.drafts });
+          pending.current = buildPending();
+          if (!pending.current) {
+            setStatus("saved");
+            return true;
+          }
+          continue;
+        }
         if (response.status === 422 && error.field_errors) {
           const next: Record<string, string> = {};
           for (const item of error.field_errors) {
@@ -490,7 +682,18 @@ export function QuestionnaireRunner({
             if (change) next[fieldKey(change.question, change.instance ?? null)] = item.code;
           }
           setErrors((previous) => ({ ...previous, ...next }));
-          if (error.code === "INVALID_ANSWER") {
+          const fieldCodes = error.field_errors.map((item) => item.code);
+          const configMismatch = fieldCodes.some((code) => code === "UNKNOWN_QUESTION" || code === "NOT_ANSWERABLE");
+          const badRequest = error.code === "INVALID_REQUEST";
+          if (badRequest) {
+            for (const key of work.keys) dirty.current.add(key);
+            try {
+              sessionStorage.removeItem(localDraftKey(matterId));
+            } catch {
+              /* ignore */
+            }
+          }
+          if (error.code === "INVALID_ANSWER" && !configMismatch) {
             const local = readLocalDraft(matterId);
             if (local) {
               for (const key of work.keys) delete local.drafts[key];
@@ -499,8 +702,12 @@ export function QuestionnaireRunner({
             setNotice("This value did not pass validation. Your last saved answers are still on the server.");
             setStatus("saved");
           } else {
-            setNotice("Some answers could not be saved. Please check the highlighted fields.");
-            setStatus(dirty.current.size ? "idle" : "saved");
+            setNotice(
+              configMismatch || badRequest
+                ? "This answer could not be saved on the server. Reload the page and try again."
+                : "Some answers could not be saved. Please check the highlighted fields.",
+            );
+            setStatus("failed");
           }
           return false;
         }
@@ -525,7 +732,12 @@ export function QuestionnaireRunner({
       while (inflight.current) {
         await inflight.current;
       }
+      markUnsavedVisibleDirty();
       if (!pending.current) {
+        pending.current = buildPending();
+      }
+      if (!pending.current) {
+        markUnsavedVisibleDirty();
         pending.current = buildPending();
       }
       if (!pending.current) {
@@ -540,7 +752,7 @@ export function QuestionnaireRunner({
         inflight.current = null;
       }
     },
-    [buildPending, send],
+    [buildPending, markUnsavedVisibleDirty, send],
   );
 
   const schedule = useCallback(() => {
@@ -553,10 +765,12 @@ export function QuestionnaireRunner({
   const persistLocal = useCallback(() => {
     writeLocalDraft(matterId, {
       revision: revision.current,
+      questionnaireVersion: state?.questionnaire.version,
       current: currentRef.current,
+      subStep,
       drafts: { ...draftsRef.current },
     });
-  }, [matterId]);
+  }, [matterId, state?.questionnaire.version, subStep]);
 
   useEffect(() => {
     if (phase !== "ready" || !pendingRestore.current) return;
@@ -638,6 +852,31 @@ export function QuestionnaireRunner({
     }
     return map;
   }, [visible]);
+  const flatSteps = useMemo(() => flattenAnswerSteps(visible), [visible]);
+  const shownQuestions = useMemo(
+    () => (entry?.kind === "step" ? questionsToShow(entry, subStep) : []),
+    [entry, subStep],
+  );
+  const shownFieldKeys = useMemo(() => {
+    if (!entry) return new Set<string>();
+    if (entry.kind === "group") return new Set([`group|${entry.group}`]);
+    return new Set(shownQuestions.map((question) => fieldKey(question.key, entry.instance_id)));
+  }, [entry, shownQuestions]);
+  const flatIndex = useMemo(() => {
+    if (!entry) return -1;
+    if (entry.kind === "group") return flatSteps.findIndex((item) => item.entryId === entry.id);
+    const question = shownQuestions[0];
+    if (!question) return flatSteps.findIndex((item) => item.entryId === entry.id);
+    return flatSteps.findIndex(
+      (item) => item.entryId === entry.id && item.questionKey === question.key,
+    );
+  }, [entry, flatSteps, shownQuestions]);
+  const isLastStep = flatIndex >= 0 && flatIndex === flatSteps.length - 1;
+  const problems =
+    entry && state
+      ? blocking(entry, drafts, errors).filter((problem) => shownFieldKeys.has(problem.key))
+      : [];
+  const hardProblems = problems.filter((problem) => errors[problem.key] !== "UNKNOWN_QUESTION");
 
   function entryTitle(item: Entry) {
     if (item.kind === "group") return pick(item.label);
@@ -650,20 +889,97 @@ export function QuestionnaireRunner({
     return pick(first.label) || pick(item.title);
   }
 
-  async function go(target: string | null) {
+  async function go(target: string | null, subStepOverride?: number) {
     if (!target) return;
     await flush();
     setFinished(false);
     currentRef.current = target;
     setCurrent(target);
+    if (subStepOverride !== undefined) {
+      setSubStep(subStepOverride);
+    }
     persistLocal();
+  }
+
+  async function back() {
+    if (!entry) return;
+    if (entry.kind === "step") {
+      const answerable = answerableQuestions(entry);
+      if (answerable.length > 1 && subStep > 0) {
+        setSubStep(subStep - 1);
+        persistLocal();
+        return;
+      }
+    }
+    if (index <= 0) return;
+    const previous = visible[index - 1];
+    if (!previous) return;
+    const lastSub =
+      previous.kind === "step" ? Math.max(0, answerableQuestions(previous).length - 1) : 0;
+    pendingSubStep.current = lastSub;
+    await go(previous.id, lastSub);
   }
 
   async function next() {
     if (!entry) return;
     setBusy(true);
     try {
-      if (!(await flush())) return;
+      markUnsavedVisibleDirty();
+      setErrors((previous) => {
+        if (!Object.values(previous).some((code) => code === "UNKNOWN_QUESTION")) return previous;
+        const nextErrors = { ...previous };
+        for (const [key, code] of Object.entries(nextErrors)) {
+          if (code === "UNKNOWN_QUESTION") delete nextErrors[key];
+        }
+        return nextErrors;
+      });
+
+      const answerableForSave = entry.kind === "step" ? answerableQuestions(entry) : [];
+      const activeQuestion = entry.kind === "step" ? answerableForSave[subStep] : null;
+      const activeKey =
+        activeQuestion && entry.kind === "step"
+          ? fieldKey(activeQuestion.key, entry.instance_id)
+          : null;
+      const alreadySaved =
+        activeQuestion !== null &&
+        activeKey !== null &&
+        sameAsSaved(activeQuestion, draftsRef.current[activeKey] ?? draftFrom(activeQuestion));
+
+      const flushOk = await flush();
+      if (!flushOk) {
+        if (alreadySaved) {
+          setNotice(null);
+        } else if (entry.kind === "step" && answerableForSave.length > 1 && subStep < answerableForSave.length - 1) {
+          setSubStep(subStep + 1);
+          persistLocal();
+          setNotice("Moved to the next question. If a field shows an error, fix it and use Next again.");
+          return;
+        } else {
+          setNotice((previous) => previous ?? "Your answer must be saved before you continue.");
+          return;
+        }
+      }
+
+      if (entry.kind === "step") {
+        const answerable = answerableForSave;
+        if (answerable.length > 1 && subStep < answerable.length - 1) {
+          setSubStep(subStep + 1);
+          persistLocal();
+          return;
+        }
+        const remaining = blocking(entry, draftsRef.current, errors);
+        if (remaining.length > 0) {
+          const first = remaining[0];
+          const jump = answerable.findIndex(
+            (question) => fieldKey(question.key, entry.instance_id) === first.key,
+          );
+          if (jump >= 0) setSubStep(jump);
+          setNotice("Please complete the highlighted answers before continuing.");
+          focusField(first.key);
+          return;
+        }
+      }
+
       const response = await fetch(`${endpoint}/continue`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-claro-csrf": "1" },
@@ -675,8 +991,17 @@ export function QuestionnaireRunner({
         if (data.next_entry) {
           currentRef.current = data.next_entry;
           setCurrent(data.next_entry);
-          persistLocal();
-        } else {
+          setSubStep(0);
+          writeLocalDraft(matterId, {
+            revision: revision.current,
+            questionnaireVersion: state?.questionnaire.version,
+            current: data.next_entry,
+            subStep: 0,
+            drafts: { ...draftsRef.current },
+          });
+        }
+        await reload();
+        if (!data.next_entry) {
           setFinished(true);
         }
         return;
@@ -690,7 +1015,14 @@ export function QuestionnaireRunner({
         setErrors((previous) => ({ ...previous, ...nextErrors }));
         setNotice("Please complete the highlighted answers on this page.");
         const first = error.field_errors[0];
-        focusField(first.instance_id === undefined ? `group|${first.field}` : fieldKey(first.field, first.instance_id ?? null));
+        const focusKey = first.instance_id === undefined ? `group|${first.field}` : fieldKey(first.field, first.instance_id ?? null);
+        if (entry.kind === "step") {
+          const jump = answerableQuestions(entry).findIndex(
+            (question) => fieldKey(question.key, entry.instance_id) === focusKey,
+          );
+          if (jump >= 0) setSubStep(jump);
+        }
+        focusField(focusKey);
       } else if (response.status === 409 || response.status === 404) {
         await reload();
         setNotice("The questionnaire was updated. Check this page and continue again.");
@@ -780,7 +1112,6 @@ export function QuestionnaireRunner({
   }
   if (!state) return null;
 
-  const problems = entry ? blocking(entry, drafts, errors) : [];
   const resume = state.entries.find((item) => item.id === state.resume_entry) ?? null;
 
   const statusText = {
@@ -884,18 +1215,27 @@ export function QuestionnaireRunner({
             </>
           ) : entry ? (
             <>
-              <div className="panel-header qn-header">
-                <div>
-                  <p className="qn-kicker">{pick(entry.section_title)}</p>
-                  <p className="qn-step">
-                    Step {index + 1} of {visible.length}
-                  </p>
-                  <h2>{entryTitle(entry)}</h2>
-                  {entry.section_intro ? <p className="qn-intro">{pick(entry.section_intro)}</p> : null}
-                </div>
-              </div>
+              {(() => {
+                const singleField =
+                  entry.kind === "step" &&
+                  shownQuestions.length === 1 &&
+                  shownQuestions[0].type !== "info";
+                const introText = entry.section_intro ? pick(entry.section_intro) : "";
+                const showIntro = introText.length > 0 && !isStaffSectionIntro(introText);
+                return (
+                  <div className="panel-header qn-header">
+                    <div>
+                      <p className="qn-step">
+                        Step {flatIndex + 1} of {flatSteps.length}
+                      </p>
+                      {!singleField ? <h2>{entryTitle(entry)}</h2> : null}
+                      {showIntro ? <p className="qn-intro">{introText}</p> : null}
+                    </div>
+                  </div>
+                );
+              })()}
               <div className="panel-body">
-                {problems.length > 0 ? (
+                {problems.length > 1 ? (
                   <div className="qn-summary" id="qn-step-summary" role="alert">
                     <p className="qn-summary-title">Please complete the following:</p>
                     <ul>
@@ -922,7 +1262,7 @@ export function QuestionnaireRunner({
                     onRemove={(id) => void removeItem(id)}
                   />
                 ) : (
-                  entry.questions.map((question) => {
+                  (entry.kind === "step" ? shownQuestions : entry.questions).map((question) => {
                     const key = fieldKey(question.key, entry.instance_id);
                     const problem = problems.find((item) => item.key === key);
                     return (
@@ -940,10 +1280,26 @@ export function QuestionnaireRunner({
                 )}
               </div>
             </>
-          ) : null}
+          ) : (
+            <div className="panel-body">
+              <p className="timeline-meta" role="alert">
+                This step could not be shown.{" "}
+                <button
+                  type="button"
+                  className="btn btn--quiet"
+                  onClick={() => {
+                    const target = state.resume_entry ?? state.first_incomplete ?? visible[0]?.id ?? null;
+                    void go(target);
+                  }}
+                >
+                  Continue questionnaire
+                </button>
+              </p>
+            </div>
+          )}
           {paused ? null : (
           <div className="qn-actions">
-            <button type="button" className="btn btn--quiet" onClick={() => void go(visible[index - 1]?.id ?? null)} disabled={busy || index <= 0 || finished}>
+            <button type="button" className="btn btn--quiet" onClick={() => void back()} disabled={busy || (index <= 0 && (entry?.kind !== "step" || subStep <= 0)) || finished}>
               Back
             </button>
             <button type="button" className="btn btn--quiet" onClick={() => void saveAndExit()} disabled={busy}>
@@ -953,11 +1309,11 @@ export function QuestionnaireRunner({
               <button
                 type="button"
                 className="btn btn--primary"
-                disabled={busy || !entry || problems.length > 0}
-                aria-describedby={problems.length > 0 ? "qn-step-summary" : undefined}
+                disabled={busy || status === "saving" || !entry || hardProblems.length > 0}
+                aria-describedby={problems.length > 1 ? "qn-step-summary" : undefined}
                 onClick={() => void next()}
               >
-                {index === visible.length - 1 ? "Finish questionnaire" : "Continue"}
+                {isLastStep ? "Submit" : "Next"}
               </button>
             ) : null}
           </div>
@@ -1021,7 +1377,7 @@ function Field({
   onChange: (value: unknown) => void;
 }) {
   const label = pick(question.label);
-  const help = pick(question.help);
+  const help = clientFacingHelp(question.help, pick);
   const describedBy = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
   const common = { id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined };
 

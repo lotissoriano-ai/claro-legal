@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { consumeLaunchToken } from "@/lib/launch";
@@ -11,17 +12,10 @@ type LaunchPageProps = {
 
 function LaunchError({ title, message, locale }: { title: string; message: string; locale: string }) {
   return (
+    <div className="app-bg">
     <main className="portal launch-page">
       <header className="portal-header">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden>
-            C
-          </div>
-          <div>
-            <div className="brand-name">Claro Legal</div>
-            <div className="brand-tagline">Clarity in legal paperwork</div>
-          </div>
-        </div>
+        <ClaroBrand href="/" />
       </header>
       <div className="portal-hero">
         <h1>{title}</h1>
@@ -46,6 +40,7 @@ function LaunchError({ title, message, locale }: { title: string; message: strin
         </p>
       </div>
     </main>
+    </div>
   );
 }
 

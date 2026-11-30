@@ -19,6 +19,8 @@ const LABELS: Record<string, string> = {
   "draft.question_updated": "Question edited",
   "draft.question_copy_updated": "Label and help edited",
   "draft.questions_reordered": "Questions reordered",
+  "draft.question_removed": "Question removed",
+  "draft.title_updated": "Questionnaire name updated",
   "draft.discarded": "Draft discarded",
   "customer_approval.granted": "Approved for customers",
   "customer_approval.withdrawn": "Customer approval withdrawn",

@@ -13,7 +13,10 @@ export function CaseGuide({ audience }: { audience: "client" | "firm" }) {
     },
     {
       title: "Documents",
-      body: "Generated forms are not available in this portal yet. They will be listed on the case when that step is connected.",
+      body:
+        audience === "client"
+          ? "When your answers are complete, court forms will appear here for download. That step is not turned on in this environment yet."
+          : "Court forms for the client will appear on this case when document generation is enabled.",
     },
   ];
   return (

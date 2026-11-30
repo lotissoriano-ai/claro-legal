@@ -4,7 +4,7 @@ import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel, StatCard } from "@/components/dashboard/DashboardShell";
 import { CaseGuide } from "@/components/matters/CaseGuide";
 import { MatterTable } from "@/components/matters/MatterTable";
-import { caseKind, loadMatterList, openMatter, placeName, questionnaireAction } from "@/lib/matters";
+import { caseKind, loadMatterList, nameOnCase, openMatter, placeName, questionnaireAction } from "@/lib/matters";
 
 const customerNav = (locale: string) => [
   { href: `/${locale}/dashboard`, label: "Overview", icon: "◫" },
@@ -22,7 +22,7 @@ export default async function CustomerDashboardPage({
   const result = await loadMatterList("me");
   const matters = result.ok ? result.matters : [];
   const current = openMatter(matters);
-  const inProgress = matters.filter((matter) => matter.status === "in_progress" || matter.status === "draft").length;
+  const stillOpen = matters.filter((matter) => matter.status === "in_progress" || matter.status === "draft").length;
   const complete = matters.filter((matter) => matter.status === "complete").length;
   const overviewHref = current ? `/${locale}/matters/${current.id}/overview` : `/${locale}/matters`;
   const questionnaireHref = current ? `/${locale}/matters/${current.id}/questionnaire` : overviewHref;
@@ -36,7 +36,7 @@ export default async function CustomerDashboardPage({
     >
       <div className="stats-grid">
         <StatCard label="Your cases" value={String(matters.length)} hint="Cases on this login" />
-        <StatCard label="Still open" value={String(inProgress)} hint="Questionnaire not finished" />
+        <StatCard label="Still open" value={String(stillOpen)} hint="Questionnaire not finished" />
         <StatCard label="Complete" value={String(complete)} hint="Required answers finished" />
       </div>
 
@@ -46,7 +46,7 @@ export default async function CustomerDashboardPage({
         </Panel>
       ) : current ? (
         <div className="portal-split">
-          <Panel title="Continue this case" action={<StatusPill value={current.status} />}>
+          <Panel title={current.status === "draft" ? "Start your case" : "Continue this case"} action={<StatusPill value={current.status} />}>
             <dl className="fact-grid">
               <div>
                 <dt>Matter</dt>
@@ -62,9 +62,7 @@ export default async function CustomerDashboardPage({
               </div>
               <div className="fact-grid__wide">
                 <dt>Name on the case</dt>
-                <dd className="text-break" title={current.client_name?.trim() || undefined}>
-                  {current.client_name?.trim() || "Not recorded"}
-                </dd>
+                <dd className="text-break">{nameOnCase(current)}</dd>
               </div>
             </dl>
             <div className="portal-actions">

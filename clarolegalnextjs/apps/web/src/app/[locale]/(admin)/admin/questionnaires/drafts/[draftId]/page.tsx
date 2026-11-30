@@ -2,6 +2,8 @@ import { adminConsoleRole, adminNavigation, loadAdminMe, loadQuestionnaireDraft 
 import { DraftEditor } from "@/components/admin/DraftEditor";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminQuestionnaireDraftPage({
   params,
 }: {
@@ -16,16 +18,12 @@ export default async function AdminQuestionnaireDraftPage({
 
   return (
     <DashboardShell
-      title={copyOnly ? "Edit question copy" : "Edit draft"}
-      subtitle={
-        copyOnly
-          ? canPublish
-            ? "Change English and Spanish labels and help, then publish so new cases see the wording. Cases that already started keep their version."
-            : "You can change English and Spanish labels and help on open drafts. Someone with publish permission must publish before clients see changes."
-          : "Read the questions by section. Publishing makes the next version for new cases. A case that already started keeps its version."
-      }
+      title="Questions"
+      subtitle=""
       role={adminConsoleRole(me.ok ? me.data : null)}
       nav={await adminNavigation(locale)}
+      backHref={`/${locale}/admin/questionnaires`}
+      backLabel="Questionnaires"
     >
       {result.ok ? (
         <DraftEditor draft={result.data} locale={locale} copyOnly={copyOnly} canPublish={canPublish} />

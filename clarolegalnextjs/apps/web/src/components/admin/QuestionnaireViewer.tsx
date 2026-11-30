@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { CustomerApprovalPanel } from "@/components/admin/CustomerApprovalPanel";
-import { OpenDraftButton } from "@/components/admin/OpenDraftButton";
 import {
   answerTypeLabel,
   languageOf,
@@ -198,7 +197,6 @@ export function QuestionnaireViewer({
           <button type="button" className="btn" disabled={flow.length === 0} onClick={() => setPreview((value) => !value)}>
             {preview ? "Close preview" : "Preview"}
           </button>
-          {published ? <OpenDraftButton code={questionnaire.code} locale={locale} compact copyOnly={copyOnly} /> : null}
         </div>
       </header>
 

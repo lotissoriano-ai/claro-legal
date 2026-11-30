@@ -6,6 +6,7 @@ import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
 import { signOutLandingPath } from "@/lib/signIn";
 import { useState, type ReactNode } from "react";
 
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { SectionInfoTip } from "@/components/dashboard/SectionInfoTip";
 import { panelHint } from "@/components/dashboard/panelHints";
 
@@ -23,6 +24,9 @@ type DashboardShellProps = {
   role: string;
   nav: NavItem[];
   children: ReactNode;
+  backHref?: string;
+  backLabel?: string;
+  actions?: ReactNode;
 };
 
 export function DashboardShell({
@@ -31,6 +35,9 @@ export function DashboardShell({
   role,
   nav,
   children,
+  backHref,
+  backLabel = "Back",
+  actions,
 }: DashboardShellProps) {
   const pathname = usePathname();
   const auth = useUser();
@@ -47,11 +54,9 @@ export function DashboardShell({
       <div className={`shell${navOpen ? " shell--nav-open" : ""}`}>
         <aside className="sidebar">
           <div className="sidebar-brand">
-            <div className="brand-mark" aria-hidden>
-              C
-            </div>
+            <div className="sidebar-brand-row">
             <div className="sidebar-brand-text">
-              <div className="brand-name">Claro Legal</div>
+              <ClaroBrand variant="full" className="claro-brand-lockup--sidebar" />
               <span className="role-badge">{role}</span>
             </div>
             <button
@@ -63,6 +68,7 @@ export function DashboardShell({
             >
               {navOpen ? "Close" : "Menu"}
             </button>
+            </div>
           </div>
           <nav id="shell-main-nav" className="sidebar-nav" aria-label="Main">
             {nav.map((item) => {
@@ -98,6 +104,22 @@ export function DashboardShell({
               <p className="sidebar-user">{auth.user.email}</p>
             ) : null}
             <button type="button" className="sidebar-signout" onClick={signOut}>
+              <svg
+                className="sidebar-signout-icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
               Sign out
             </button>
             <Link href="/">← Portal home</Link>
@@ -105,10 +127,18 @@ export function DashboardShell({
         </aside>
         <div className="main">
           <header className="topbar">
-            <div className="topbar-title-row">
-              <h1>{title}</h1>
-              <SectionInfoTip text={subtitle} label={`About ${title}`} />
+            <div className="topbar-lead">
+              {backHref ? (
+                <Link className="page-back" href={backHref}>
+                  ← {backLabel}
+                </Link>
+              ) : null}
+              <div className="topbar-title-row">
+                <h1>{title}</h1>
+                <SectionInfoTip text={subtitle} label={`About ${title}`} />
+              </div>
             </div>
+            {actions ? <div className="topbar-actions">{actions}</div> : null}
           </header>
           <div className="content">{children}</div>
         </div>

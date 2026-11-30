@@ -2,7 +2,10 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { getAccessTokenAsync, getUserOrRedirect } from "@propelauth/nextjs/server/app-router";
 import { signInRedirectUrl } from "@/lib/signIn";
 import { adminNav } from "@/components/admin/adminNav";
+import { adminPortalCopy } from "@/modules/m4-locale";
+import { languageOf, type AppLanguage } from "@/lib/locale";
 import { requireEnv } from "@/lib/requiredEnv";
+import { displayLanguageFromRequest } from "@/lib/requestLocale";
 
 export type AdminSummary = {
   users: number;
@@ -126,22 +129,37 @@ async function adminGet(base: string, path: string): Promise<Response> {
   });
 }
 
-async function loadAdmin<T>(path: string, base: string = apiUrl): Promise<AdminResult<T>> {
+type LoadAdminOptions = {
+  /** When false, 403 returns ok:false (optional enrichments). Default redirects to home. */
+  redirectOnForbidden?: boolean;
+};
+
+async function loadAdmin<T>(
+  path: string,
+  base: string = apiUrl,
+  options?: LoadAdminOptions,
+): Promise<AdminResult<T>> {
   try {
     const response = await adminGet(base, path);
     if (response.status === 401) {
       redirect(signInRedirectUrl("/"));
     }
     if (response.status === 403) {
+      if (options?.redirectOnForbidden === false) {
+        const language = await displayLanguageFromRequest();
+        return { ok: false, message: adminPortalCopy(language).common.platformLoadFailed };
+      }
       redirect("/");
     }
     if (!response.ok) {
-      return { ok: false, message: "Platform data could not be loaded." };
+      const language = await displayLanguageFromRequest();
+      return { ok: false, message: adminPortalCopy(language).common.platformLoadFailed };
     }
     return { ok: true, data: (await response.json()) as T };
   } catch (error) {
     unstable_rethrow(error);
-    return { ok: false, message: "Platform data could not be loaded." };
+    const language = await displayLanguageFromRequest();
+    return { ok: false, message: adminPortalCopy(language).common.platformLoadFailed };
   }
 }
 
@@ -161,14 +179,12 @@ export function loadAdminMe() {
   return loadAdmin<AdminMe>("/api/v1/admin/me");
 }
 
-export function adminConsoleRole(me: AdminMe | null | undefined): string {
-  if (me?.console) {
-    return me.console;
-  }
-  if (me?.roles?.includes("platform_admin")) {
-    return "SuperAdmin";
-  }
-  return "AdminStaff";
+export function adminConsoleRole(me: AdminMe | null | undefined, locale?: string): string {
+  const lang: AppLanguage = languageOf(locale);
+  const labels = adminPortalCopy(lang).role;
+  const isSuper =
+    me?.console === "SuperAdmin" || Boolean(me?.roles?.includes("platform_admin"));
+  return isSuper ? labels.superAdmin : labels.adminStaff;
 }
 
 export async function adminNavigation(locale: string) {
@@ -272,7 +288,9 @@ export type RolePermissionCatalog = {
 };
 
 export function loadAdminRoleCatalog() {
-  return loadAdmin<RolePermissionCatalog>("/api/v1/admin/role-permissions");
+  return loadAdmin<RolePermissionCatalog>("/api/v1/admin/role-permissions", apiUrl, {
+    redirectOnForbidden: false,
+  });
 }
 
 export function loadAccessAudit(offset = 0, q = "", record = "") {
@@ -296,11 +314,23 @@ export type QuestionnaireVersionSummary = {
   customer_approvals: number;
 };
 
+export type QuestionnaireOpenDraft = {
+  draft_id: string;
+  revision: number;
+  base_version: number;
+};
+
 export type AdminQuestionnaire = {
   code: string;
   title: Localized;
   synthetic: boolean;
   versions: QuestionnaireVersionSummary[];
+  live_version?: number | null;
+  live_version_id?: string | null;
+  live_published_at?: string | null;
+  live_customer_approvals?: number;
+  retired_version_count?: number;
+  open_draft?: QuestionnaireOpenDraft | null;
 };
 
 export type RuleValue = unknown;

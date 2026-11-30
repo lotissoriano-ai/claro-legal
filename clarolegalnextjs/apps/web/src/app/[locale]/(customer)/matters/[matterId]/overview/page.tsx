@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { CaseOverview } from "@/components/matters/CaseOverview";
-import { caseKind, clientLabel, loadMatter, placeName } from "@/lib/matters";
+import { loadMatter, matterPageTitle, placeName } from "@/lib/matters";
 
 const customerNav = (locale: string) => [
   { href: `/${locale}/dashboard`, label: "Overview", icon: "◫" },
@@ -22,8 +22,8 @@ export default async function MatterOverviewPage({
 
   return (
     <DashboardShell
-      title={clientLabel(matter)}
-      subtitle={`${caseKind(matter)} · ${placeName(matter.jurisdiction_code)}`}
+      title={matterPageTitle(matter)}
+      subtitle={placeName(matter.jurisdiction_code)}
       role="Client"
       nav={customerNav(locale)}
     >

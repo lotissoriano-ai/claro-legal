@@ -5,5 +5,9 @@ export const dynamic = "force-dynamic";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ matterId: string }> }) {
   const { matterId } = await params;
-  return forwardToCase(request, matterId, "/questionnaire/answers", "PATCH");
+  const body = await request.text();
+  return forwardToCase(request, matterId, "/questionnaire/answers", "PATCH", {
+    body,
+    engageOnAnswerSave: true,
+  });
 }

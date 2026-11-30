@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 
 export default async function ForgotPasswordPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -8,15 +9,7 @@ export default async function ForgotPasswordPage({ params }: { params: Promise<{
     <div className="app-bg">
       <main className="portal signin-page">
         <header className="portal-header">
-          <Link className="brand" href="/">
-            <div className="brand-mark" aria-hidden>
-              C
-            </div>
-            <div>
-              <div className="brand-name">Claro Legal</div>
-              <div className="brand-tagline">Clarity in legal paperwork</div>
-            </div>
-          </Link>
+          <ClaroBrand href="/" variant="full" className="claro-brand-lockup--auth" />
         </header>
         <section className="panel signin-panel">
           <div className="panel-header">

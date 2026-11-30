@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { StatusPill } from "@/components/admin/StatusPill";
-import { caseKind, clientLabel, placeName, type ClientMatter } from "@/lib/matters";
+import { caseKind, clientLabel, nameOnCase, placeName, type ClientMatter } from "@/lib/matters";
 
 export function MatterTable({
   matters,
@@ -31,11 +31,10 @@ export function MatterTable({
         </thead>
         <tbody>
           {matters.map((matter) => {
-            const name = matter.client_name?.trim();
             return (
               <tr key={matter.id}>
                 <td className="audit-action">{lead === "client" ? clientLabel(matter) : caseKind(matter)}</td>
-                <td>{lead === "client" ? caseKind(matter) : name || "—"}</td>
+                <td>{lead === "client" ? caseKind(matter) : nameOnCase(matter)}</td>
                 <td>{placeName(matter.jurisdiction_code)}</td>
                 <td>{matter.package_name}</td>
                 <td>
