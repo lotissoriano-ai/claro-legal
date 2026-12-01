@@ -99,6 +99,8 @@ export type AdminAnalyticsMatterQuery = {
   locale?: string;
   owner?: string;
   createdDays?: number;
+  dateFrom?: string;
+  dateTo?: string;
 };
 
 export function normalizeAnalyticsEngagement(
@@ -121,6 +123,8 @@ export function loadAdminAnalyticsMatters({
   locale = "",
   owner = "",
   createdDays = 30,
+  dateFrom = "",
+  dateTo = "",
 }: AdminAnalyticsMatterQuery = {}) {
   const params = new URLSearchParams({ limit: "5", offset: String(offset), created_days: String(createdDays) });
   if (q) params.set("q", q);
@@ -128,6 +132,8 @@ export function loadAdminAnalyticsMatters({
   if (engagement) params.set("engagement", engagement);
   if (locale) params.set("locale", locale);
   if (owner) params.set("owner", owner);
+  if (dateFrom) params.set("date_from", dateFrom);
+  if (dateTo) params.set("date_to", dateTo);
   return loadAdmin<AdminAnalyticsMatterList>(`/api/v1/admin/analytics/matters?${params.toString()}`);
 }
 
@@ -237,9 +243,35 @@ export function loadStaffGrantCandidates(q = "") {
   return loadAdmin<Page<{ users: AdminUser[] }>>(`/api/v1/admin/users?${params.toString()}`);
 }
 
-export function loadAdminMatters(offset = 0, q = "", status = "", owner = "") {
-  return loadAdmin<Page<{ matters: AdminMatter[] }>>(
-    listPath("/api/v1/admin/matters", offset, q, { status, owner }),
+export type AdminMatterListQuery = AdminAnalyticsMatterQuery & { full?: boolean };
+
+export function loadAdminMatters({
+  offset = 0,
+  q = "",
+  status = "",
+  engagement = "",
+  locale = "",
+  owner = "",
+  createdDays = 30,
+  dateFrom = "",
+  dateTo = "",
+  full = false,
+}: AdminMatterListQuery = {}) {
+  const params = new URLSearchParams({
+    limit: String(LIST_SIZE),
+    offset: String(offset),
+    created_days: String(createdDays),
+  });
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  if (engagement) params.set("engagement", engagement);
+  if (locale) params.set("locale", locale);
+  if (owner) params.set("owner", owner);
+  if (dateFrom) params.set("date_from", dateFrom);
+  if (dateTo) params.set("date_to", dateTo);
+  if (full) params.set("full", "1");
+  return loadAdmin<Page<{ matters: AdminMatter[]; progress_available?: boolean | null }>>(
+    `/api/v1/admin/matters?${params.toString()}`,
   );
 }
 
@@ -249,16 +281,14 @@ const BINDING_CHUNK = 100;
 /** Filter cases by questionnaire activation (bindings live in Case API). */
 export async function loadAdminMattersByQuestionnaireTab(
   offset: number,
-  q: string,
-  status: string,
-  owner: string,
+  filters: AdminMatterListQuery,
   tab: "activated" | "pending",
 ) {
   const matters: AdminMatter[] = [];
   let scanOffset = 0;
   let platformTotal = 0;
   for (;;) {
-    const batch = await loadAdminMatters(scanOffset, q, status, owner);
+    const batch = await loadAdminMatters({ ...filters, offset: scanOffset });
     if (!batch.ok) {
       return { ok: false as const, message: batch.message, bindings: new Map<string, MatterQuestionnaireBinding>() };
     }

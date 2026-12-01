@@ -39,6 +39,8 @@ export type AdminAnalyticsMatterList = {
   offset: number;
   sort: string;
   filter_date_field: string;
+  data_refreshed_at?: string | null;
+  progress_available?: boolean;
   filters_applied: {
     q: string | null;
     status: string | null;
@@ -46,6 +48,8 @@ export type AdminAnalyticsMatterList = {
     locale: string | null;
     owner: string | null;
     created_days: number | null;
+    date_from?: string | null;
+    date_to?: string | null;
   };
   engagement: AdminAnalyticsEngagement;
 };
@@ -78,6 +82,17 @@ export type AdminMatter = {
   owner_kind?: "individual" | "firm" | null;
   handler_email?: string | null;
   created_at?: string | null;
+  updated_at?: string | null;
+  preferred_locale?: string | null;
+  questionnaire_started?: boolean;
+  progress_percent?: number | null;
+  progress_complete?: boolean;
+  current_section_id?: string | null;
+  current_step_id?: string | null;
+  last_activity_at?: string | null;
+  last_questionnaire_activity_at?: string | null;
+  document_generation_status?: string | null;
+  progress_unavailable?: boolean;
 };
 
 export type MatterQuestionnaireBinding = {

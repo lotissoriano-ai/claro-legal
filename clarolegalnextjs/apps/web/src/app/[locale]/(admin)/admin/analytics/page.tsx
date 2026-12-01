@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AnalyticsBreakdown, recordToItems, recordToItemsByCount } from "@/components/admin/AnalyticsBreakdown";
+import { AnalyticsExportButton } from "@/components/admin/AnalyticsExportButton";
 import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { StatusPill } from "@/components/admin/StatusPill";
@@ -86,6 +87,8 @@ export default async function AdminAnalyticsPage({
     owner?: string;
     created_days?: string;
     days?: string;
+    date_from?: string;
+    date_to?: string;
   }>;
 }) {
   const { locale } = await params;
@@ -108,6 +111,8 @@ export default async function AdminAnalyticsPage({
   const createdDays = WINDOWS.some((item) => item.value === createdDaysKey)
     ? readCreatedDays(createdDaysKey)
     : 30;
+  const dateFrom = readQuery(query.date_from, 10);
+  const dateTo = readQuery(query.date_to, 10);
   const offset = pageOffset(query.offset);
 
   const [nav, me, summaryResult] = await Promise.all([
@@ -123,7 +128,7 @@ export default async function AdminAnalyticsPage({
   const summary = summaryResult.ok ? summaryResult.data : emptyAnalytics;
   const summaryEngagement = normalizeAnalyticsEngagement(summary.engagement);
   const listResult = await loadAdminAnalyticsList(
-    { offset, q, status, engagement, locale: langFilter, owner, createdDays },
+    { offset, q, status, engagement, locale: langFilter, owner, createdDays, dateFrom, dateTo },
     summaryEngagement,
   );
   const engagementCounts = listResult.ok
@@ -204,10 +209,36 @@ export default async function AdminAnalyticsPage({
         ]}
       />
 
-      <div style={{ marginBottom: "0.75rem", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+      <form method="get" action={path} className="admin-filter-row">
+        {q ? <input type="hidden" name="q" value={q} /> : null}
+        {status ? <input type="hidden" name="status" value={status} /> : null}
+        {engagement ? <input type="hidden" name="engagement" value={engagement} /> : null}
+        {langFilter ? <input type="hidden" name="locale" value={langFilter} /> : null}
+        {owner ? <input type="hidden" name="owner" value={owner} /> : null}
+        <input type="hidden" name="created_days" value={String(createdDays)} />
+        <label className="field-label">
+          <span>{casesCopy.cases.activityFrom}</span>
+          <input className="field-input" type="date" name="date_from" defaultValue={dateFrom} />
+        </label>
+        <label className="field-label">
+          <span>{casesCopy.cases.activityTo}</span>
+          <input className="field-input" type="date" name="date_to" defaultValue={dateTo} />
+        </label>
+        <button type="submit" className="btn btn--small">
+          {toolbar.submit}
+        </button>
+      </form>
+
+      <div style={{ marginBottom: "0.75rem", display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
         <Link className="btn btn--small" href={`/${locale}/admin/matters`}>
           {c.analytics.openCasesDirectory}
         </Link>
+        <AnalyticsExportButton label={c.analytics.exportCsv} exportingLabel={c.analytics.exportCsvBusy} />
+        {listResult.ok && listResult.data.data_refreshed_at ? (
+          <span className="timeline-meta">
+            {formatCreatedAt(listResult.data.data_refreshed_at, locale)}
+          </span>
+        ) : null}
       </div>
 
       <Panel
@@ -230,6 +261,10 @@ export default async function AdminAnalyticsPage({
                   <th scope="col">{casesCopy.cases.colPortalAccount}</th>
                   <th scope="col">{casesCopy.cases.colLawFirm}</th>
                   <th scope="col">{casesCopy.cases.colStatus}</th>
+                  <th scope="col">{c.analytics.colProgress}</th>
+                  <th scope="col">{c.analytics.colSection}</th>
+                  <th scope="col">{c.analytics.colLastActivity}</th>
+                  <th scope="col">{c.analytics.colDocStatus}</th>
                   <th scope="col">{c.analytics.colCreated}</th>
                 </tr>
               </thead>
@@ -255,6 +290,18 @@ export default async function AdminAnalyticsPage({
                     <td>
                       <StatusPill value={matter.status} locale={locale} />
                     </td>
+                    <td>
+                      {matter.progress_unavailable
+                        ? c.analytics.progressUnavailable
+                        : typeof matter.progress_percent === "number"
+                          ? `${matter.progress_percent}%`
+                          : matter.questionnaire_started
+                            ? c.analytics.progressUnavailable
+                            : "0%"}
+                    </td>
+                    <td>{matter.current_section_id ?? c.analytics.progressUnavailable}</td>
+                    <td>{formatCreatedAt(matter.last_activity_at, locale)}</td>
+                    <td>{matter.document_generation_status ?? c.analytics.progressUnavailable}</td>
                     <td>{formatCreatedAt(matter.created_at, locale)}</td>
                   </tr>
                 ))}
@@ -273,6 +320,8 @@ export default async function AdminAnalyticsPage({
               locale: langFilter,
               owner,
               created_days: String(createdDays),
+              date_from: dateFrom,
+              date_to: dateTo,
             }}
             offset={listResult.data.offset}
             limit={listResult.data.limit}

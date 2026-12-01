@@ -77,6 +77,13 @@ export type AdminPortalCopy = {
     recentTab7: string;
     recentTab30: string;
     colCreated: string;
+    colProgress: string;
+    colSection: string;
+    colLastActivity: string;
+    colDocStatus: string;
+    exportCsv: string;
+    exportCsvBusy: string;
+    progressUnavailable: string;
     openCasesDirectory: string;
     mattersListPanel: string;
     searchPlaceholder: string;
@@ -178,6 +185,13 @@ export type AdminPortalCopy = {
     tabQuestionnaireNotActivated: string;
     emptyQuestionnaireActivated: string;
     emptyQuestionnaireNotActivated: string;
+    exportCsv: string;
+    exportCsvBusy: string;
+    fullDataShow: string;
+    fullDataHide: string;
+    activityFrom: string;
+    activityTo: string;
+    searchPlaceholderWide: string;
   };
   caseDetail: PageShell & {
     questionnairePanel: string;
@@ -509,7 +523,7 @@ const EN: AdminPortalCopy = {
     scopePanel: "Scope",
     scopeBody: "These counts come from the application database. Purchases stay in WooCommerce.",
     engagementPanel: "Case engagement",
-    engagementSubtitle: "By matter status in the database (not questionnaire progress %).",
+    engagementSubtitle: "KPIs match the filters below. Progress % comes from the questionnaire engine when Case API is available.",
     notStarted: "Not started",
     notStartedHint: "Status draft",
     openCases: "Open",
@@ -530,6 +544,13 @@ const EN: AdminPortalCopy = {
     recentTab7: "Last 7 days",
     recentTab30: "Last 30 days",
     colCreated: "Created",
+    colProgress: "Progress",
+    colSection: "Section",
+    colLastActivity: "Last activity",
+    colDocStatus: "Documents",
+    exportCsv: "Export CSV (all matching rows)",
+    exportCsvBusy: "Exporting…",
+    progressUnavailable: "—",
     openCasesDirectory: "Open full case directory",
     mattersListPanel: "Filtered cases",
     searchPlaceholder: "Client, email, firm or package",
@@ -537,7 +558,7 @@ const EN: AdminPortalCopy = {
     windowFilterLabel: "Created",
     localeFilterLabel: "Language",
     ownerFilterLabel: "Owner",
-    filterDateHint: "List and KPIs use case created_at (UTC).",
+    filterDateHint: "Date window uses created_at unless activity from/to is set (then updated_at, UTC).",
     started: "Started",
     startedHint: "Any status beyond draft",
     emptySearch: "No cases match these filters.",
@@ -642,10 +663,17 @@ const EN: AdminPortalCopy = {
     ownerIndividual: "Individual client",
     ownerFirm: "Law firm client",
     searchPlaceholder: "Client, firm, or email",
+    searchPlaceholderWide: "Client, email, firm, or package",
     tabQuestionnaireActivated: "Activated",
     tabQuestionnaireNotActivated: "Not activated",
     emptyQuestionnaireActivated: "No cases have an activated questionnaire.",
     emptyQuestionnaireNotActivated: "No cases are waiting for questionnaire activation.",
+    exportCsv: "Export CSV (all matching rows)",
+    exportCsvBusy: "Preparing export…",
+    fullDataShow: "Show full data",
+    fullDataHide: "Compact columns",
+    activityFrom: "Activity from",
+    activityTo: "Activity to",
   },
   caseDetail: {
     title: "Case",
@@ -1044,7 +1072,7 @@ const ES: AdminPortalCopy = {
     scopePanel: "Alcance",
     scopeBody: "Estos totales provienen de la base de datos de la aplicación. Las compras permanecen en WooCommerce.",
     engagementPanel: "Compromiso de casos",
-    engagementSubtitle: "Por estado del asunto en la base de datos (no % del cuestionario).",
+    engagementSubtitle: "Los KPI siguen los filtros. El % viene del motor del cuestionario cuando Case API está disponible.",
     notStarted: "Sin iniciar",
     notStartedHint: "Estado borrador",
     openCases: "Abiertos",
@@ -1065,6 +1093,13 @@ const ES: AdminPortalCopy = {
     recentTab7: "Últimos 7 días",
     recentTab30: "Últimos 30 días",
     colCreated: "Creado",
+    colProgress: "Progreso",
+    colSection: "Sección",
+    colLastActivity: "Última actividad",
+    colDocStatus: "Documentos",
+    exportCsv: "Exportar CSV (todas las filas)",
+    exportCsvBusy: "Exportando…",
+    progressUnavailable: "—",
     openCasesDirectory: "Abrir directorio de casos",
     mattersListPanel: "Casos filtrados",
     searchPlaceholder: "Cliente, correo, despacho o paquete",
@@ -1072,7 +1107,7 @@ const ES: AdminPortalCopy = {
     windowFilterLabel: "Creado",
     localeFilterLabel: "Idioma",
     ownerFilterLabel: "Titular",
-    filterDateHint: "La lista y los KPI usan created_at del caso (UTC).",
+    filterDateHint: "La ventana usa created_at salvo fechas de actividad (entonces updated_at, UTC).",
     started: "Iniciados",
     startedHint: "Cualquier estado distinto de borrador",
     emptySearch: "Ningún caso coincide con estos filtros.",
@@ -1177,10 +1212,17 @@ const ES: AdminPortalCopy = {
     ownerIndividual: "Cliente individual",
     ownerFirm: "Cliente de despacho",
     searchPlaceholder: "Cliente, despacho o correo",
+    searchPlaceholderWide: "Cliente, correo, despacho o paquete",
     tabQuestionnaireActivated: "Activados",
     tabQuestionnaireNotActivated: "Sin activar",
     emptyQuestionnaireActivated: "Ningún caso tiene el cuestionario activado.",
     emptyQuestionnaireNotActivated: "Ningún caso está esperando activar el cuestionario.",
+    exportCsv: "Exportar CSV (todas las filas coincidentes)",
+    exportCsvBusy: "Preparando exportación…",
+    fullDataShow: "Ver datos completos",
+    fullDataHide: "Columnas compactas",
+    activityFrom: "Actividad desde",
+    activityTo: "Actividad hasta",
   },
   caseDetail: {
     title: "Caso",
