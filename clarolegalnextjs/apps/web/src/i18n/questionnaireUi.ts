@@ -2,6 +2,9 @@ import type { AppLanguage } from "@/lib/locale";
 
 type UiCopy = {
   progressRequired: (answered: number, total: number, version: number) => string;
+  progressPercent: (percent: number) => string;
+  stepOf: (step: number, total: number) => string;
+  optional: string;
   save: {
     idleUnsaved: string;
     saving: string;
@@ -20,10 +23,19 @@ type UiCopy = {
   periods: Record<string, string>;
   nameParts: Record<string, string>;
   addressParts: Record<string, string>;
+  calculator: {
+    title: string;
+    body: string;
+    open: string;
+    returnHint: string;
+  };
 };
 
 const EN: UiCopy = {
   progressRequired: (a, t, v) => `${a} of ${t} required answers · version ${v}`,
+  progressPercent: (p) => `${p}% complete`,
+  stepOf: (s, t) => `Step ${s} of ${t}`,
+  optional: "Optional",
   save: {
     idleUnsaved: "Unsaved changes",
     saving: "Saving…",
@@ -54,10 +66,19 @@ const EN: UiCopy = {
     state: "State",
     postal_code: "ZIP code",
   },
+  calculator: {
+    title: "NYC child support calculator",
+    body: "Opens in a new browser tab. Stay on this page—when you finish in the calculator, switch back to this tab and enter the weekly amount in the field below.",
+    open: "Open NYC calculator",
+    returnHint: "Finished? Switch back to this tab and enter the amount below.",
+  },
 };
 
 const ES: UiCopy = {
   progressRequired: (a, t, v) => `${a} de ${t} respuestas obligatorias · versión ${v}`,
+  progressPercent: (p) => `${p}% completado`,
+  stepOf: (s, t) => `Paso ${s} de ${t}`,
+  optional: "Opcional",
   save: {
     idleUnsaved: "Cambios sin guardar",
     saving: "Guardando…",
@@ -87,6 +108,12 @@ const ES: UiCopy = {
     city: "Ciudad",
     state: "Estado",
     postal_code: "Código postal",
+  },
+  calculator: {
+    title: "Calculador de manutención infantil de NYC",
+    body: "Se abre en una pestaña nueva. Esta página sigue aquí: cuando termine en el calculador, vuelva a esta pestaña e ingrese el monto semanal en el campo de abajo.",
+    open: "Abrir calculador de NYC",
+    returnHint: "¿Terminó? Vuelva a esta pestaña e ingrese el monto abajo.",
   },
 };
 

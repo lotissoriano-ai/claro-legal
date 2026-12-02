@@ -52,7 +52,7 @@ export function MatterTable({
                 <td>{placeName(matter.jurisdiction_code)}</td>
                 <td>{matter.package_name}</td>
                 <td>
-                  <StatusPill value={matter.status} locale={locale} />
+                  <StatusPill value={matter.status} locale={locale} percent={matter.progress_percent} />
                 </td>
                 <td>
                   <a className="admin-link matter-row-open" href={href}>

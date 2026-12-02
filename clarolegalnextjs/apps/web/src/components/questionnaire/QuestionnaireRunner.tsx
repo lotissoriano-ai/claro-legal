@@ -1,18 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   addressIncomplete,
   fieldKey,
   personNameIncomplete,
   problemSummary,
 } from "@/components/questionnaire/questionnaireMessages";
-import {
-  QuestionnaireLocaleToolbar,
-  useQuestionnaireDisplay,
-  type Localized,
-} from "@/modules/m4-locale";
+import { useQuestionnaireDisplay, type Localized } from "@/modules/m4-locale";
 
 type Option = { value: string; label: Localized };
 type Question = {
@@ -26,6 +22,7 @@ type Question = {
   answer: unknown;
   valid: boolean;
   reason: string | null;
+  controls_others?: boolean;
 };
 type StepEntry = {
   kind: "step";
@@ -79,28 +76,15 @@ type Pending = {
 };
 type SaveStatus = "idle" | "saving" | "saved" | "retrying" | "failed";
 
-/** Retired from live flow; county is collected later via lookup_choice filing_county. */
-const HIDDEN_CLIENT_QUESTIONS = new Set(["wp_which_county_in_ny_do_you_or_your_spouse"]);
-
 const DEBOUNCE_MS = 500;
 const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000];
 const PERIOD_KEYS = ["weekly", "every_two_weeks", "twice_monthly", "monthly", "yearly"] as const;
 const NAME_PART_KEYS = ["first", "middle", "last"] as const;
 const ADDRESS_PART_KEYS = ["line1", "line2", "city", "state", "postal_code"] as const;
 
-function isStaffSectionIntro(text: string): boolean {
-  return /website qualifying|workbook|screenshot|form mapping|tab \d/i.test(text);
-}
-
-/** Form template ids are for admin coverage only, not client-facing help. */
-function isInternalFormHelp(text: string): boolean {
-  return /^Court forms \(template ids\):/i.test(text.trim());
-}
-
 function clientFacingHelp(help: Question["help"], pick: (value: Localized | null | undefined) => string): string | null {
   const text = help ? pick(help) : "";
-  if (!text || isInternalFormHelp(text)) return null;
-  return text;
+  return text || null;
 }
 
 type LocalDraftSnapshot = {
@@ -114,8 +98,58 @@ type LocalDraftSnapshot = {
 type FlatStep = { entryId: string; questionKey: string | null };
 
 function answerableQuestions(entry: StepEntry): Question[] {
-  return entry.questions.filter(
-    (question) => question.type !== "info" && !HIDDEN_CLIENT_QUESTIONS.has(question.key),
+  return entry.questions.filter((question) => question.type !== "info");
+}
+
+const SOLO_TYPES = new Set([
+  "long_text",
+  "address",
+  "money_period",
+  "lookup_choice",
+  "calculator_result",
+  "multi_choice",
+]);
+const MAX_PAIRED_CHOICES = 4;
+
+/** Questions that other answers depend on, or that need room, get a screen to themselves. */
+function pairable(question: Question): boolean {
+  if (question.controls_others) return false;
+  if (SOLO_TYPES.has(question.type)) return false;
+  if (question.type === "single_choice" && question.options.length > MAX_PAIRED_CHOICES) return false;
+  return true;
+}
+
+/** A step's answerable questions split into screens of one or two. */
+function stepScreens(entry: StepEntry): Question[][] {
+  const answerable = answerableQuestions(entry);
+  const screens: Question[][] = [];
+  for (let index = 0; index < answerable.length; ) {
+    const question = answerable[index];
+    const partner = answerable[index + 1];
+    if (partner && pairable(question) && pairable(partner)) {
+      screens.push([question, partner]);
+      index += 2;
+    } else {
+      screens.push([question]);
+      index += 1;
+    }
+  }
+  return screens;
+}
+
+const COMPACT_TYPES = new Set(["short_text", "date", "phone", "email", "integer", "decimal", "yes_no", "sensitive_id"]);
+
+function sideBySide(questions: Question[]): boolean {
+  return questions.length === 2 && questions.every((question) => COMPACT_TYPES.has(question.type));
+}
+
+function screenCount(entry: Entry): number {
+  return entry.kind === "step" ? Math.max(1, stepScreens(entry).length) : 1;
+}
+
+function screenIndexOf(entry: StepEntry, key: string): number {
+  return stepScreens(entry).findIndex((screen) =>
+    screen.some((question) => fieldKey(question.key, entry.instance_id) === key),
   );
 }
 
@@ -126,38 +160,28 @@ function flattenAnswerSteps(entries: Entry[]): FlatStep[] {
       flat.push({ entryId: item.id, questionKey: null });
       continue;
     }
-    const answerable = answerableQuestions(item);
-    if (answerable.length === 0) {
+    const screens = stepScreens(item);
+    if (screens.length === 0) {
       flat.push({ entryId: item.id, questionKey: null });
       continue;
     }
-    for (const question of answerable) {
-      flat.push({ entryId: item.id, questionKey: question.key });
+    for (const screen of screens) {
+      flat.push({ entryId: item.id, questionKey: screen[0].key });
     }
   }
   return flat;
 }
 
 function questionsToShow(entry: StepEntry, subStep: number): Question[] {
-  const answerable = answerableQuestions(entry);
-  if (answerable.length === 0) return entry.questions;
-  if (answerable.length === 1) return answerable;
-  const question = answerable[subStep] ?? answerable[0];
-  return question ? [question] : answerable;
+  const screens = stepScreens(entry);
+  if (screens.length === 0) return entry.questions;
+  return screens[subStep] ?? screens[0];
 }
 
 function firstOpenSubStep(entry: StepEntry, drafts: Record<string, unknown>, localErrors: Record<string, string>): number {
-  const answerable = answerableQuestions(entry);
-  if (answerable.length <= 1) return 0;
-  for (let index = 0; index < answerable.length; index += 1) {
-    const question = answerable[index];
-    const key = fieldKey(question.key, entry.instance_id);
-    const mini = blocking(
-      { ...entry, questions: [question] },
-      drafts,
-      localErrors,
-    );
-    if (mini.length > 0) return index;
+  const screens = stepScreens(entry);
+  for (let index = 0; index < screens.length; index += 1) {
+    if (blocking({ ...entry, questions: screens[index] }, drafts, localErrors).length > 0) return index;
   }
   return 0;
 }
@@ -273,6 +297,10 @@ function blocking(entry: Entry, drafts: Record<string, unknown>, localErrors: Re
       let code = "REQUIRED";
       if (question.type === "person_name") code = "NAME_INCOMPLETE";
       else if (question.type === "address") code = "ADDRESS_INCOMPLETE";
+      else if (question.type === "multi_choice") code = "REQUIRED_MULTI";
+      else if (["yes_no", "single_choice", "lookup_choice"].includes(question.type)) code = "REQUIRED_CHOICE";
+      else if (question.type === "date") code = "REQUIRED_DATE";
+      else if (["integer", "decimal"].includes(question.type)) code = "REQUIRED_NUMBER";
       found.push({ key, code });
       continue;
     }
@@ -331,6 +359,7 @@ export function QuestionnaireRunner({
   const [welcome, setWelcome] = useState(false);
   const [paused, setPaused] = useState<{ section: string; step: string } | null>(null);
   const [subStep, setSubStep] = useState(0);
+  const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
 
   const revision = useRef(0);
   const draftsRef = useRef(drafts);
@@ -428,7 +457,7 @@ export function QuestionnaireRunner({
     for (const entry of next.entries) {
       if (entry.kind !== "step") continue;
       for (const question of entry.questions) {
-        if (HIDDEN_CLIENT_QUESTIONS.has(question.key) || question.type === "info") continue;
+        if (question.type === "info") continue;
         const key = fieldKey(question.key, entry.instance_id);
         known.add(key);
         serverQuestions.set(key, question);
@@ -798,7 +827,15 @@ export function QuestionnaireRunner({
     };
   }, [flush, persistLocal]);
 
+  function reveal(keys: string[]) {
+    setRevealed((previous) => {
+      if (keys.every((key) => previous.has(key))) return previous;
+      return new Set([...previous, ...keys]);
+    });
+  }
+
   function edit(key: string, value: unknown) {
+    reveal([key]);
     dirty.current.add(key);
     setDrafts((previous) => ({ ...previous, [key]: value }));
     draftsRef.current = { ...draftsRef.current, [key]: value };
@@ -871,6 +908,7 @@ export function QuestionnaireRunner({
       ? blocking(entry, drafts, errors).filter((problem) => shownFieldKeys.has(problem.key))
       : [];
   const hardProblems = problems.filter((problem) => errors[problem.key] !== "UNKNOWN_QUESTION");
+  const shownProblems = problems.filter((problem) => revealed.has(problem.key) || problem.key in errors);
 
   function entryTitle(item: Entry) {
     if (item.kind === "group") return pick(item.label);
@@ -897,25 +935,36 @@ export function QuestionnaireRunner({
 
   async function back() {
     if (!entry) return;
-    if (entry.kind === "step") {
-      const answerable = answerableQuestions(entry);
-      if (answerable.length > 1 && subStep > 0) {
-        setSubStep(subStep - 1);
-        persistLocal();
-        return;
-      }
+    if (entry.kind === "step" && subStep > 0) {
+      setSubStep(subStep - 1);
+      persistLocal();
+      return;
     }
     if (index <= 0) return;
     const previous = visible[index - 1];
     if (!previous) return;
-    const lastSub =
-      previous.kind === "step" ? Math.max(0, answerableQuestions(previous).length - 1) : 0;
+    const lastSub = screenCount(previous) - 1;
     pendingSubStep.current = lastSub;
     await go(previous.id, lastSub);
   }
 
+  function submitOnEnter(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    const target = event.target as HTMLElement;
+    if (target.tagName !== "INPUT" && target.tagName !== "SELECT") return;
+    if (busy || finished) return;
+    event.preventDefault();
+    void next();
+  }
+
   async function next() {
     if (!entry) return;
+    if (hardProblems.length > 0) {
+      reveal(hardProblems.map((problem) => problem.key));
+      setNotice(notices.completeHighlighted);
+      focusField(hardProblems[0].key);
+      return;
+    }
     setBusy(true);
     try {
       markUnsavedVisibleDirty();
@@ -928,25 +977,23 @@ export function QuestionnaireRunner({
         return nextErrors;
       });
 
-      const answerableForSave = entry.kind === "step" ? answerableQuestions(entry) : [];
-      const activeQuestion = entry.kind === "step" ? answerableForSave[subStep] : null;
-      const activeKey =
-        activeQuestion && entry.kind === "step"
-          ? fieldKey(activeQuestion.key, entry.instance_id)
-          : null;
+      const screens = screenCount(entry);
       const alreadySaved =
-        activeQuestion !== null &&
-        activeKey !== null &&
-        sameAsSaved(activeQuestion, draftsRef.current[activeKey] ?? draftFrom(activeQuestion));
+        entry.kind === "step" &&
+        shownQuestions.length > 0 &&
+        shownQuestions.every((question) => {
+          const key = fieldKey(question.key, entry.instance_id);
+          return question.type === "info" || sameAsSaved(question, draftsRef.current[key] ?? draftFrom(question));
+        });
 
       const flushOk = await flush();
       if (!flushOk) {
         if (alreadySaved) {
           setNotice(null);
-        } else if (entry.kind === "step" && answerableForSave.length > 1 && subStep < answerableForSave.length - 1) {
+        } else if (entry.kind === "step" && subStep < screens - 1) {
           setSubStep(subStep + 1);
           persistLocal();
-          setNotice("Moved to the next question. If a field shows an error, fix it and use Next again.");
+          setNotice("Moved to the next question. If a field shows an error, fix it and use Continue again.");
           return;
         } else {
           setNotice((previous) => previous ?? "Your answer must be saved before you continue.");
@@ -955,8 +1002,7 @@ export function QuestionnaireRunner({
       }
 
       if (entry.kind === "step") {
-        const answerable = answerableForSave;
-        if (answerable.length > 1 && subStep < answerable.length - 1) {
+        if (subStep < screens - 1) {
           setSubStep(subStep + 1);
           persistLocal();
           return;
@@ -964,10 +1010,9 @@ export function QuestionnaireRunner({
         const remaining = blocking(entry, draftsRef.current, errors);
         if (remaining.length > 0) {
           const first = remaining[0];
-          const jump = answerable.findIndex(
-            (question) => fieldKey(question.key, entry.instance_id) === first.key,
-          );
+          const jump = screenIndexOf(entry, first.key);
           if (jump >= 0) setSubStep(jump);
+          reveal(remaining.map((problem) => problem.key));
           setNotice(notices.completeHighlighted);
           focusField(first.key);
           return;
@@ -1011,9 +1056,7 @@ export function QuestionnaireRunner({
         const first = error.field_errors[0];
         const focusKey = first.instance_id === undefined ? `group|${first.field}` : fieldKey(first.field, first.instance_id ?? null);
         if (entry.kind === "step") {
-          const jump = answerableQuestions(entry).findIndex(
-            (question) => fieldKey(question.key, entry.instance_id) === focusKey,
-          );
+          const jump = screenIndexOf(entry, focusKey);
           if (jump >= 0) setSubStep(jump);
         }
         focusField(focusKey);
@@ -1113,21 +1156,25 @@ export function QuestionnaireRunner({
 
   return (
     <div className="qn">
-      <QuestionnaireLocaleToolbar matterId={matterId} />
-      <div className="qn-progress" aria-label={`${state.progress.percent}% of required answers`}>
-        <div className="qn-progress-bar" style={{ width: `${state.progress.percent}%` }} />
+      <div className="qn-overview">
+        <div className="qn-overview-row">
+          <strong className="qn-overview-percent">{ui.progressPercent(state.progress.percent)}</strong>
+          <span className={`qn-status qn-status--${status}`} aria-live="polite">
+            {statusText}
+          </span>
+          {status === "failed" ? (
+            <button type="button" className="btn btn--quiet" onClick={() => void flush()}>
+              {ui.save.retryNow}
+            </button>
+          ) : null}
+        </div>
+        <div className="qn-progress" aria-label={`${state.progress.percent}% of required answers`}>
+          <div className="qn-progress-bar" style={{ width: `${state.progress.percent}%` }} />
+        </div>
+        <p className="qn-overview-meta">
+          {ui.progressRequired(state.progress.required_answered, state.progress.required_total, state.questionnaire.version)}
+        </p>
       </div>
-      <p className="timeline-meta">
-        {ui.progressRequired(state.progress.required_answered, state.progress.required_total, state.questionnaire.version)}
-        <span className={`qn-status qn-status--${status}`} aria-live="polite">
-          {statusText}
-        </span>
-        {status === "failed" ? (
-          <button type="button" className="btn btn--quiet" onClick={() => void flush()}>
-            {ui.save.retryNow}
-          </button>
-        ) : null}
-      </p>
       {welcome && resume ? (
         <div className="callout" role="status">
           <strong>{ui.welcomeBack}</strong>
@@ -1211,25 +1258,27 @@ export function QuestionnaireRunner({
                   shownQuestions.length === 1 &&
                   shownQuestions[0].type !== "info";
                 const introText = entry.section_intro ? pick(entry.section_intro) : "";
-                const showIntro = introText.length > 0 && !isStaffSectionIntro(introText);
+                const showIntro = introText.length > 0;
+                const sectionTitle = pick(entry.section_title);
                 return (
                   <div className="panel-header qn-header">
-                    <div>
-                      <p className="qn-step">
-                        Step {flatIndex + 1} of {flatSteps.length}
-                      </p>
+                    <div className="qn-header-text">
+                      <div className="qn-header-meta">
+                        {sectionTitle ? <span className="qn-section">{sectionTitle}</span> : null}
+                        <span className="qn-step">{ui.stepOf(flatIndex + 1, flatSteps.length)}</span>
+                      </div>
                       {!singleField ? <h2>{entryTitle(entry)}</h2> : null}
                       {showIntro ? <p className="qn-intro">{introText}</p> : null}
                     </div>
                   </div>
                 );
               })()}
-              <div className="panel-body">
-                {problems.length > 1 ? (
+              <div className="panel-body" onKeyDown={submitOnEnter}>
+                {shownProblems.length > 1 ? (
                   <div className="qn-summary" id="qn-step-summary" role="alert">
                     <p className="qn-summary-title">Please complete the following:</p>
                     <ul>
-                      {problems.map((problem) => (
+                      {shownProblems.map((problem) => (
                         <li key={problem.key}>
                           <button
                             type="button"
@@ -1252,23 +1301,25 @@ export function QuestionnaireRunner({
                     onRemove={(id) => void removeItem(id)}
                   />
                 ) : entry.kind === "step" ? (
-                  shownQuestions.map((question) => {
-                    const key = fieldKey(question.key, entry.instance_id);
-                    const problem = problems.find((item) => item.key === key);
-                    return (
-                      <Field
-                        key={key}
-                        id={key}
-                        question={question}
-                        pick={pick}
-                        ui={ui}
-                        notices={notices}
-                        value={drafts[key] ?? draftFrom(question)}
-                        error={message(errors[key] ?? problem?.code)}
-                        onChange={(value) => edit(key, value)}
-                      />
-                    );
-                  })
+                  <div className={sideBySide(shownQuestions) ? "qn-fields qn-fields--pair" : "qn-fields"}>
+                    {shownQuestions.map((question) => {
+                      const key = fieldKey(question.key, entry.instance_id);
+                      const problem = shownProblems.find((item) => item.key === key);
+                      return (
+                        <Field
+                          key={key}
+                          id={key}
+                          question={question}
+                          pick={pick}
+                          ui={ui}
+                          notices={notices}
+                          value={drafts[key] ?? draftFrom(question)}
+                          error={message(errors[key] ?? problem?.code)}
+                          onChange={(value) => edit(key, value)}
+                        />
+                      );
+                    })}
+                  </div>
                 ) : null}
               </div>
             </>
@@ -1291,23 +1342,24 @@ export function QuestionnaireRunner({
           )}
           {paused ? null : (
           <div className="qn-actions">
-            <button type="button" className="btn btn--quiet" onClick={() => void back()} disabled={busy || (index <= 0 && (entry?.kind !== "step" || subStep <= 0)) || finished}>
+            <button type="button" className="btn" onClick={() => void back()} disabled={busy || (index <= 0 && (entry?.kind !== "step" || subStep <= 0)) || finished}>
               {notices.actions.back}
-            </button>
-            <button type="button" className="btn btn--quiet" onClick={() => void saveAndExit()} disabled={busy}>
-              {notices.actions.saveLater}
             </button>
             {!finished ? (
               <button
                 type="button"
                 className="btn btn--primary"
-                disabled={busy || status === "saving" || !entry || hardProblems.length > 0}
-                aria-describedby={problems.length > 1 ? "qn-step-summary" : undefined}
+                disabled={busy || status === "saving" || !entry}
+                aria-describedby={shownProblems.length > 1 ? "qn-step-summary" : undefined}
                 onClick={() => void next()}
               >
                 {isLastStep ? notices.actions.finish : notices.actions.continue}
+                {isLastStep ? null : <span aria-hidden="true" className="qn-continue-arrow">→</span>}
               </button>
             ) : null}
+            <button type="button" className="btn btn--quiet qn-save-later" onClick={() => void saveAndExit()} disabled={busy}>
+              {notices.actions.saveLater}
+            </button>
           </div>
           )}
         </section>
@@ -1406,6 +1458,8 @@ function Field({
       control = <input {...common} className="qn-input" inputMode="numeric" value={text} onChange={(event) => onChange(event.target.value)} />;
       break;
     case "decimal":
+      control = <input {...common} className="qn-input" inputMode="decimal" value={text} onChange={(event) => onChange(event.target.value)} />;
+      break;
     case "calculator_result":
       control = <input {...common} className="qn-input" inputMode="decimal" value={text} onChange={(event) => onChange(event.target.value)} />;
       break;
@@ -1469,11 +1523,15 @@ function Field({
     case "yes_no":
     case "single_choice":
       control = (
-        <div className="qn-choices" role="radiogroup" aria-labelledby={`${id}-label`}>
+        <div
+          className={`qn-choices${question.type === "yes_no" ? " qn-choices--inline" : ""}`}
+          role="radiogroup"
+          aria-labelledby={`${id}-label`}
+        >
           {question.options.map((option) => (
-            <label key={option.value} className="qn-choice">
+            <label key={option.value} className={`qn-choice${text === option.value ? " qn-choice--selected" : ""}`}>
               <input type="radio" name={id} checked={text === option.value} onChange={() => onChange(option.value)} />
-              {pick(option.label)}
+              <span className="qn-choice-text">{pick(option.label)}</span>
             </label>
           ))}
           {text && !question.options.some((option) => option.value === text) ? (
@@ -1487,7 +1545,7 @@ function Field({
       control = (
         <div className="qn-choices" role="group" aria-labelledby={`${id}-label`}>
           {question.options.map((option) => (
-            <label key={option.value} className="qn-choice">
+            <label key={option.value} className={`qn-choice${chosen.includes(option.value) ? " qn-choice--selected" : ""}`}>
               <input
                 type="checkbox"
                 checked={chosen.includes(option.value)}
@@ -1495,7 +1553,7 @@ function Field({
                   onChange(event.target.checked ? [...chosen, option.value] : chosen.filter((item) => item !== option.value))
                 }
               />
-              {pick(option.label)}
+              <span className="qn-choice-text">{pick(option.label)}</span>
             </label>
           ))}
         </div>
@@ -1518,24 +1576,61 @@ function Field({
       control = <p className="qn-error">This answer type is not supported yet.</p>;
   }
 
+  const calculatorUrl =
+    question.type === "calculator_result" && typeof question.validation?.calculator_url === "string"
+      ? question.validation.calculator_url
+      : null;
+  const [calculatorOpened, setCalculatorOpened] = useState(false);
+
+  useEffect(() => {
+    if (!calculatorUrl) return;
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const input = document.getElementById(id);
+      if (input instanceof HTMLElement) input.focus();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [calculatorUrl, id]);
+
   const grouped = ["person_name", "address", "money_period", "yes_no", "single_choice", "multi_choice"].includes(question.type);
   return (
     <div className={`qn-field${error ? " qn-field--invalid" : ""}`} data-field={id} tabIndex={-1}>
       {grouped ? (
         <p className="qn-label" id={`${id}-label`}>
           {label}
-          {question.required ? <span className="qn-required"> (required)</span> : null}
+          {question.required ? null : <span className="qn-optional">{ui.optional}</span>}
         </p>
       ) : (
         <label className="qn-label" id={`${id}-label`} htmlFor={id}>
           {label}
-          {question.required ? <span className="qn-required"> (required)</span> : null}
+          {question.required ? null : <span className="qn-optional">{ui.optional}</span>}
         </label>
       )}
       {help ? (
         <p className="qn-help" id={`${id}-help`}>
           {help}
         </p>
+      ) : null}
+      {calculatorUrl ? (
+        <div className={`qn-calculator-callout${calculatorOpened ? " qn-calculator-callout--opened" : ""}`}>
+          <p className="qn-calculator-callout-title">{ui.calculator.title}</p>
+          <p className="qn-calculator-callout-text">{ui.calculator.body}</p>
+          <a
+            className="qn-calculator-callout-link"
+            href={calculatorUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setCalculatorOpened(true)}
+          >
+            {ui.calculator.open}
+          </a>
+          {calculatorOpened ? (
+            <p className="qn-calculator-return-hint" role="status">
+              {ui.calculator.returnHint}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {control}
       {error ? (

@@ -47,7 +47,7 @@ export default async function CustomerDashboardPage({
         </Panel>
       ) : current ? (
         <div className="portal-split">
-          <Panel title={c.dashboard.panelContinue} action={<StatusPill value={current.status} locale={locale} />}>
+          <Panel title={c.dashboard.panelContinue} action={<StatusPill value={current.status} locale={locale} percent={current.progress_percent} />}>
             <dl className="fact-grid">
               <div>
                 <dt>{c.facts.matter}</dt>

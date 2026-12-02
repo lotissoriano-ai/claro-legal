@@ -22,7 +22,17 @@ export function statusText(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function StatusPill({ value, locale }: { value: string; locale?: string }) {
+export function StatusPill({
+  value,
+  locale,
+  percent,
+}: {
+  value: string;
+  locale?: string;
+  /** Questionnaire progress; shown only for in_progress cases. */
+  percent?: number | null;
+}) {
   const label = locale ? adminStatusLabel(value, languageOf(locale)) : statusText(value);
-  return <span className={`status-pill status-pill--${TONE[value] ?? "muted"}`}>{label}</span>;
+  const progress = value === "in_progress" && typeof percent === "number" ? ` · ${percent}%` : "";
+  return <span className={`status-pill status-pill--${TONE[value] ?? "muted"}`}>{label}{progress}</span>;
 }
