@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+aws_account_id = "123456789012"
+aws_region     = "us-east-1"
+aws_profile    = "claro"
+
+# Same value as the Access/Case API and the NEXT_PUBLIC_AUTH_URL the image was built with.
+propelauth_auth_url = "https://TENANT.propelauthtest.com"
+
+# Leave the default until the first image is pushed, then set the git commit tag.
+# image_tag = "0123456789ab"
+
+# First apply: false. After the secret is filled and the image is pushed: true.
+run_service = false

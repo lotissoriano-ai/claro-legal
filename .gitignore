@@ -21,3 +21,11 @@ requirements_client/
 *.tfstate*
 *.tfvars
 !*.tfvars.example
+*.tfplan
+crash.log
+crash.*.log
+.terraform.tfstate.lock.info
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
