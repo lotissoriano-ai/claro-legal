@@ -6,7 +6,7 @@ import { Modal } from "@/components/admin/Modal";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { accessLabel } from "@/lib/adminPortalAccess";
 import type { AdminEntitlement, AdminMembership, AdminUser } from "@/lib/adminTypes";
-import { adminCopyForRoute } from "@/modules/m4-locale";
+import { adminCopyForRoute, adminRouteLanguage } from "@/modules/m4-locale";
 
 type UserDetail = AdminUser & {
   locale?: string | null;
@@ -110,7 +110,7 @@ function UserDetailModal({
               </div>
               <div>
                 <dt style={{ fontWeight: 600 }}>{ui.userDetail.portalAccess}</dt>
-                <dd style={{ margin: 0 }}>{accessLabel(detail)}</dd>
+                <dd style={{ margin: 0 }}>{accessLabel(detail, adminRouteLanguage(locale))}</dd>
               </div>
               <div>
                 <dt style={{ fontWeight: 600 }}>{ui.users.colStatus}</dt>

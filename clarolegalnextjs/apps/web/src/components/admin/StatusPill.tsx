@@ -16,6 +16,11 @@ const TONE: Record<string, string> = {
   retired: "muted",
   revoked: "bad",
   closed: "bad",
+  failed: "bad",
+  succeeded: "ok",
+  queued: "warn",
+  processing: "warn",
+  ignored_setup: "muted",
 };
 
 export function statusText(value: string) {

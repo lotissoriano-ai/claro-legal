@@ -1,12 +1,5 @@
 /** Admin API shapes and Case API questionnaire types — safe for client `import type`. */
 
-export type AdminSummary = {
-  users: number;
-  firms: number;
-  matters: number;
-  entitlements: number;
-};
-
 export type AdminAnalyticsEngagement = {
   total: number;
   not_started: number;
@@ -16,20 +9,34 @@ export type AdminAnalyticsEngagement = {
   other: number;
 };
 
-export type AdminAnalyticsSummary = AdminSummary & {
+export type AdminMattersByOwner = {
+  individual: number;
+  firm: number;
+  unassigned: number;
+};
+
+export type AdminSummary = {
+  users: number;
+  firms: number;
+  matters: number;
+  entitlements: number;
   note?: string;
-  engagement: AdminAnalyticsEngagement;
-  matters_by_owner: {
-    individual: number;
-    firm: number;
-    unassigned: number;
-  };
-  matters_by_locale: Record<string, number>;
+  engagement?: AdminAnalyticsEngagement;
+  matters_by_owner?: AdminMattersByOwner;
+  matters_by_locale?: Record<string, number>;
   matters_recent?: { last_7_days: number; last_30_days: number };
   matters_by_jurisdiction?: Record<string, number>;
   matters_by_type?: Record<string, number>;
   matters_by_package?: Record<string, number>;
   staff_by_role?: Record<string, number>;
+  recent_matters?: AdminMatter[];
+  matter_activity_filtered?: boolean;
+};
+
+export type AdminAnalyticsSummary = AdminSummary & {
+  engagement: AdminAnalyticsEngagement;
+  matters_by_owner: AdminMattersByOwner;
+  matters_by_locale: Record<string, number>;
 };
 
 export type AdminAnalyticsMatterList = {
@@ -68,6 +75,7 @@ export type AdminUser = {
   primary_firm_name?: string | null;
   firm_client_count?: number;
   staff_roles?: string[];
+  updated_at?: string | null;
 };
 
 export type AdminMatter = {
@@ -121,6 +129,7 @@ export type AdminEntitlement = {
   package_audience?: string | null;
   status: string;
   expires_at: string | null;
+  created_at?: string | null;
   revision: number;
   user_id?: string | null;
   email?: string | null;
@@ -174,6 +183,14 @@ export type AdminAuditEvent = {
 };
 
 export type Page<T> = { total: number; limit: number; offset: number } & T;
+
+export type AdminMatterListPage = Page<{
+  matters: AdminMatter[];
+  progress_available?: boolean | null;
+  data_refreshed_at?: string | null;
+  filter_date_field?: string;
+  filters_applied?: AdminAnalyticsMatterList["filters_applied"];
+}>;
 
 export type AdminMe = {
   permissions: string[];
@@ -326,6 +343,47 @@ export type DraftQuestion = {
   validation?: Record<string, unknown>;
   options: { value: string; label: Localized }[];
   lookup: string | null;
+};
+
+export type AdminWebhookDelivery = {
+  inbox_id: string;
+  delivery_id: string;
+  webhook_id: string | null;
+  topic: string;
+  event: string | null;
+  source_url: string | null;
+  woo_order_id: number | null;
+  received_at: string | null;
+  processing_status: string;
+  processing_attempts: number;
+  last_error_code: string | null;
+  last_error_message: string | null;
+  processed_at: string | null;
+  correlation_request_id: string | null;
+  payload_sha256: string;
+  has_payload: boolean;
+  billing_email: string | null;
+};
+
+export type AdminWebhookDeliveryPage = {
+  deliveries: AdminWebhookDelivery[];
+  total: number;
+  limit: number;
+  offset: number;
+  note: string;
+};
+
+export type AdminWebhookBuyer = {
+  email: string | null;
+  propelauth_user_id: string | null;
+  user_type: string | null;
+};
+
+export type AdminWebhookDeliveryDetail = AdminWebhookDelivery & {
+  billing_email: string | null;
+  buyer: AdminWebhookBuyer | null;
+  payload: unknown;
+  payload_available: boolean;
 };
 
 export type QuestionnaireDraft = {

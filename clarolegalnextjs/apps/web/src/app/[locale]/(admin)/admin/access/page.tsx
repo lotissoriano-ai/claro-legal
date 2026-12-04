@@ -1,8 +1,8 @@
-import { roleLabel, roleLabelsFromCatalog } from "@/components/admin/staffRoles";
+import { mergedRoleLabels, roleLabel } from "@/components/admin/staffRoles";
 import { RoleAccessPanel } from "@/components/admin/RoleAccessPanel";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminMe, loadAdminRoleCatalog } from "@/lib/admin";
-import { adminCopyForRoute } from "@/modules/m4-locale";
+import { adminCopyForRoute, adminRouteLanguage } from "@/modules/m4-locale";
 
 export default async function AdminAccessPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -10,7 +10,8 @@ export default async function AdminAccessPage({ params }: { params: Promise<{ lo
   const [nav, me, catalog] = await Promise.all([adminNavigation(locale), loadAdminMe(), loadAdminRoleCatalog()]);
 
   const canManage = me.ok && me.data.permissions.includes("access.roles_manage");
-  const roleLabels = catalog.ok ? roleLabelsFromCatalog(catalog.data) : undefined;
+  const lang = adminRouteLanguage(locale);
+  const roleLabels = catalog.ok ? mergedRoleLabels(catalog.data, lang) : mergedRoleLabels(null, lang);
 
   return (
     <DashboardShell
@@ -27,7 +28,7 @@ export default async function AdminAccessPage({ params }: { params: Promise<{ lo
         <>
           <Panel title={c.access.yourAccess}>
             <p className="timeline-meta" style={{ marginTop: 0 }}>
-              {catalog.data.note}
+              {c.access.catalogNote}
             </p>
             {me.ok ? (
               <p className="timeline-meta">

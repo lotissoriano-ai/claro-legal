@@ -65,6 +65,39 @@ export function shouldTryPropelAuthSso(fromShop: boolean, trySso: boolean): bool
   return fromShop || trySso;
 }
 
+/** On sign-in, try IdP bind + silent SSO when user may already be logged into PropelAuth (any frontend). */
+export function passiveIdpRestoreOnSignIn(): boolean {
+  const flag = process.env.CLARO_SSO_PASSIVE_ON_SIGN_IN?.trim().toLowerCase();
+  if (flag === "0" || flag === "false") {
+    return false;
+  }
+  return true;
+}
+
+export function shouldAttemptIdpSessionRestore(signedOut: boolean, useLocalForm: boolean): boolean {
+  if (signedOut || useLocalForm) {
+    return false;
+  }
+  return passiveIdpRestoreOnSignIn() || useHostedSsoLogin();
+}
+
+/** Explicit URL request to run authorize (not on plain sign-in when logged out). */
+export function shouldFallbackToSilentSso(
+  signedOut: boolean,
+  useLocalForm: boolean,
+  trySso: boolean,
+): boolean {
+  if (signedOut || useLocalForm) {
+    return false;
+  }
+  return useHostedSsoLogin() || trySso;
+}
+
+/** Server redirect straight to authorize (hosted-only mode). */
+export function shouldServerRedirectToHostedSso(signedOut: boolean, useLocalForm: boolean): boolean {
+  return !signedOut && !useLocalForm && useHostedSsoLogin();
+}
+
 export function postLoginLandingPath(locale: string, returnToPath: string): string {
   if (!syncShopAfterLogin()) {
     return returnToPath;

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthProvider } from "@propelauth/nextjs/client";
+import { AuthToastProvider } from "@/components/auth/AuthToastProvider";
 import { requireEnv } from "@/lib/requiredEnv";
 import "./fonts.css";
 import "./globals.css";
@@ -22,7 +24,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <AuthProvider authUrl={authUrl}>{children}</AuthProvider>
+        <AuthProvider authUrl={authUrl}>
+          <AuthToastProvider>
+            <Suspense fallback={null}>{children}</Suspense>
+          </AuthToastProvider>
+        </AuthProvider>
       </body>
     </html>
   );

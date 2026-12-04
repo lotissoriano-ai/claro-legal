@@ -1,5 +1,8 @@
 /** Staff role labels (shared — safe for Server Components). */
 
+import type { AppLanguage } from "@/lib/locale";
+import { adminPortalCopy } from "@/modules/m4-locale/copy/adminPortal";
+
 export type RoleCatalogLike = {
   roles: { role: string; label: string }[];
 };
@@ -21,14 +24,35 @@ export function roleLabelsFromCatalog(catalog: RoleCatalogLike): Record<string, 
   return Object.fromEntries(catalog.roles.map((item) => [item.role, item.label]));
 }
 
-export function staffRoleOptionsFromCatalog(catalog: RoleCatalogLike | null): StaffRoleOption[] {
-  if (!catalog?.roles?.length) {
-    return STAFF_ROLES.map((item) => ({ value: item.value, label: item.label }));
-  }
-  return catalog.roles.map((item) => ({ value: item.role, label: item.label }));
+/** System roles use portal copy; custom roles keep catalog display names. */
+export function mergedRoleLabels(
+  catalog: RoleCatalogLike | null | undefined,
+  language: AppLanguage,
+): Record<string, string> {
+  const system = adminPortalCopy(language).access.systemRoleLabels;
+  const fromCatalog = catalog?.roles?.length ? roleLabelsFromCatalog(catalog) : {};
+  return { ...fromCatalog, ...system };
 }
 
-export function roleLabel(role: string, labels?: Record<string, string>) {
+export function staffRoleOptionsFromCatalog(
+  catalog: RoleCatalogLike | null | undefined,
+  language: AppLanguage,
+): StaffRoleOption[] {
+  const labels = mergedRoleLabels(catalog, language);
+  const roles = catalog?.roles?.length
+    ? catalog.roles
+    : STAFF_ROLES.map((item) => ({ role: item.value, label: item.label }));
+  return roles.map((item) => ({
+    value: item.role,
+    label: labels[item.role] ?? item.label,
+  }));
+}
+
+export function roleLabel(role: string, labels?: Record<string, string>, language?: AppLanguage) {
+  if (language) {
+    const localized = adminPortalCopy(language).access.systemRoleLabels[role];
+    if (localized) return localized;
+  }
   if (labels?.[role]) {
     return labels[role];
   }

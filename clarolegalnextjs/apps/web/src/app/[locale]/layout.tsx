@@ -6,6 +6,8 @@ import { requestPathname } from "@/lib/requestPath";
 import { readInitialLocale } from "@/lib/initialLocale";
 import { localeRedirectTarget, redirectPathForLocale } from "@/lib/localeAlign";
 
+export const dynamic = "force-dynamic";
+
 type LocaleLayoutProps = {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;

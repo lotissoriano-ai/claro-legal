@@ -2,10 +2,14 @@ import type { AppLanguage } from "@/lib/locale";
 import { shellCopy } from "@/i18n/shell";
 import { questionnaireUi } from "@/i18n/questionnaireUi";
 import { questionnaireNotices } from "@/i18n/questionnaireNotices";
-import { authCopy, forgotPasswordCopy, signInCopy } from "./auth";
+import { authCopy, authToastCopy, forgotPasswordCopy, signInCopy } from "./auth";
 import {
   adminAuditRecordFilters,
   adminEntitlementStatusFilters,
+  adminWebhookStatusFilters,
+  adminWebhookTopicFilters,
+  adminWebhookTopicLabel,
+  adminPortalAccessLabel,
   adminFirmStatusFilters,
   adminAnalyticsCreatedWindows,
   adminAnalyticsEngagementFilters,
@@ -13,12 +17,20 @@ import {
   adminPortalCopy,
   adminQuestionnaireStatusFilters,
   adminStatusFilters,
+  adminUserPortalFilters,
+  adminEntitlementAudienceFilters,
 } from "./adminPortal";
 import { customerPortalCopy } from "./customerPortal";
 import { firmPortalCopy } from "./firmPortal";
 import { adminFormsCopy } from "./adminForms";
 import { adminQuestionnaireCopy } from "./adminQuestionnaire";
-import { auditActionLabel, auditRecordLabel, auditFormatTime, formatPortalUtcDate } from "./auditDisplay";
+import {
+  auditActionLabel,
+  auditRecordLabel,
+  auditReasonLabel,
+  auditFormatTime,
+  formatPortalUtcDate,
+} from "./auditDisplay";
 import { questionnaireShellCopy } from "./questionnaireShell";
 import { localizePortalApiError, portalCasesLoadError, portalClientCreateError } from "./portalApi";
 import { portalHomeCopy } from "./portalHome";
@@ -61,6 +73,7 @@ export function m4Copy(language: AppLanguage) {
 
 export {
   authCopy,
+  authToastCopy,
   signInCopy,
   forgotPasswordCopy,
   customerPortalCopy,
@@ -70,6 +83,7 @@ export {
   adminPortalCopy,
   auditActionLabel,
   auditRecordLabel,
+  auditReasonLabel,
   auditFormatTime,
   formatPortalUtcDate,
   questionnaireShellCopy,
@@ -82,8 +96,14 @@ export {
   launchErrorTitle,
   launchErrorMessage,
   adminStatusFilters,
+  adminUserPortalFilters,
+  adminEntitlementAudienceFilters,
   adminQuestionnaireStatusFilters,
   adminEntitlementStatusFilters,
+  adminWebhookStatusFilters,
+  adminWebhookTopicFilters,
+  adminWebhookTopicLabel,
+  adminPortalAccessLabel,
   adminFirmStatusFilters,
   adminAnalyticsCreatedWindows,
   adminAnalyticsEngagementFilters,

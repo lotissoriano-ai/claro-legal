@@ -6,6 +6,7 @@ const accessApiUrl = requireEnv("ACCESS_API_URL");
 const appOrigin = requireAppOrigin();
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const USER_READ = new RegExp(`^users/${UUID}$`);
+const WEBHOOK_READ = new RegExp(`^commerce/webhooks/${UUID}$`);
 const ACCESS_PATH = new RegExp(
   `^users$`
   + `|^users/${UUID}/(suspend|reactivate|password-reset|delete)$`
@@ -50,9 +51,9 @@ function sameAppRead(request: NextRequest): boolean {
   return site === "same-origin";
 }
 
-/** Read one account for the admin user modal. The Access API checks users.view. */
+/** Read one admin record for a same-origin modal (user detail, webhook delivery, …). Access API checks permission. */
 export async function readAccess(request: NextRequest, path: string): Promise<NextResponse> {
-  if (!USER_READ.test(path)) {
+  if (!USER_READ.test(path) && !WEBHOOK_READ.test(path)) {
     return failure(404, "NOT_FOUND", "This page could not be found.");
   }
   if (!sameAppRead(request)) {

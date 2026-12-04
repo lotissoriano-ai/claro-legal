@@ -27,6 +27,13 @@ export type SignInCopy = {
   };
 };
 
+export type AuthToastCopy = {
+  signedIn: string;
+  signedInSso: string;
+  signedOut: string;
+  dismiss: string;
+};
+
 export type ForgotPasswordCopy = {
   brandTagline: string;
   title: string;
@@ -106,6 +113,20 @@ const SIGN_IN_ES: SignInCopy = {
   },
 };
 
+const AUTH_TOAST_EN: AuthToastCopy = {
+  signedIn: "You are signed in.",
+  signedInSso: "Signed in with your shop or secure Claro session.",
+  signedOut: "You have been signed out.",
+  dismiss: "Dismiss",
+};
+
+const AUTH_TOAST_ES: AuthToastCopy = {
+  signedIn: "Ha iniciado sesión.",
+  signedInSso: "Sesión iniciada con su tienda o sesión segura de Claro.",
+  signedOut: "Ha cerrado sesión.",
+  dismiss: "Cerrar",
+};
+
 const FORGOT_EN: ForgotPasswordCopy = {
   brandTagline: SIGN_IN_EN.brandTagline,
   title: "Reset password",
@@ -151,6 +172,10 @@ const FORGOT_ES: ForgotPasswordCopy = {
 
 export function signInCopy(language: AppLanguage): SignInCopy {
   return pickLang(language, SIGN_IN_EN, SIGN_IN_ES);
+}
+
+export function authToastCopy(language: AppLanguage): AuthToastCopy {
+  return pickLang(language, AUTH_TOAST_EN, AUTH_TOAST_ES);
 }
 
 export function forgotPasswordCopy(language: AppLanguage): ForgotPasswordCopy {

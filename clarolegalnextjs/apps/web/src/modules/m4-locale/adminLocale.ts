@@ -45,7 +45,13 @@ export type AdminPagerLabels = AdminPortalCopy["pager"];
 
 export { firmPortalCopy } from "./copy/firmPortal";
 export { adminFormsCopy } from "./copy/adminForms";
-export { auditActionLabel, auditRecordLabel, auditFormatTime, formatPortalUtcDate } from "./copy/auditDisplay";
+export {
+  auditActionLabel,
+  auditRecordLabel,
+  auditReasonLabel,
+  auditFormatTime,
+  formatPortalUtcDate,
+} from "./copy/auditDisplay";
 export { questionnaireShellCopy } from "./copy/questionnaireShell";
 export { localizePortalApiError, portalCasesLoadError, portalClientCreateError } from "./copy/portalApi";
 export { adminQuestionnaireCopy } from "./copy/adminQuestionnaire";

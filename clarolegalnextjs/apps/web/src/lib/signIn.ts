@@ -1,6 +1,11 @@
 /** Claro sign-in UI; sessions come from PropelAuth fe login + /api/auth/callback only. */
 
-import { propelAuthSsoLoginUrl, trySsoOnAuthGate, useHostedSsoLogin } from "@/lib/ssoCheck";
+import {
+  passiveIdpRestoreOnSignIn,
+  propelAuthSsoLoginUrl,
+  trySsoOnAuthGate,
+  useHostedSsoLogin,
+} from "@/lib/ssoCheck";
 
 const DEFAULT_LOCALE = "en";
 

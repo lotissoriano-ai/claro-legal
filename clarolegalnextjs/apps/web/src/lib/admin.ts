@@ -17,11 +17,14 @@ import type {
   AdminAnalyticsSummary,
   AdminGrant,
   AdminMatter,
+  AdminMatterListPage,
   AdminMe,
   AdminQuestionnaire,
   AdminSummary,
   AdminUser,
   AdminUserDetail,
+  AdminWebhookDeliveryDetail,
+  AdminWebhookDeliveryPage,
   MatterQuestionnaireBinding,
   Page,
   QuestionnaireDraft,
@@ -83,8 +86,12 @@ async function loadAdmin<T>(
   }
 }
 
-export function loadAdminSummary() {
-  return loadAdmin<AdminSummary>("/api/v1/admin/summary");
+export function loadAdminSummary(dateFrom = "", dateTo = "") {
+  const params = new URLSearchParams();
+  if (dateFrom) params.set("date_from", dateFrom);
+  if (dateTo) params.set("date_to", dateTo);
+  const qs = params.toString();
+  return loadAdmin<AdminSummary>(`/api/v1/admin/summary${qs ? `?${qs}` : ""}`);
 }
 
 export function loadAdminAnalyticsSummary() {
@@ -196,6 +203,30 @@ export function adminCanViewAnalytics(me: AdminMe | null | undefined): boolean {
   return Boolean(me?.permissions.includes("analytics.view"));
 }
 
+export function adminCanViewWebhooks(me: AdminMe | null | undefined): boolean {
+  return Boolean(me?.permissions.includes("webhooks.view"));
+}
+
+function legacyAuditPermission(permissions: readonly string[]): boolean {
+  return permissions.includes("audit.view");
+}
+
+export function adminCanViewAccessAudit(me: AdminMe | null | undefined): boolean {
+  if (adminIsSuperAdmin(me)) {
+    return true;
+  }
+  const permissions = me?.permissions ?? [];
+  return permissions.includes("audit.view_access") || legacyAuditPermission(permissions);
+}
+
+export function adminCanViewCaseAudit(me: AdminMe | null | undefined): boolean {
+  if (adminIsSuperAdmin(me)) {
+    return true;
+  }
+  const permissions = me?.permissions ?? [];
+  return permissions.includes("audit.view_cases") || legacyAuditPermission(permissions);
+}
+
 export function loadAdminMe() {
   return loadAdmin<AdminMe>("/api/v1/admin/me");
 }
@@ -221,6 +252,10 @@ export function adminIsSuperAdmin(me: AdminMe | null | undefined): boolean {
   return me?.console === "SuperAdmin" || Boolean(me?.roles?.includes("platform_admin"));
 }
 
+export function adminCanViewAnyAudit(me: AdminMe | null | undefined): boolean {
+  return adminCanViewAccessAudit(me) || adminCanViewCaseAudit(me);
+}
+
 const LIST_SIZE = 10;
 
 function listPath(base: string, offset: number, q = "", extra?: Record<string, string>) {
@@ -232,8 +267,24 @@ function listPath(base: string, offset: number, q = "", extra?: Record<string, s
   return `${base}?${params.toString()}`;
 }
 
-export function loadAdminUsers(offset = 0, q = "", status = "", portal = "") {
-  return loadAdmin<Page<{ users: AdminUser[] }>>(listPath("/api/v1/admin/users", offset, q, { status, portal }));
+export function loadAdminUsers(
+  offset = 0,
+  q = "",
+  status = "",
+  portal = "",
+  firmId = "",
+  dateFrom = "",
+  dateTo = "",
+) {
+  return loadAdmin<Page<{ users: AdminUser[] }>>(
+    listPath("/api/v1/admin/users", offset, q, {
+      status,
+      portal,
+      firm_id: firmId,
+      date_from: dateFrom,
+      date_to: dateTo,
+    }),
+  );
 }
 
 /** Active staff-console accounts (no client / law-firm portal) for role grants. */
@@ -270,9 +321,7 @@ export function loadAdminMatters({
   if (dateFrom) params.set("date_from", dateFrom);
   if (dateTo) params.set("date_to", dateTo);
   if (full) params.set("full", "1");
-  return loadAdmin<Page<{ matters: AdminMatter[]; progress_available?: boolean | null }>>(
-    `/api/v1/admin/matters?${params.toString()}`,
-  );
+  return loadAdmin<AdminMatterListPage>(`/api/v1/admin/matters?${params.toString()}`);
 }
 
 const MATTER_SCAN_CAP = 5000;
@@ -287,6 +336,9 @@ export async function loadAdminMattersByQuestionnaireTab(
   const matters: AdminMatter[] = [];
   let scanOffset = 0;
   let platformTotal = 0;
+  let dataRefreshedAt: string | null | undefined;
+  let progressAvailable: boolean | null | undefined;
+  let filterDateField: string | undefined;
   for (;;) {
     const batch = await loadAdminMatters({ ...filters, offset: scanOffset });
     if (!batch.ok) {
@@ -294,6 +346,9 @@ export async function loadAdminMattersByQuestionnaireTab(
     }
     platformTotal = batch.data.total;
     matters.push(...batch.data.matters);
+    dataRefreshedAt = batch.data.data_refreshed_at;
+    progressAvailable = batch.data.progress_available;
+    filterDateField = batch.data.filter_date_field;
     scanOffset += batch.data.limit;
     if (batch.data.matters.length === 0 || matters.length >= platformTotal || matters.length >= MATTER_SCAN_CAP) {
       break;
@@ -322,7 +377,10 @@ export async function loadAdminMattersByQuestionnaireTab(
       total: filtered.length,
       offset,
       limit: LIST_SIZE,
-    },
+      data_refreshed_at: dataRefreshedAt,
+      progress_available: progressAvailable,
+      filter_date_field: filterDateField,
+    } satisfies AdminMatterListPage,
     bindings,
   };
 }
@@ -331,17 +389,58 @@ export function loadAdminUser(userId: string) {
   return loadAdmin<AdminUserDetail>(`/api/v1/admin/users/${encodeURIComponent(userId)}`);
 }
 
-export function loadAdminFirms(offset = 0, q = "", status = "") {
-  return loadAdmin<Page<{ firms: AdminFirm[] }>>(listPath("/api/v1/admin/firms", offset, q, { status }));
+export function loadAdminFirms(offset = 0, q = "", status = "", limit = LIST_SIZE) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  return loadAdmin<Page<{ firms: AdminFirm[] }>>(`/api/v1/admin/firms?${params.toString()}`);
 }
 
 export function loadAdminFirm(firmId: string) {
   return loadAdmin<AdminFirmDetail>(`/api/v1/admin/firms/${encodeURIComponent(firmId)}`);
 }
 
-export function loadAdminEntitlements(offset = 0, q = "", status = "") {
+export function loadAdminEntitlements(
+  offset = 0,
+  q = "",
+  status = "",
+  audience = "",
+  dateFrom = "",
+  dateTo = "",
+) {
   return loadAdmin<Page<{ entitlements: AdminEntitlement[]; note: string; precedence: string }>>(
-    listPath("/api/v1/admin/entitlements", offset, q, { status }),
+    listPath("/api/v1/admin/entitlements", offset, q, {
+      status,
+      audience,
+      date_from: dateFrom,
+      date_to: dateTo,
+    }),
+  );
+}
+
+export function loadAdminCommerceWebhooks(
+  offset = 0,
+  q = "",
+  status = "",
+  topic = "",
+  wooOrderId = "",
+  dateFrom = "",
+  dateTo = "",
+) {
+  return loadAdmin<AdminWebhookDeliveryPage>(
+    listPath("/api/v1/admin/commerce/webhooks", offset, q, {
+      status,
+      topic,
+      ...(wooOrderId ? { woo_order_id: wooOrderId } : {}),
+      date_from: dateFrom,
+      date_to: dateTo,
+    }),
+  );
+}
+
+export function loadAdminCommerceWebhookDetail(inboxId: string) {
+  return loadAdmin<AdminWebhookDeliveryDetail>(
+    `/api/v1/admin/commerce/webhooks/${encodeURIComponent(inboxId)}`,
   );
 }
 
@@ -372,8 +471,10 @@ export async function loadMatterQuestionnaireBindings(matterIds: string[]) {
   return { ok: true as const, map };
 }
 
-export function loadAdminStaff(offset = 0, q = "", role = "") {
-  return loadAdmin<Page<{ grants: AdminGrant[] }>>(listPath("/api/v1/admin/staff", offset, q, { role }));
+export function loadAdminStaff(offset = 0, q = "", role = "", dateFrom = "", dateTo = "") {
+  return loadAdmin<Page<{ grants: AdminGrant[] }>>(
+    listPath("/api/v1/admin/staff", offset, q, { role, date_from: dateFrom, date_to: dateTo }),
+  );
 }
 
 export function loadAdminRoleCatalog() {
@@ -382,14 +483,19 @@ export function loadAdminRoleCatalog() {
   });
 }
 
-export function loadAccessAudit(offset = 0, q = "", record = "") {
-  return loadAdmin<Page<{ events: AdminAuditEvent[] }>>(listPath("/api/v1/admin/audit", offset, q, { target_type: record }));
+export function loadAccessAudit(offset = 0, q = "", record = "", dateFrom = "", dateTo = "") {
+  return loadAdmin<Page<{ events: AdminAuditEvent[] }>>(
+    listPath("/api/v1/admin/audit", offset, q, { target_type: record, date_from: dateFrom, date_to: dateTo }),
+    apiUrl,
+    { redirectOnForbidden: false },
+  );
 }
 
-export function loadCaseAudit(offset = 0, q = "", record = "") {
+export function loadCaseAudit(offset = 0, q = "", record = "", dateFrom = "", dateTo = "") {
   return loadAdmin<Page<{ events: AdminAuditEvent[] }>>(
-    listPath("/api/v1/admin/audit", offset, q, { target_type: record }),
+    listPath("/api/v1/admin/audit", offset, q, { target_type: record, date_from: dateFrom, date_to: dateTo }),
     caseApiUrl,
+    { redirectOnForbidden: false },
   );
 }
 

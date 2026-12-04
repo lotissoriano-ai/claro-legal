@@ -88,7 +88,7 @@ const EN: FirmPortalCopy = {
     emptyAllComplete: "Every assigned questionnaire is complete.",
   },
   matters: {
-    title: "Client matters",
+    title: "My clients",
     subtitle: "Purchase slots, then add each client and start their questionnaire.",
     panelAddClient: "Add client",
     panelClients: "Clients",
@@ -149,7 +149,7 @@ const ES: FirmPortalCopy = {
     emptyAllComplete: "Todos los cuestionarios asignados están completos.",
   },
   matters: {
-    title: "Asuntos de clientes",
+    title: "Mis clientes",
     subtitle: "Compre cupos, luego agregue cada cliente e inicie su cuestionario.",
     panelAddClient: "Agregar cliente",
     panelClients: "Clientes",

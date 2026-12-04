@@ -28,6 +28,7 @@ export type AdminPortalCopy = {
     staff: string;
     roleAccess: string;
     analytics: string;
+    webhooks: string;
     documents: string;
     notifications: string;
     support: string;
@@ -51,6 +52,13 @@ export type AdminPortalCopy = {
   dashboard: PageShell & {
     accessPanel: string;
     accessBody: string;
+    activityWindowHint: string;
+    analyticsPanel: string;
+    analyticsTeaser: string;
+    openFullAnalytics: string;
+    recentActivityPanel: string;
+    recentActivityEmpty: string;
+    colLastUpdated: string;
   };
   analytics: PageShell & {
     scopePanel: string;
@@ -72,7 +80,12 @@ export type AdminPortalCopy = {
     localePanel: string;
     localeNone: string;
     recentPanel: string;
+    recentPanelHint: string;
     recentList: (n: number) => string;
+    recentCaption7: (n: number) => string;
+    recentCaption30: (n: number) => string;
+    recentTab7Hint: string;
+    recentTab30Hint: string;
     recentEmpty: string;
     recentTab7: string;
     recentTab30: string;
@@ -83,6 +96,7 @@ export type AdminPortalCopy = {
     colDocStatus: string;
     exportCsv: string;
     exportCsvBusy: string;
+    exportCsvFailed: string;
     progressUnavailable: string;
     openCasesDirectory: string;
     mattersListPanel: string;
@@ -105,6 +119,14 @@ export type AdminPortalCopy = {
   users: PageShell & {
     directory: string;
     accounts: (n: number) => string;
+    portalFilterLabel: string;
+    portalOptions: { client: string; firm: string; staff: string };
+    portalAccessSuperAdmin: string;
+    portalAccessAdminStaff: string;
+    portalAccessNone: string;
+    exportCsv: string;
+    exportCsvBusy: string;
+    exportCsvFailed: string;
     emptySearch: string;
     empty: string;
     colPerson: string;
@@ -114,6 +136,7 @@ export type AdminPortalCopy = {
     colLawFirm: string;
     colFirmClients: string;
     colStatus: string;
+    colLastUpdated: string;
     colAccount: string;
     colActions: string;
     viewUserDetail: string;
@@ -161,6 +184,12 @@ export type AdminPortalCopy = {
     viewClientsDetail: string;
     colClients: string;
     colDetail: string;
+    colLastUpdated: string;
+    firmFilterLabel: string;
+    firmFilterAll: string;
+    exportCsv: string;
+    exportCsvBusy: string;
+    exportCsvFailed: string;
   };
   firm: PageShell & { membersPanel: string; firmPanelFallback: string };
   cases: PageShell & {
@@ -187,10 +216,14 @@ export type AdminPortalCopy = {
     emptyQuestionnaireNotActivated: string;
     exportCsv: string;
     exportCsvBusy: string;
+    exportCsvFailed: string;
     fullDataShow: string;
     fullDataHide: string;
+    dataRefreshedLine: (when: string) => string;
+    progressSourceUnavailable: string;
     activityFrom: string;
     activityTo: string;
+    colLastUpdated: string;
     searchPlaceholderWide: string;
   };
   caseDetail: PageShell & {
@@ -221,6 +254,7 @@ export type AdminPortalCopy = {
     colLawFirm: string;
     colClientCase: string;
     colStatus: string;
+    colCreated: string;
     colExpires: string;
     colAction: string;
     tabActive: string;
@@ -234,6 +268,57 @@ export type AdminPortalCopy = {
     emptyActive: string;
     emptyRemoved: string;
     pendingPortalAccount: string;
+    audienceFilterLabel: string;
+    exportCsv: string;
+    exportCsvBusy: string;
+    exportCsvFailed: string;
+    activityFrom: string;
+    activityTo: string;
+    precedenceIntro: string;
+  };
+  webhooks: PageShell & {
+    panelTitle: string;
+    recordsCount: (n: number) => string;
+    searchPlaceholder: string;
+    colReceived: string;
+    colDelivery: string;
+    colOrderId: string;
+    colTopic: string;
+    colStatus: string;
+    colPayload: string;
+    colBuyer: string;
+    viewDetail: string;
+    statusFilterLabel: string;
+    topicFilterLabel: string;
+    orderFilterLabel: string;
+    orderFilterPlaceholder: string;
+    exportCsv: string;
+    exportCsvBusy: string;
+    exportCsvFailed: string;
+    receivedFrom: string;
+    receivedTo: string;
+    emptySearch: string;
+    empty: string;
+    hasPayload: string;
+    noPayload: string;
+    detailTitle: string;
+    detailSubtitle: string;
+    payloadPanel: string;
+    payloadMissing: string;
+    buyerPanel: string;
+    errorPanel: string;
+    backToList: string;
+    metaDelivery: string;
+    metaCorrelation: string;
+    colPropelAuth: string;
+    colUserType: string;
+    deliveryPanel: string;
+    linkEntitlements: string;
+    noBuyerEmail: string;
+    userTypeIndividual: string;
+    userTypeLawFirm: string;
+    detailLoading: string;
+    topicLabels: Record<string, string>;
   };
   questionnaires: PageShell & {
     versions: string;
@@ -386,6 +471,12 @@ export type AdminPortalCopy = {
     casesHint: string;
     casesIntro: string;
     recordTypes: Record<string, string>;
+    exportAccessCsv: string;
+    exportCasesCsv: string;
+    exportCsvBusy: string;
+    exportCsvFailed: string;
+    activityFrom: string;
+    activityTo: string;
   };
   staff: PageShell & {
     activeRolesPanel: string;
@@ -397,6 +488,9 @@ export type AdminPortalCopy = {
     colGranted: string;
     colReason: string;
     colAction: string;
+    exportCsv: string;
+    exportCsvBusy: string;
+    exportCsvFailed: string;
   };
   access: PageShell & {
     catalog: string;
@@ -443,6 +537,9 @@ export type AdminPortalCopy = {
     colPerson: string;
     colStatus: string;
     noEmail: string;
+    catalogNote: string;
+    systemRoleLabels: Record<string, string>;
+    moduleLabels: Record<string, string>;
     permLabels: Record<string, string>;
   };
   filters: {
@@ -490,6 +587,7 @@ const EN: AdminPortalCopy = {
     staff: "Staff",
     roleAccess: "Role access",
     analytics: "Analytics",
+    webhooks: "Purchase log",
     documents: "Documents",
     notifications: "Notifications",
     support: "Support",
@@ -512,18 +610,27 @@ const EN: AdminPortalCopy = {
   },
   dashboard: {
     title: "Operations center",
-    subtitle: "Staff access. Counts come from the clarolegal database.",
+    subtitle: "Platform totals from the application database. Engagement KPIs and breakdowns are on Analytics.",
     accessPanel: "Access",
     accessBody:
       "This login can see every account and every case. Client and law firm logins cannot open this portal.",
+    activityWindowHint:
+      "Counts above reflect only records touched in the selected activity window (UTC). Clear the dates to see all-time totals.",
+    analyticsPanel: "Questionnaire engagement",
+    analyticsTeaser:
+      "Started / not started / open / complete KPIs, new-case windows, filters, progress %, and CSV export live on the Analytics page — not duplicated here.",
+    openFullAnalytics: "Open analytics",
+    recentActivityPanel: "Recent case activity",
+    recentActivityEmpty: "No cases match the current view.",
+    colLastUpdated: "Last updated",
   },
   analytics: {
     title: "Analytics",
     subtitle: "Engagement and trends only — platform totals stay on Overview; directories stay under Users and Cases.",
     scopePanel: "Scope",
-    scopeBody: "These counts come from the application database. Purchases stay in WooCommerce.",
+    scopeBody: "These counts come from the application database. Purchases stay in the online store.",
     engagementPanel: "Case engagement",
-    engagementSubtitle: "KPIs match the filters below. Progress % comes from the questionnaire engine when Case API is available.",
+    engagementSubtitle: "Platform-wide case engagement counts. Open the case directory to search, filter, and export rows.",
     notStarted: "Not started",
     notStartedHint: "Status draft",
     openCases: "Open",
@@ -539,7 +646,12 @@ const EN: AdminPortalCopy = {
     localePanel: "Cases by language",
     localeNone: "No cases yet.",
     recentPanel: "New cases",
+    recentPanelHint: "Counts use matters.created_at (UTC).",
     recentList: (n) => `${n} in this window`,
+    recentCaption7: (n) => `${n} case${n === 1 ? "" : "s"} created in the last 7 days`,
+    recentCaption30: (n) => `${n} case${n === 1 ? "" : "s"} created in the last 30 days`,
+    recentTab7Hint: "Rolling 7-day window on case created date",
+    recentTab30Hint: "Rolling 30-day window on case created date",
     recentEmpty: "No cases were created in this period.",
     recentTab7: "Last 7 days",
     recentTab30: "Last 30 days",
@@ -550,6 +662,7 @@ const EN: AdminPortalCopy = {
     colDocStatus: "Documents",
     exportCsv: "Export CSV (all matching rows)",
     exportCsvBusy: "Exporting…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
     progressUnavailable: "—",
     openCasesDirectory: "Open full case directory",
     mattersListPanel: "Filtered cases",
@@ -575,6 +688,14 @@ const EN: AdminPortalCopy = {
     subtitle: "Who can open each portal. Passwords stay in PropelAuth.",
     directory: "Directory",
     accounts: (n) => `${n} accounts`,
+    portalFilterLabel: "Portal",
+    portalOptions: { client: "Client", firm: "Law firm", staff: "Staff console" },
+    portalAccessSuperAdmin: "SuperAdmin",
+    portalAccessAdminStaff: "AdminStaff",
+    portalAccessNone: "No portal",
+    exportCsv: "Export CSV (all matching rows)",
+    exportCsvBusy: "Exporting…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
     emptySearch: "No accounts match this search.",
     empty: "No accounts yet.",
     colPerson: "Person",
@@ -584,12 +705,13 @@ const EN: AdminPortalCopy = {
     colLawFirm: "Law firm",
     colFirmClients: "Firm clients",
     colStatus: "Status",
+    colLastUpdated: "Last updated",
     colAccount: "Account",
     colActions: "Actions",
     viewUserDetail: "View details",
     membershipsPanel: "Firm memberships",
     entitlementsPanel: "Entitlements",
-    entitlementsNote: "Application access only. Purchases are managed in WooCommerce.",
+    entitlementsNote: "Application access only. Purchases are managed in the online store.",
     noMemberships: "No firm memberships.",
     noEntitlements: "No entitlements.",
     userPanelFallback: "User",
@@ -636,6 +758,12 @@ const EN: AdminPortalCopy = {
     viewClientsDetail: "View detail",
     colClients: "Clients",
     colDetail: "",
+    colLastUpdated: "Last updated",
+    firmFilterLabel: "Law firm",
+    firmFilterAll: "All law firms",
+    exportCsv: "Export CSV (all matching rows)",
+    exportCsvBusy: "Exporting…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
   },
   firm: {
     title: "Firm",
@@ -670,10 +798,14 @@ const EN: AdminPortalCopy = {
     emptyQuestionnaireNotActivated: "No cases are waiting for questionnaire activation.",
     exportCsv: "Export CSV (all matching rows)",
     exportCsvBusy: "Preparing export…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
     fullDataShow: "Show full data",
     fullDataHide: "Compact columns",
+    dataRefreshedLine: (when) => `Progress refreshed ${when} (UTC).`,
+    progressSourceUnavailable: "Questionnaire progress is temporarily unavailable.",
     activityFrom: "Activity from",
     activityTo: "Activity to",
+    colLastUpdated: "Last updated",
   },
   caseDetail: {
     title: "Case",
@@ -699,7 +831,7 @@ const EN: AdminPortalCopy = {
   },
   entitlements: {
     title: "Entitlements",
-    subtitle: "Application access. Purchases are managed in WooCommerce.",
+    subtitle: "Application access. Purchases are managed in the online store.",
     panelTitle: "Access records",
     recordsCount: (n) => `${n} records`,
     searchPlaceholder: "Package, person, or firm",
@@ -710,6 +842,7 @@ const EN: AdminPortalCopy = {
     colLawFirm: "Law firm",
     colClientCase: "Client case",
     colStatus: "Status",
+    colCreated: "Granted",
     colExpires: "Expires",
     colAction: "Action",
     tabActive: "Active",
@@ -723,6 +856,66 @@ const EN: AdminPortalCopy = {
     emptyActive: "No active access records.",
     emptyRemoved: "No removed access records.",
     pendingPortalAccount: "Pending portal sign-in",
+    audienceFilterLabel: "Access type",
+    exportCsv: "Export CSV (all matching rows)",
+    exportCsvBusy: "Exporting…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
+    activityFrom: "Event from",
+    activityTo: "Event to",
+    precedenceIntro:
+      "The latest adjustment wins for each field. Status and expiry are independent, and the original entitlement record is kept.",
+  },
+  webhooks: {
+    title: "Purchase log",
+    subtitle: "Every verified shop POST saved at ingest (body, status, errors).",
+    panelTitle: "Inbox deliveries",
+    recordsCount: (n) => `${n} deliveries`,
+    searchPlaceholder: "Delivery id, topic, or shop order id",
+    colReceived: "Received",
+    colDelivery: "Delivery id",
+    colOrderId: "Shop order",
+    colTopic: "Topic",
+    colStatus: "Processing",
+    colPayload: "Body",
+    colBuyer: "Buyer email",
+    viewDetail: "View details",
+    statusFilterLabel: "Processing status",
+    topicFilterLabel: "Topic",
+    orderFilterLabel: "Shop order id",
+    orderFilterPlaceholder: "Exact order #",
+    exportCsv: "Export CSV (all matching rows)",
+    exportCsvBusy: "Exporting…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
+    receivedFrom: "Received from",
+    receivedTo: "Received to",
+    emptySearch: "No deliveries match this search.",
+    empty: "No purchase deliveries yet.",
+    hasPayload: "Stored",
+    noPayload: "No body",
+    detailTitle: "Purchase delivery",
+    detailSubtitle: "Raw JSON from the shop (same bytes used for reconcile).",
+    payloadPanel: "POST body (JSON)",
+    payloadMissing: "Payload was not stored (setup ping or retention).",
+    buyerPanel: "Parsed buyer",
+    errorPanel: "Last error",
+    backToList: "Back to purchase log",
+    metaDelivery: "Delivery id",
+    metaCorrelation: "Request id",
+    colPropelAuth: "PropelAuth user id",
+    colUserType: "User type",
+    deliveryPanel: "Delivery",
+    linkEntitlements: "View entitlements for this email",
+    noBuyerEmail: "No buyer email in payload",
+    userTypeIndividual: "Individual",
+    userTypeLawFirm: "Law firm",
+    detailLoading: "Loading delivery…",
+    topicLabels: {
+      "order.updated": "Order updated",
+      "order.created": "Order created",
+      "order.deleted": "Order deleted",
+      "order.restored": "Order restored",
+      "order.paid": "Order paid",
+    },
   },
   questionnaires: {
     title: "Questionnaires",
@@ -841,6 +1034,12 @@ const EN: AdminPortalCopy = {
       matter: "Matter",
       matter_answer: "Answer",
     },
+    exportAccessCsv: "Export access events (CSV)",
+    exportCasesCsv: "Export case events (CSV)",
+    exportCsvBusy: "Exporting…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
+    activityFrom: "Event from",
+    activityTo: "Event to",
   },
   staff: {
     title: "Staff",
@@ -854,6 +1053,9 @@ const EN: AdminPortalCopy = {
     colGranted: "Granted",
     colReason: "Reason",
     colAction: "Action",
+    exportCsv: "Export CSV (all matching rows)",
+    exportCsvBusy: "Exporting…",
+    exportCsvFailed: "Export failed. Check your connection and try again.",
   },
   access: {
     title: "Role access",
@@ -908,18 +1110,54 @@ const EN: AdminPortalCopy = {
     colPerson: "Person",
     colStatus: "Status",
     noEmail: "No email",
+    catalogNote:
+      "SuperAdmin can add roles, edit module permissions, and delete roles with no assignments (Staff page). Platform administrator is fixed.",
+    systemRoleLabels: {
+      platform_admin: "Platform administrator",
+      support: "Support",
+      content: "Content",
+      access_manager: "Access manager",
+      case_reviewer: "Case reviewer",
+      sensitive_reviewer: "Sensitive reviewer",
+      questionnaire_copy: "Questionnaire copy editor",
+    },
+    moduleLabels: {
+      Users: "Users",
+      Firms: "Law firms",
+      Cases: "Cases",
+      Entitlements: "Entitlements",
+      Questionnaires: "Questionnaires",
+      Audit: "Audit",
+      "Staff & roles": "Staff & roles",
+      Analytics: "Analytics",
+      "Purchase log": "Purchase log",
+    },
     permLabels: {
-      "questionnaire.copy_edit": "Edit label & help",
+      "users.view": "View users",
       "users.create_end_user": "Create end user",
       "users.create_staff": "Create staff",
       "users.manage_status": "Manage status",
-      "firms.manage_status": "Manage status",
+      "users.delete": "Delete users",
+      "firms.view": "View firms",
+      "firms.manage_status": "Manage firm status",
       "firms.manage_members": "Manage members",
+      "matters.view": "View cases",
+      "entitlements.view": "View entitlements",
       "entitlements.adjust": "Adjust entitlements",
+      "questionnaire.view": "View questionnaires",
+      "questionnaire.draft": "Edit drafts",
+      "questionnaire.copy_edit": "Edit label & help",
+      "questionnaire.publish": "Publish versions",
+      "answers.view": "View answers",
       "answers.reveal": "Reveal sensitive answers",
+      "audit.view_access": "View access audit",
+      "audit.view_cases": "View questionnaire & case audit",
+      "staff.view": "View staff",
+      "staff.manage": "Manage staff",
       "access.roles_view": "View role access",
       "access.roles_manage": "Manage role access",
       "analytics.view": "View analytics",
+      "webhooks.view": "View purchase log",
     },
   },
   filters: {
@@ -991,6 +1229,11 @@ const EN: AdminPortalCopy = {
     complete: "Complete",
     generating: "Generating",
     activated: "Activated",
+    succeeded: "Succeeded",
+    queued: "Queued",
+    processing: "Processing",
+    failed: "Failed",
+    ignored_setup: "Ignored (setup)",
   },
   draft: {
     chipDraft: "Draft",
@@ -1039,6 +1282,7 @@ const ES: AdminPortalCopy = {
     staff: "Personal",
     roleAccess: "Acceso por rol",
     analytics: "Analítica",
+    webhooks: "Registro de compras",
     documents: "Documentos",
     notifications: "Notificaciones",
     support: "Soporte",
@@ -1061,18 +1305,29 @@ const ES: AdminPortalCopy = {
   },
   dashboard: {
     title: "Centro de operaciones",
-    subtitle: "Acceso del personal. Los totales provienen de la base de datos clarolegal.",
+    subtitle:
+      "Totales de plataforma en la base de datos. Los KPI de compromiso y desgloses están en Analítica.",
     accessPanel: "Acceso",
     accessBody:
       "Este acceso puede ver todas las cuentas y todos los casos. Los accesos de cliente y despacho no pueden abrir este portal.",
+    activityWindowHint:
+      "Los totales reflejan solo registros con actividad en el intervalo elegido (UTC). Borre las fechas para ver totales históricos.",
+    analyticsPanel: "Compromiso del cuestionario",
+    analyticsTeaser:
+      "KPI iniciado / sin iniciar / abierto / completo, ventanas de casos nuevos, filtros, % de progreso y exportación CSV están en Analítica — no se duplican aquí.",
+    openFullAnalytics: "Abrir analítica",
+    recentActivityPanel: "Actividad reciente de casos",
+    recentActivityEmpty: "Ningún caso coincide con esta vista.",
+    colLastUpdated: "Última actualización",
   },
   analytics: {
     title: "Analítica",
     subtitle: "Solo compromiso y tendencias — los totales están en Resumen; los directorios en Usuarios y Casos.",
     scopePanel: "Alcance",
-    scopeBody: "Estos totales provienen de la base de datos de la aplicación. Las compras permanecen en WooCommerce.",
+    scopeBody: "Estos totales provienen de la base de datos de la aplicación. Las compras permanecen en la tienda en línea.",
     engagementPanel: "Compromiso de casos",
-    engagementSubtitle: "Los KPI siguen los filtros. El % viene del motor del cuestionario cuando Case API está disponible.",
+    engagementSubtitle:
+      "Totales de compromiso de casos en la plataforma. Abra el directorio de casos para buscar, filtrar y exportar.",
     notStarted: "Sin iniciar",
     notStartedHint: "Estado borrador",
     openCases: "Abiertos",
@@ -1088,7 +1343,12 @@ const ES: AdminPortalCopy = {
     localePanel: "Casos por idioma",
     localeNone: "Aún no hay casos.",
     recentPanel: "Casos nuevos",
+    recentPanelHint: "Los totales usan matters.created_at (UTC).",
     recentList: (n) => `${n} en este período`,
+    recentCaption7: (n) => `${n} caso${n === 1 ? "" : "s"} creado${n === 1 ? "" : "s"} en los últimos 7 días`,
+    recentCaption30: (n) => `${n} caso${n === 1 ? "" : "s"} creado${n === 1 ? "" : "s"} en los últimos 30 días`,
+    recentTab7Hint: "Ventana móvil de 7 días por fecha de creación",
+    recentTab30Hint: "Ventana móvil de 30 días por fecha de creación",
     recentEmpty: "No se crearon casos en este período.",
     recentTab7: "Últimos 7 días",
     recentTab30: "Últimos 30 días",
@@ -1099,6 +1359,7 @@ const ES: AdminPortalCopy = {
     colDocStatus: "Documentos",
     exportCsv: "Exportar CSV (todas las filas)",
     exportCsvBusy: "Exportando…",
+    exportCsvFailed: "No se pudo exportar. Compruebe la conexión e inténtelo de nuevo.",
     progressUnavailable: "—",
     openCasesDirectory: "Abrir directorio de casos",
     mattersListPanel: "Casos filtrados",
@@ -1124,6 +1385,14 @@ const ES: AdminPortalCopy = {
     subtitle: "Quién puede abrir cada portal. Las contraseñas permanecen en PropelAuth.",
     directory: "Directorio",
     accounts: (n) => `${n} cuentas`,
+    portalFilterLabel: "Portal",
+    portalOptions: { client: "Cliente", firm: "Despacho", staff: "Consola staff" },
+    portalAccessSuperAdmin: "Superadmin",
+    portalAccessAdminStaff: "Staff admin",
+    portalAccessNone: "Sin portal",
+    exportCsv: "Exportar CSV (todas las filas coincidentes)",
+    exportCsvBusy: "Exportando…",
+    exportCsvFailed: "No se pudo exportar. Compruebe la conexión e inténtelo de nuevo.",
     emptySearch: "Ninguna cuenta coincide con esta búsqueda.",
     empty: "Aún no hay cuentas.",
     colPerson: "Persona",
@@ -1133,12 +1402,13 @@ const ES: AdminPortalCopy = {
     colLawFirm: "Despacho",
     colFirmClients: "Clientes del despacho",
     colStatus: "Estado",
+    colLastUpdated: "Última actualización",
     colAccount: "Cuenta",
     colActions: "Acciones",
     viewUserDetail: "Ver detalle",
     membershipsPanel: "Membresías de despacho",
     entitlementsPanel: "Accesos",
-    entitlementsNote: "Solo acceso a la aplicación. Las compras se gestionan en WooCommerce.",
+    entitlementsNote: "Solo acceso a la aplicación. Las compras se gestionan en la tienda en línea.",
     noMemberships: "Sin membresías de despacho.",
     noEntitlements: "Sin accesos.",
     userPanelFallback: "Usuario",
@@ -1185,6 +1455,12 @@ const ES: AdminPortalCopy = {
     viewClientsDetail: "Ver detalle",
     colClients: "Clientes",
     colDetail: "",
+    colLastUpdated: "Última actualización",
+    firmFilterLabel: "Despacho",
+    firmFilterAll: "Todos los despachos",
+    exportCsv: "Exportar CSV (todas las filas coincidentes)",
+    exportCsvBusy: "Exportando…",
+    exportCsvFailed: "No se pudo exportar. Compruebe la conexión e inténtelo de nuevo.",
   },
   firm: {
     title: "Despacho",
@@ -1219,10 +1495,14 @@ const ES: AdminPortalCopy = {
     emptyQuestionnaireNotActivated: "Ningún caso está esperando activar el cuestionario.",
     exportCsv: "Exportar CSV (todas las filas coincidentes)",
     exportCsvBusy: "Preparando exportación…",
+    exportCsvFailed: "No se pudo exportar. Compruebe la conexión e inténtelo de nuevo.",
     fullDataShow: "Ver datos completos",
     fullDataHide: "Columnas compactas",
+    dataRefreshedLine: (when) => `Progreso actualizado ${when} (UTC).`,
+    progressSourceUnavailable: "El progreso del cuestionario no está disponible temporalmente.",
     activityFrom: "Actividad desde",
     activityTo: "Actividad hasta",
+    colLastUpdated: "Última actualización",
   },
   caseDetail: {
     title: "Caso",
@@ -1249,7 +1529,7 @@ const ES: AdminPortalCopy = {
   },
   entitlements: {
     title: "Accesos",
-    subtitle: "Acceso a la aplicación. Las compras se gestionan en WooCommerce.",
+    subtitle: "Acceso a la aplicación. Las compras se gestionan en la tienda en línea.",
     panelTitle: "Registros de acceso",
     recordsCount: (n) => `${n} registros`,
     searchPlaceholder: "Paquete, persona o despacho",
@@ -1260,6 +1540,7 @@ const ES: AdminPortalCopy = {
     colLawFirm: "Despacho",
     colClientCase: "Caso cliente",
     colStatus: "Estado",
+    colCreated: "Otorgado",
     colExpires: "Vence",
     colAction: "Acción",
     tabActive: "Activos",
@@ -1273,6 +1554,66 @@ const ES: AdminPortalCopy = {
     emptyActive: "No hay accesos activos.",
     emptyRemoved: "No hay accesos eliminados.",
     pendingPortalAccount: "Inicio de sesión pendiente",
+    audienceFilterLabel: "Tipo de acceso",
+    exportCsv: "Exportar CSV (todas las filas coincidentes)",
+    exportCsvBusy: "Exportando…",
+    exportCsvFailed: "No se pudo exportar. Compruebe la conexión e inténtelo de nuevo.",
+    activityFrom: "Evento desde",
+    activityTo: "Evento hasta",
+    precedenceIntro:
+      "El último ajuste prevalece en cada campo. Estado y vencimiento son independientes; el registro de acceso original se conserva.",
+  },
+  webhooks: {
+    title: "Registro de compras",
+    subtitle: "Cada POST verificado de la tienda guardado al ingestar (cuerpo, estado, errores).",
+    panelTitle: "Entregas en bandeja",
+    recordsCount: (n) => `${n} entregas`,
+    searchPlaceholder: "Id de entrega, tema o id de pedido",
+    colReceived: "Recibido",
+    colDelivery: "Id entrega",
+    colOrderId: "Pedido de tienda",
+    colTopic: "Tema",
+    colStatus: "Proceso",
+    colPayload: "Cuerpo",
+    colBuyer: "Correo comprador",
+    viewDetail: "Ver detalles",
+    statusFilterLabel: "Estado de proceso",
+    topicFilterLabel: "Tema",
+    orderFilterLabel: "Id pedido de tienda",
+    orderFilterPlaceholder: "Nº de pedido exacto",
+    exportCsv: "Exportar CSV (filas coincidentes)",
+    exportCsvBusy: "Exportando…",
+    exportCsvFailed: "La exportación falló. Compruebe la conexión e inténtelo de nuevo.",
+    receivedFrom: "Recibido desde",
+    receivedTo: "Recibido hasta",
+    emptySearch: "Ninguna entrega coincide con esta búsqueda.",
+    empty: "Aún no hay entregas de compra.",
+    hasPayload: "Guardado",
+    noPayload: "Sin cuerpo",
+    detailTitle: "Entrega de compra",
+    detailSubtitle: "JSON crudo de la tienda (mismos bytes que usa el reconcile).",
+    payloadPanel: "Cuerpo POST (JSON)",
+    payloadMissing: "No se guardó la carga (ping de configuración o retención).",
+    buyerPanel: "Comprador parseado",
+    errorPanel: "Último error",
+    backToList: "Volver al registro de compras",
+    metaDelivery: "Id de entrega",
+    metaCorrelation: "Id solicitud",
+    colPropelAuth: "Id usuario PropelAuth",
+    colUserType: "Tipo de usuario",
+    deliveryPanel: "Entrega",
+    linkEntitlements: "Ver accesos de este correo",
+    noBuyerEmail: "Sin correo del comprador en la carga",
+    userTypeIndividual: "Individual",
+    userTypeLawFirm: "Despacho",
+    detailLoading: "Cargando entrega…",
+    topicLabels: {
+      "order.updated": "Pedido actualizado",
+      "order.created": "Pedido creado",
+      "order.deleted": "Pedido eliminado",
+      "order.restored": "Pedido restaurado",
+      "order.paid": "Pedido pagado",
+    },
   },
   questionnaires: {
     title: "Cuestionarios",
@@ -1392,6 +1733,12 @@ const ES: AdminPortalCopy = {
       matter: "Caso",
       matter_answer: "Respuesta",
     },
+    exportAccessCsv: "Exportar eventos de acceso (CSV)",
+    exportCasesCsv: "Exportar eventos de casos (CSV)",
+    exportCsvBusy: "Exportando…",
+    exportCsvFailed: "No se pudo exportar. Compruebe la conexión e inténtelo de nuevo.",
+    activityFrom: "Evento desde",
+    activityTo: "Evento hasta",
   },
   staff: {
     title: "Personal",
@@ -1405,6 +1752,9 @@ const ES: AdminPortalCopy = {
     colGranted: "Otorgado",
     colReason: "Motivo",
     colAction: "Acción",
+    exportCsv: "Exportar CSV (todas las filas coincidentes)",
+    exportCsvBusy: "Exportando…",
+    exportCsvFailed: "No se pudo exportar. Compruebe la conexión e inténtelo de nuevo.",
   },
   access: {
     title: "Acceso por rol",
@@ -1459,18 +1809,54 @@ const ES: AdminPortalCopy = {
     colPerson: "Persona",
     colStatus: "Estado",
     noEmail: "Sin correo",
+    catalogNote:
+      "SuperAdmin puede agregar roles, editar permisos por módulo y eliminar roles sin asignaciones (página Personal). El administrador de plataforma es fijo.",
+    systemRoleLabels: {
+      platform_admin: "Administrador de plataforma",
+      support: "Soporte",
+      content: "Contenido",
+      access_manager: "Gestor de acceso",
+      case_reviewer: "Revisor de casos",
+      sensitive_reviewer: "Revisor de datos sensibles",
+      questionnaire_copy: "Editor de textos del cuestionario",
+    },
+    moduleLabels: {
+      Users: "Usuarios",
+      Firms: "Despachos",
+      Cases: "Casos",
+      Entitlements: "Accesos",
+      Questionnaires: "Cuestionarios",
+      Audit: "Auditoría",
+      "Staff & roles": "Personal y roles",
+      Analytics: "Analítica",
+      "Purchase log": "Registro de compras",
+    },
     permLabels: {
-      "questionnaire.copy_edit": "Editar etiqueta y ayuda",
+      "users.view": "Ver usuarios",
       "users.create_end_user": "Crear usuario final",
       "users.create_staff": "Crear personal",
       "users.manage_status": "Gestionar estado",
-      "firms.manage_status": "Gestionar estado",
+      "users.delete": "Eliminar usuarios",
+      "firms.view": "Ver despachos",
+      "firms.manage_status": "Gestionar estado del despacho",
       "firms.manage_members": "Gestionar miembros",
+      "matters.view": "Ver casos",
+      "entitlements.view": "Ver accesos",
       "entitlements.adjust": "Ajustar accesos",
+      "questionnaire.view": "Ver cuestionarios",
+      "questionnaire.draft": "Editar borradores",
+      "questionnaire.copy_edit": "Editar etiqueta y ayuda",
+      "questionnaire.publish": "Publicar versiones",
+      "answers.view": "Ver respuestas",
       "answers.reveal": "Revelar respuestas sensibles",
+      "audit.view_access": "Ver auditoría de acceso",
+      "audit.view_cases": "Ver auditoría de cuestionarios y casos",
+      "staff.view": "Ver personal",
+      "staff.manage": "Gestionar personal",
       "access.roles_view": "Ver acceso por rol",
       "access.roles_manage": "Gestionar acceso por rol",
       "analytics.view": "Ver analítica",
+      "webhooks.view": "Ver registro de compras",
     },
   },
   filters: {
@@ -1542,6 +1928,11 @@ const ES: AdminPortalCopy = {
     complete: "Completo",
     generating: "Generando",
     activated: "Activado",
+    succeeded: "Correcto",
+    queued: "En cola",
+    processing: "Procesando",
+    failed: "Fallido",
+    ignored_setup: "Ignorado (config.)",
   },
   draft: {
     chipDraft: "Borrador",
@@ -1578,6 +1969,23 @@ export function adminStatusFilters(language: AppLanguage) {
   ] as const;
 }
 
+export function adminUserPortalFilters(language: AppLanguage) {
+  const p = adminPortalCopy(language).users.portalOptions;
+  return [
+    { value: "client", label: p.client },
+    { value: "firm", label: p.firm },
+    { value: "staff", label: p.staff },
+  ] as const;
+}
+
+export function adminEntitlementAudienceFilters(language: AppLanguage) {
+  const e = adminPortalCopy(language).entitlements;
+  return [
+    { value: "individual", label: e.audienceIndividual },
+    { value: "firm", label: e.audienceFirm },
+  ] as const;
+}
+
 export function adminQuestionnaireStatusFilters(language: AppLanguage) {
   const f = adminPortalCopy(language).filters;
   return [
@@ -1593,6 +2001,61 @@ export function adminEntitlementStatusFilters(language: AppLanguage) {
     { value: "active", label: f.active },
     { value: "revoked", label: f.revoked },
   ] as const;
+}
+
+const WEBHOOK_PROCESSING_STATUSES = ["succeeded", "queued", "processing", "failed", "ignored_setup"] as const;
+
+const WEBHOOK_TOPICS = ["order.updated", "order.created", "order.deleted", "order.restored", "order.paid"] as const;
+
+export function adminWebhookProcessingLabel(status: string, language: AppLanguage): string {
+  const labels = adminPortalCopy(language).statusLabels;
+  return labels[status] ?? status.replaceAll("_", " ");
+}
+
+export function adminWebhookTopicLabel(topic: string, language: AppLanguage): string {
+  const trimmed = topic.trim();
+  if (!trimmed) return "";
+  const labels = adminPortalCopy(language).webhooks.topicLabels;
+  return labels[trimmed] ?? trimmed;
+}
+
+export type AdminPortalAccessUser = {
+  is_platform_admin: boolean;
+  has_staff: boolean;
+  has_firm: boolean;
+  has_client: boolean;
+};
+
+export function adminPortalAccessLabel(user: AdminPortalAccessUser, language: AppLanguage): string {
+  const u = adminPortalCopy(language).users;
+  const parts: string[] = [];
+  if (user.is_platform_admin) {
+    parts.push(u.portalAccessSuperAdmin);
+  } else if (user.has_staff) {
+    parts.push(u.portalAccessAdminStaff);
+  }
+  if (user.has_firm) {
+    parts.push(u.portalOptions.firm);
+  }
+  if (user.has_client) {
+    parts.push(u.portalOptions.client);
+  }
+  return parts.length > 0 ? parts.join(" · ") : u.portalAccessNone;
+}
+
+export function adminWebhookStatusFilters(language: AppLanguage) {
+  const labels = adminPortalCopy(language).statusLabels;
+  return WEBHOOK_PROCESSING_STATUSES.map((value) => ({
+    value,
+    label: labels[value] ?? value,
+  }));
+}
+
+export function adminWebhookTopicFilters(language: AppLanguage, toolbarAll: string) {
+  return [
+    { value: "", label: toolbarAll },
+    ...WEBHOOK_TOPICS.map((value) => ({ value, label: adminWebhookTopicLabel(value, language) })),
+  ];
 }
 
 export function adminFirmStatusFilters(language: AppLanguage) {

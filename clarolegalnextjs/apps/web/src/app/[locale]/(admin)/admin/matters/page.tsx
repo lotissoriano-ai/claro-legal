@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ActivateQuestionnaire } from "@/components/admin/ActivateQuestionnaire";
 import { AnalyticsExportButton } from "@/components/admin/AnalyticsExportButton";
-import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
+import { AdminActivityDateToolbar } from "@/components/admin/AdminActivityDateToolbar";
+import { ListToolbar } from "@/components/admin/ListToolbar";
+import { readQuery } from "@/components/admin/listQuery";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
@@ -179,11 +181,17 @@ export default async function AdminMattersPage({
   const hasActiveFilters = Boolean(
     q || status || engagement || langFilter || owner || dateFrom || dateTo || createdDays !== 30,
   );
+  const activityDateFilter = Boolean(dateFrom || dateTo);
+  const filterDateField = result.ok ? result.data.filter_date_field ?? "created_at" : "created_at";
+  const filterDateHeader =
+    filterDateField === "updated_at" ? c.cases.colLastUpdated : analyticsCopy.colCreated;
+  const matterFilterDate = (matter: (typeof matters)[number]) =>
+    filterDateField === "updated_at" ? matter.updated_at : matter.created_at;
 
   return (
     <DashboardShell title={c.cases.title} subtitle={c.cases.subtitle} role={adminConsoleRole(me.ok ? me.data : null, locale)} nav={nav}>
       {useQuestionnaireTabs ? (
-        <div className="audit-toolbar" style={{ marginBottom: "0.75rem" }}>
+        <div className="audit-toolbar" role="tablist" aria-label={c.cases.listPanel}>
           <Link
             className={qnaireTab === "pending" ? "btn btn--primary btn--small" : "btn btn--small"}
             href={mattersHref(path, { ...filterBase, qnaire: "pending" })}
@@ -200,87 +208,96 @@ export default async function AdminMattersPage({
           </Link>
         </div>
       ) : null}
-      <ListToolbar
-        path={path}
-        query={q}
-        filter={status}
-        filters={[...STATUSES]}
-        placeholder={c.cases.searchPlaceholderWide}
-        toolbar={toolbar}
-        preserveParams={preserveParams}
-        extraFilters={[
-          {
-            name: "engagement",
-            label: analyticsCopy.engagementFilterLabel,
-            value: engagement,
-            options: [...ENGAGEMENT],
-          },
-          {
-            name: "created_days",
-            label: analyticsCopy.windowFilterLabel,
-            value: String(createdDays),
-            options: [...WINDOWS],
-          },
-          {
-            name: "locale",
-            label: analyticsCopy.localeFilterLabel,
-            value: langFilter,
-            options: [
-              { value: "en", label: "EN" },
-              { value: "es", label: "ES" },
-            ],
-          },
-          {
-            name: "owner",
-            label: c.cases.ownerFilterLabel,
-            value: owner,
-            options: [
-              { value: "individual", label: c.cases.ownerIndividual },
-              { value: "firm", label: c.cases.ownerFirm },
-            ],
-          },
-        ]}
-      />
-
-      <form method="get" action={path} className="admin-filter-row">
-        {preserveParams.map((item) => (
-          <input key={item.name} type="hidden" name={item.name} value={item.value} />
-        ))}
-        <label className="field-label">
-          <span>{c.cases.activityFrom}</span>
-          <input className="field-input" type="date" name="date_from" defaultValue={dateFrom} />
-        </label>
-        <label className="field-label">
-          <span>{c.cases.activityTo}</span>
-          <input className="field-input" type="date" name="date_to" defaultValue={dateTo} />
-        </label>
-        <button type="submit" className="btn btn--primary btn--small">
-          {toolbar.submit}
-        </button>
-      </form>
-
-      <div className="admin-matters-actions">
-        <AnalyticsExportButton
-          label={c.cases.exportCsv}
-          exportingLabel={c.cases.exportCsvBusy}
-          exportPath="/api/admin/matters/export"
-          defaultFilename="claro-cases.csv"
+      <div className="admin-list-filters">
+        <ListToolbar
+          key={`${q}-${status}-${engagement}-${createdDays}-${langFilter}-${owner}-${qnaireTab}`}
+          path={path}
+          query={q}
+          filter={status}
+          filters={[...STATUSES]}
+          placeholder={c.cases.searchPlaceholderWide}
+          toolbar={toolbar}
+          preserveParams={preserveParams}
+          liveFilters
+          extraFilters={[
+            {
+              name: "engagement",
+              label: analyticsCopy.engagementFilterLabel,
+              value: engagement,
+              options: [...ENGAGEMENT],
+            },
+            {
+              name: "created_days",
+              label: analyticsCopy.windowFilterLabel,
+              value: String(createdDays),
+              options: [...WINDOWS],
+            },
+            {
+              name: "locale",
+              label: analyticsCopy.localeFilterLabel,
+              value: langFilter,
+              options: [
+                { value: "en", label: "EN" },
+                { value: "es", label: "ES" },
+              ],
+            },
+            {
+              name: "owner",
+              label: c.cases.ownerFilterLabel,
+              value: owner,
+              options: [
+                { value: "individual", label: c.cases.ownerIndividual },
+                { value: "firm", label: c.cases.ownerFirm },
+              ],
+            },
+          ]}
         />
-        <Link
-          className="btn btn--small"
-          href={mattersHref(path, {
-            ...filterBase,
-            full: showFull ? undefined : "1",
-          })}
-        >
-          {showFull ? c.cases.fullDataHide : c.cases.fullDataShow}
-        </Link>
+
+        <AdminActivityDateToolbar
+          path={path}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          activityFromLabel={c.cases.activityFrom}
+          activityToLabel={c.cases.activityTo}
+          submitLabel={toolbar.submit}
+          hiddenFields={preserveParams}
+        />
+      </div>
+
+      <div className="panel-actions">
         {hasActiveFilters ? (
           <Link className="audit-clear" href={useQuestionnaireTabs ? mattersHref(path, { qnaire: qnaireTab }) : path}>
             {toolbar.clear}
           </Link>
         ) : null}
+        <div className="panel-actions__group">
+          <AnalyticsExportButton
+            label={c.cases.exportCsv}
+            exportingLabel={c.cases.exportCsvBusy}
+            failedLabel={c.cases.exportCsvFailed}
+            exportPath="/api/admin/matters/export"
+            defaultFilename="claro-cases.csv"
+          />
+          <Link
+            className="btn btn--secondary btn--small"
+            href={mattersHref(path, {
+              ...filterBase,
+              full: showFull ? undefined : "1",
+            })}
+          >
+            {showFull ? c.cases.fullDataHide : c.cases.fullDataShow}
+          </Link>
+        </div>
       </div>
+
+      {showFull && result.ok && result.data.data_refreshed_at ? (
+        <p className="audit-meta">
+          {c.cases.dataRefreshedLine(formatCreatedAt(result.data.data_refreshed_at, locale))}
+          {result.data.progress_available === false ? (
+            <> {c.cases.progressSourceUnavailable}</>
+          ) : null}
+        </p>
+      ) : null}
 
       <Panel title={c.cases.listPanel} action={result.ok ? <span className="audit-count">{c.cases.casesCount(result.data.total)}</span> : undefined}>
         {!result.ok ? (
@@ -307,6 +324,7 @@ export default async function AdminMattersPage({
                   <th scope="col">{c.cases.colPortalAccount}</th>
                   <th scope="col">{c.cases.colLawFirm}</th>
                   <th scope="col">{c.cases.colStatus}</th>
+                  {activityDateFilter && !showFull ? <th scope="col">{filterDateHeader}</th> : null}
                   {showFull ? (
                     <>
                       <th scope="col">{analyticsCopy.colProgress}</th>
@@ -314,6 +332,9 @@ export default async function AdminMattersPage({
                       <th scope="col">{analyticsCopy.colLastActivity}</th>
                       <th scope="col">{analyticsCopy.colDocStatus}</th>
                       <th scope="col">{analyticsCopy.colCreated}</th>
+                      {activityDateFilter && filterDateField === "updated_at" ? (
+                        <th scope="col">{c.cases.colLastUpdated}</th>
+                      ) : null}
                     </>
                   ) : null}
                   {canActivate && published ? <th scope="col">{c.cases.colQuestionnaire}</th> : null}
@@ -341,6 +362,9 @@ export default async function AdminMattersPage({
                     <td>
                       <StatusPill value={matter.status} locale={locale} />
                     </td>
+                    {activityDateFilter && !showFull ? (
+                      <td className="audit-when">{formatCreatedAt(matterFilterDate(matter), locale)}</td>
+                    ) : null}
                     {showFull ? (
                       <>
                         <td>
@@ -356,6 +380,9 @@ export default async function AdminMattersPage({
                         <td>{formatCreatedAt(matter.last_activity_at, locale)}</td>
                         <td>{matter.document_generation_status ?? analyticsCopy.progressUnavailable}</td>
                         <td>{formatCreatedAt(matter.created_at, locale)}</td>
+                        {activityDateFilter && filterDateField === "updated_at" ? (
+                          <td className="audit-when">{formatCreatedAt(matter.updated_at, locale)}</td>
+                        ) : null}
                       </>
                     ) : null}
                     {canActivate && published ? (

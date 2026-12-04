@@ -14,13 +14,27 @@ export function localeRedirectTarget(input: AlignInput): AppLanguage | null {
   if (!input.path || input.path.includes("/questionnaire")) {
     return null;
   }
+  const pathLang = languageOf(input.pathLocale);
+  const gateLang =
+    input.initialLocale && input.initialLocale.trim().toLowerCase() === languageOf(input.initialLocale)
+      ? languageOf(input.initialLocale)
+      : null;
+  const userLang =
+    input.userLocale && input.userLocale.trim().toLowerCase() === languageOf(input.userLocale)
+      ? languageOf(input.userLocale)
+      : null;
+
+  // Pre-login gate choice: keep URL locale until profile sync catches up (avoids /es → /en snap on login).
+  if (gateLang && gateLang === pathLang && userLang && userLang !== pathLang) {
+    return null;
+  }
+
   const display = resolveDisplayLocale({
     pathLocale: input.pathLocale,
     userLocale: input.userLocale,
     matterLocale: input.matterLocale,
     initialLocale: input.initialLocale,
   });
-  const pathLang = languageOf(input.pathLocale);
   if (display === pathLang) {
     return null;
   }

@@ -19,9 +19,13 @@ const ACTION_EN: Record<string, string> = {
   "questionnaire_draft.created": "Draft created",
   "draft.question_added": "Question added",
   "draft.question_updated": "Question edited",
+  "draft.question_removed": "Question removed",
   "draft.question_copy_updated": "Label and help edited",
   "draft.questions_reordered": "Questions reordered",
+  "draft.title_updated": "Questionnaire name updated",
   "draft.discarded": "Draft discarded",
+  "entitlement.granted": "Entitlement granted",
+  "commerce.entitlement_granted": "Entitlement granted",
   "customer_approval.granted": "Approved for customers",
   "customer_approval.withdrawn": "Customer approval withdrawn",
   "test_matter.designated": "Test matter designated",
@@ -48,9 +52,13 @@ const ACTION_ES: Record<string, string> = {
   "questionnaire_draft.created": "Borrador creado",
   "draft.question_added": "Pregunta agregada",
   "draft.question_updated": "Pregunta editada",
+  "draft.question_removed": "Pregunta eliminada",
   "draft.question_copy_updated": "Etiqueta y ayuda editadas",
   "draft.questions_reordered": "Preguntas reordenadas",
+  "draft.title_updated": "Nombre del cuestionario actualizado",
   "draft.discarded": "Borrador descartado",
+  "entitlement.granted": "Acceso otorgado",
+  "commerce.entitlement_granted": "Acceso otorgado",
   "customer_approval.granted": "Aprobado para clientes",
   "customer_approval.withdrawn": "Aprobación de clientes retirada",
   "test_matter.designated": "Caso de prueba designado",
@@ -109,6 +117,31 @@ export function formatPortalUtcDate(iso: string, language: AppLanguage): string 
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+}
+
+const REASON_EN: Record<string, string> = {
+  "Carried forward when a new questionnaire version was published.":
+    "Carried forward when a new questionnaire version was published.",
+  "A newer published version replaced this open draft.":
+    "A newer published version replaced this open draft.",
+  "Customer approval is carried forward when a new version is published.":
+    "Customer approval is carried forward when a new version is published.",
+};
+
+const REASON_ES: Record<string, string> = {
+  "Carried forward when a new questionnaire version was published.":
+    "Se conservó al publicar una nueva versión del cuestionario.",
+  "A newer published version replaced this open draft.":
+    "Una versión publicada más reciente reemplazó este borrador abierto.",
+  "Customer approval is carried forward when a new version is published.":
+    "La aprobación para clientes se conserva al publicar una nueva versión.",
+};
+
+export function auditReasonLabel(reason: string, language: AppLanguage): string {
+  const trimmed = reason.trim();
+  if (!trimmed) return reason;
+  const table = pickLang(language, REASON_EN, REASON_ES);
+  return table[trimmed] ?? trimmed;
 }
 
 export function auditFormatTime(iso: string, language: AppLanguage): string {
