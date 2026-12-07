@@ -156,60 +156,33 @@ function WebhookDetailModal({
                 </span>
               </span>
             ) : null}
+            {detail.received_at ? (
+              <span>
+                <span className="webhook-detail-summary__label">{w.colReceived}</span>{" "}
+                <span className="webhook-detail-summary__value">
+                  {formatPortalUtcDate(detail.received_at, lang)}
+                </span>
+              </span>
+            ) : null}
           </div>
-          <section className="modal-section" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
-            <h3>{w.buyerPanel}</h3>
-            <dl className="timeline-meta" style={{ margin: 0, display: "grid", gap: "0.65rem" }}>
+          <dl
+            className="timeline-meta"
+            style={{ margin: "0.75rem 0 0", display: "grid", gap: "0.65rem" }}
+          >
+            <DetailRow label={w.colUserType} highlight>
+              {userTypeLabel}
+            </DetailRow>
+            {email ? (
               <DetailRow label={w.colBuyer} highlight>
-                {email ? (
-                  <>
-                    <span>{email}</span>
-                    {" · "}
-                    <Link className="admin-link" href={`/${locale}/admin/entitlements?q=${encodeURIComponent(email)}`}>
-                      {w.linkEntitlements}
-                    </Link>
-                  </>
-                ) : (
-                  "—"
-                )}
+                <Link
+                  className="admin-link"
+                  href={`/${locale}/admin/entitlements?q=${encodeURIComponent(email)}`}
+                >
+                  {w.linkEntitlements}
+                </Link>
               </DetailRow>
-              <DetailRow label={w.colUserType} highlight>
-                {userTypeLabel}
-              </DetailRow>
-              <DetailRow label={w.colPropelAuth}>
-                <span style={{ fontFamily: "monospace", fontSize: "0.92em", wordBreak: "break-all" }}>
-                  {buyer?.propelauth_user_id ?? "—"}
-                </span>
-              </DetailRow>
-              <DetailRow label={w.colStatus} highlight>
-                <StatusPill value={detail.processing_status} locale={locale} />
-              </DetailRow>
-            </dl>
-          </section>
-          <section className="modal-section">
-            <h3>{w.deliveryPanel}</h3>
-            <dl className="timeline-meta" style={{ margin: 0, display: "grid", gap: "0.65rem" }}>
-              <DetailRow label={w.metaDelivery}>
-                <span style={{ fontFamily: "monospace", fontSize: "0.92em", wordBreak: "break-all" }}>
-                  {detail.delivery_id}
-                </span>
-              </DetailRow>
-              <DetailRow label={w.colOrderId} highlight>
-                {detail.woo_order_id ?? "—"}
-              </DetailRow>
-              <DetailRow label={w.colTopic} highlight>
-                {detail.topic ? adminWebhookTopicLabel(detail.topic, lang) : "—"}
-              </DetailRow>
-              <DetailRow label={w.colReceived}>
-                {detail.received_at ? formatPortalUtcDate(detail.received_at, lang) : "—"}
-              </DetailRow>
-              <DetailRow label={w.metaCorrelation}>
-                <span style={{ fontFamily: "monospace", fontSize: "0.92em", wordBreak: "break-all" }}>
-                  {detail.correlation_request_id ?? "—"}
-                </span>
-              </DetailRow>
-            </dl>
-          </section>
+            ) : null}
+          </dl>
           {detail.last_error_code || detail.last_error_message ? (
             <section className="modal-section">
               <h3>{w.errorPanel}</h3>
