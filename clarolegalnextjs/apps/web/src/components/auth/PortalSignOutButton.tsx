@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useLogoutFunction } from "@propelauth/nextjs/client";
+import { SignOutIcon } from "@/components/icons/UiIcons";
 import { shellCopy } from "@/i18n/shell";
 import { languageOf, type AppLanguage } from "@/lib/locale";
 import { signOutLandingPath } from "@/lib/signIn";
@@ -30,6 +31,7 @@ export function PortalSignOutButton({ language, className = "portal-signout" }: 
 
   return (
     <button type="button" className={className} onClick={() => void signOut()}>
+      <SignOutIcon />
       {label}
     </button>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PortalSignOutButton } from "@/components/auth/PortalSignOutButton";
+import { CartIcon, LifebuoyIcon, MailIcon } from "@/components/icons/UiIcons";
 import type { AppLanguage } from "@/lib/locale";
 import { portalHomeCopy } from "@/modules/m4-locale/copy/portalHome";
 
@@ -18,29 +19,43 @@ export function NoWorkspaceAssigned({
 }: NoWorkspaceAssignedProps) {
   const copy = portalHomeCopy(language).noWorkspace;
   return (
-    <div className="portal-grid">
-      <article className="portal-card portal-card--static">
-        <div className="portal-card-icon portal-card-icon--client" aria-hidden>
+    <section className="panel signin-panel no-workspace">
+      <div className="panel-header no-workspace__header">
+        <div className="portal-card-icon portal-card-icon--client no-workspace__icon" aria-hidden>
           §
         </div>
-        <h2>{copy.title}</h2>
-        <p>{email ? copy.signedInAs(email) : copy.signedInGeneric}</p>
-        <p>{copy.purchaseHint}</p>
-        <p className="timeline-meta" style={{ marginBottom: "1rem" }}>
-          {copy.wrongAccount}
-        </p>
-        <div className="portal-card-actions">
-          {checkoutUrl ? (
-            <a className="btn btn--primary" href={checkoutUrl} rel="noopener noreferrer">
-              {copy.checkout}
-            </a>
-          ) : null}
-          <PortalSignOutButton language={language} className="btn btn--quiet" />
-          <Link className="portal-card-link portal-card-link--solo" href={`/${localePath}/support/access`}>
-            {copy.supportLink} <span aria-hidden>→</span>
-          </Link>
+        <h2 className="signin-title">{copy.title}</h2>
+        <p className="no-workspace__lead">{copy.lead}</p>
+      </div>
+      <div className="panel-body">
+        {email ? (
+          <div className="no-workspace__account">
+            <span className="no-workspace__label">{copy.signedInLabel}</span>
+            <span className="no-workspace__email">
+              <MailIcon />
+              <span>{email}</span>
+            </span>
+          </div>
+        ) : null}
+        <div>
+          <p className="no-workspace__label">{copy.stepsTitle}</p>
+          <p className="no-workspace__steps">{copy.steps}</p>
         </div>
-      </article>
-    </div>
+        {checkoutUrl ? (
+          <a className="btn btn--primary no-workspace__cta" href={checkoutUrl} rel="noopener noreferrer">
+            <CartIcon />
+            {copy.checkout}
+          </a>
+        ) : null}
+        <Link className="no-workspace__support" href={`/${localePath}/support/access`}>
+          <LifebuoyIcon />
+          {copy.supportLink}
+        </Link>
+        <div className="no-workspace__footer">
+          <p>{copy.wrongAccount}</p>
+          <PortalSignOutButton language={language} />
+        </div>
+      </div>
+    </section>
   );
 }

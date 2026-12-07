@@ -95,30 +95,63 @@ a {
   text-align: center;
 }
 
+.portal--home {
+  padding-top: 2rem;
+}
+
 .portal--home .portal-header {
   position: relative;
+  flex-direction: column;
   justify-content: center;
-  margin-bottom: 3rem;
+  gap: 1rem;
+  margin-bottom: 2rem;
 }
 
 .portal--home .portal-header .portal-auth {
   position: absolute;
   top: 0;
-  right: 0;
+  right: -1.25rem;
+}
+
+@media (max-width: 760px) {
+  .portal--home .portal-header .portal-auth {
+    position: static;
+    order: -1;
+    align-self: flex-end;
+  }
+}
+
+.portal--home .portal-header .claro-brand-lockup--auth {
+  width: auto;
+}
+
+.portal--home .portal-auth {
+  padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--white);
 }
 
 .portal--home .portal-hero {
-  margin-left: auto;
-  margin-right: auto;
+  max-width: 36rem;
+  margin: 0 auto 2rem;
+}
+
+.portal--home .portal-hero h1 {
+  font-size: clamp(1.6rem, 3.2vw, 2rem);
+  line-height: 1.2;
+  margin: 0 0 0.6rem;
+  color: var(--navy-900);
 }
 
 .portal--home .portal-hero p {
-  margin-left: auto;
-  margin-right: auto;
+  margin: 0 auto;
+  font-size: 0.92rem;
+  line-height: 1.55;
 }
 
 .portal--home .portal-grid {
-  grid-template-columns: repeat(auto-fit, minmax(280px, 360px));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 340px));
   justify-content: center;
 }
 
@@ -131,16 +164,6 @@ a {
   margin-right: auto;
 }
 
-@media (max-width: 640px) {
-  .portal--home .portal-header {
-    flex-direction: column;
-  }
-
-  .portal--home .portal-header .portal-auth {
-    position: static;
-  }
-}
-
 .portal-auth {
   display: flex;
   align-items: center;
@@ -148,7 +171,122 @@ a {
 }
 
 .portal-auth-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   font-size: 0.85rem;
+  color: var(--slate-600);
+}
+
+.portal-auth svg {
+  flex: 0 0 auto;
+}
+
+/* Home: signed in without a purchase — same card as sign-in. */
+.no-workspace {
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.panel-header.no-workspace__header {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding-top: 1.75rem;
+  padding-bottom: 1.4rem;
+  text-align: center;
+}
+
+.no-workspace__icon {
+  border-radius: 999px;
+}
+
+.no-workspace__lead {
+  margin: 0;
+  max-width: 26rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--slate-600);
+}
+
+.no-workspace__label {
+  display: block;
+  margin: 0 0 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--slate-500);
+}
+
+.no-workspace__account {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--cream-50);
+}
+
+.no-workspace__account .no-workspace__label {
+  margin-bottom: 0.25rem;
+}
+
+.no-workspace__email {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--navy-900);
+  word-break: break-all;
+}
+
+.no-workspace__email svg {
+  flex: 0 0 auto;
+  color: var(--navy-800);
+}
+
+.no-workspace__steps {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.no-workspace__cta,
+.no-workspace__support {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.no-workspace__support {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--navy-800);
+}
+
+.no-workspace__support:hover {
+  text-decoration: underline;
+}
+
+.no-workspace__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.no-workspace__footer p {
+  margin: 0;
+  flex: 1 1 14rem;
+  font-size: 0.82rem;
   color: var(--slate-600);
 }
 
@@ -308,6 +446,16 @@ a {
 .signin-panel .panel-body {
   padding-left: 1.75rem;
   padding-right: 1.75rem;
+}
+
+.signin-panel .panel-header {
+  justify-content: center;
+}
+
+.signin-panel .panel-body > .qa-note,
+.signin-panel .signin-meta {
+  text-align: center;
+  justify-content: center;
 }
 
 .signin-panel .panel-body {
@@ -913,45 +1061,56 @@ a {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.6rem;
+  align-items: stretch;
+  gap: 0.15rem;
 }
 
-.sidebar-footer a,
-.sidebar-signout {
-  display: block;
+.sidebar-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.45rem 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
   font-size: 0.85rem;
   font-weight: 500;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.62);
   text-align: left;
 }
 
-.sidebar-footer a:hover,
+.sidebar-footer-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+}
+
+a.sidebar-footer-row:hover,
 .sidebar-signout:hover {
   color: var(--gold-400);
 }
 
 .sidebar-user {
-  margin: 0;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.72);
-  word-break: break-all;
+  margin-bottom: 0.35rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(168, 192, 216, 0.14);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8rem;
 }
 
-.sidebar-signout-icon {
-  flex: 0 0 auto;
+.sidebar-user-email {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-signout {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
   cursor: pointer;
 }
 

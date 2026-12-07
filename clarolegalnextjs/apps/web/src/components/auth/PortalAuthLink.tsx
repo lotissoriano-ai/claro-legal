@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useUser } from "@propelauth/nextjs/client";
 import { languageOf, type AppLanguage } from "@/lib/locale";
 import { PortalSignOutButton } from "@/components/auth/PortalSignOutButton";
+import { MailIcon } from "@/components/icons/UiIcons";
 
 type PortalAuthLinkProps = {
   /** When the server already confirmed a session (e.g. home `/` with no workspace). */
@@ -26,7 +27,10 @@ export function PortalAuthLink({ serverEmail, language }: PortalAuthLinkProps) {
 
   return (
     <div className="portal-auth">
-      <span className="portal-auth-email">{email}</span>
+      <span className="portal-auth-email">
+        <MailIcon />
+        {email}
+      </span>
       <PortalSignOutButton language={lang} />
     </div>
   );

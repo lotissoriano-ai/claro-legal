@@ -21,6 +21,10 @@ export type PortalHomeCopy = {
     supportLink: string;
     signOut: string;
     wrongAccount: string;
+    lead: string;
+    signedInLabel: string;
+    stepsTitle: string;
+    steps: string;
   };
 };
 
@@ -50,7 +54,7 @@ const EN: PortalHomeCopy = {
     },
   },
   noWorkspace: {
-    title: "No active purchase for this account",
+    title: "No active purchase yet",
     signedInAs: (email) =>
       `You are signed in as ${email}, but we do not see a completed purchase linked to this account yet.`,
     signedInGeneric: "You are signed in, but we do not see a completed purchase linked to this account yet.",
@@ -60,6 +64,10 @@ const EN: PortalHomeCopy = {
     supportLink: "Paid but can't get in?",
     signOut: "Sign out",
     wrongAccount: "Wrong account? Sign out and use the email from your purchase.",
+    lead: "Your account is ready, but there is no completed purchase linked to it yet.",
+    signedInLabel: "Signed in as",
+    stepsTitle: "How to get access",
+    steps: "Go to the Claro store, complete your payment with this same email, then come back here to sign in.",
   },
 };
 
@@ -89,7 +97,7 @@ const ES: PortalHomeCopy = {
     },
   },
   noWorkspace: {
-    title: "No hay compra activa para esta cuenta",
+    title: "Aún no hay una compra activa",
     signedInAs: (email) =>
       `Inició sesión como ${email}, pero aún no vemos una compra completada vinculada a esta cuenta.`,
     signedInGeneric: "Inició sesión, pero aún no vemos una compra completada vinculada a esta cuenta.",
@@ -99,6 +107,10 @@ const ES: PortalHomeCopy = {
     supportLink: "¿Pagó y no puede entrar?",
     signOut: "Cerrar sesión",
     wrongAccount: "¿Cuenta equivocada? Cierre sesión y use el correo de su compra.",
+    lead: "Su cuenta está lista, pero aún no tiene una compra completada vinculada.",
+    signedInLabel: "Sesión iniciada como",
+    stepsTitle: "Cómo obtener acceso",
+    steps: "Vaya a la tienda Claro, complete el pago con este mismo correo y luego regrese aquí para iniciar sesión.",
   },
 };
 

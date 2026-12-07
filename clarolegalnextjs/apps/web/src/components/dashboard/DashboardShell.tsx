@@ -9,6 +9,7 @@ import { languageOf, ShellTopbarLocale, shellCopy } from "@/modules/m4-locale";
 import { useState, type ReactNode } from "react";
 
 import { ClaroBrand } from "@/components/brand/ClaroBrand";
+import { HomeIcon, MailIcon, SignOutIcon } from "@/components/icons/UiIcons";
 import { SectionInfoTip } from "@/components/dashboard/SectionInfoTip";
 import { panelHint } from "@/components/dashboard/panelHints";
 
@@ -115,12 +116,19 @@ export function DashboardShell({
           </nav>
           <div className="sidebar-footer">
             {auth.loading ? null : auth.isLoggedIn ? (
-              <p className="sidebar-user">{auth.user.email}</p>
+              <p className="sidebar-footer-row sidebar-user" title={auth.user.email}>
+                <MailIcon className="sidebar-footer-icon" />
+                <span className="sidebar-user-email">{auth.user.email}</span>
+              </p>
             ) : null}
-            <button type="button" className="sidebar-signout" onClick={signOut}>
-              {shell.nav.signOut}
+            <button type="button" className="sidebar-footer-row sidebar-signout" onClick={signOut}>
+              <SignOutIcon className="sidebar-footer-icon" />
+              <span>{shell.nav.signOut}</span>
             </button>
-            <Link href="/">{shell.nav.portalHome}</Link>
+            <Link className="sidebar-footer-row" href="/">
+              <HomeIcon className="sidebar-footer-icon" />
+              <span>{shell.nav.portalHome}</span>
+            </Link>
           </div>
         </aside>
         <div className="main">
