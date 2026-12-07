@@ -950,9 +950,9 @@ const EN: AdminPortalCopy = {
     retiredVersions: (n) => `${n} older retired version(s)`,
     liveVersion: (n) => `Version ${n}`,
     publishedAt: (when) => ` · published ${when}`,
-    customerApproved: (n) => `Approved for customers (${n})`,
+    customerApproved: (n) => `Live for ${n} case type${n === 1 ? "" : "s"}`,
     syntheticNoApproval: "Synthetic test pack (no customer approval)",
-    notCustomerApproved: "Not customer-approved yet",
+    notCustomerApproved: "Not used for any case type",
     viewLiveVersion: "View live version",
     draftStatusOpen: "Open",
     draftBehind: (base, live) => ` (based on v${base}; live is v${live})`,
@@ -966,8 +966,8 @@ const EN: AdminPortalCopy = {
   },
   viewer: {
     versionChip: (n) => `Version ${n}`,
-    approvedForCustomers: "Approved for customers",
-    notApprovedForCustomers: "Not approved for customers",
+    approvedForCustomers: "Live for client cases",
+    notApprovedForCustomers: "Not used for any case type",
     readIntroPublished:
       "Question flow, in the saved order. A condition decides which questions apply. This version is read-only; create a draft to change it. Clients keep the version they already started.",
     readIntroPublishedCopy:
@@ -1649,9 +1649,9 @@ const ES: AdminPortalCopy = {
     retiredVersions: (n) => `${n} versión(es) retirada(s) anterior(es)`,
     liveVersion: (n) => `Versión ${n}`,
     publishedAt: (when) => ` · publicado ${when}`,
-    customerApproved: (n) => `Aprobado para clientes (${n})`,
+    customerApproved: (n) => `En producción para ${n} tipo${n === 1 ? "" : "s"} de caso`,
     syntheticNoApproval: "Paquete sintético de prueba (sin aprobación de clientes)",
-    notCustomerApproved: "Aún sin aprobación de clientes",
+    notCustomerApproved: "No se usa para ningún tipo de caso",
     viewLiveVersion: "Ver versión en producción",
     draftStatusOpen: "Abierto",
     draftBehind: (base, live) => ` (basado en v${base}; producción es v${live})`,
@@ -1665,8 +1665,8 @@ const ES: AdminPortalCopy = {
   },
   viewer: {
     versionChip: (n) => `Versión ${n}`,
-    approvedForCustomers: "Aprobado para clientes",
-    notApprovedForCustomers: "Sin aprobación de clientes",
+    approvedForCustomers: "En producción para casos de clientes",
+    notApprovedForCustomers: "No se usa para ningún tipo de caso",
     readIntroPublished:
       "Flujo de preguntas, en el orden guardado. Una condición decide qué preguntas aplican. Esta versión es solo lectura; cree un borrador para cambiarla. Los clientes conservan la versión que ya iniciaron.",
     readIntroPublishedCopy:

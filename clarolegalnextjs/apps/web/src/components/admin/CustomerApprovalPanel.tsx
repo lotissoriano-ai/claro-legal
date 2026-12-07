@@ -10,6 +10,19 @@ type Approval = {
   approved_at: string;
 };
 
+function formatApiErrors(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => {
+    if (typeof item === "string") return item;
+    if (item && typeof item === "object" && "field" in item) {
+      const field = String((item as { field?: string }).field ?? "field");
+      const code = String((item as { code?: string }).code ?? "").replaceAll("_", " ").toLowerCase();
+      return code ? `${field}: ${code}` : field;
+    }
+    return "This value is not valid.";
+  });
+}
+
 async function post(path: string, body: unknown) {
   const response = await fetch(`/api/admin/case/${path}`, {
     method: "POST",
@@ -20,9 +33,19 @@ async function post(path: string, body: unknown) {
   return { ok: response.ok, payload };
 }
 
+/** Case API expects NY (uppercase) and uncontested_divorce (lowercase snake_case). */
+function normalizeApprovalFields(jurisdiction: string, matterType: string, reason: string) {
+  return {
+    jurisdiction_code: jurisdiction.trim().toUpperCase(),
+    matter_type_code: matterType.trim().toLowerCase().replace(/\s+/g, "_"),
+    reason: reason.trim(),
+  };
+}
+
 /**
- * Customers can start only an approved published version for their jurisdiction
- * and matter type. Synthetic versions cannot be approved; the server enforces it too.
+ * Assigns this questionnaire to cases of a jurisdiction and matter type; those
+ * cases get its latest published version. Synthetic versions cannot be assigned;
+ * the server enforces it too.
  */
 export function CustomerApprovalPanel({
   locale,
@@ -42,31 +65,43 @@ export function CustomerApprovalPanel({
   const [matterType, setMatterType] = useState("uncontested_divorce");
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
+  const reasonOk = reason.trim().length >= 5;
+
+  function showFailure(payload: { error?: { message?: string; field_errors?: unknown } }, fallback: string) {
+    const errors = formatApiErrors(payload?.error?.field_errors);
+    setFieldErrors(errors);
+    const detail = errors.length ? errors.join(" ") : null;
+    setMessage(detail ?? payload?.error?.message ?? fallback);
+  }
 
   async function approve() {
     setPending(true);
     setMessage(null);
-    const result = await post(`questionnaire-versions/${versionId}/customer-approvals`, {
-      jurisdiction_code: jurisdiction.trim(),
-      matter_type_code: matterType.trim(),
-      reason: reason.trim(),
-    });
+    setFieldErrors([]);
+    const body = normalizeApprovalFields(jurisdiction, matterType, reason);
+    const result = await post(`questionnaire-versions/${versionId}/customer-approvals`, body);
     setPending(false);
     if (!result.ok) {
-      setMessage(result.payload?.error?.message ?? f.customerApproval.approveFailed);
+      showFailure(result.payload, f.customerApproval.approveFailed);
       return;
     }
     window.location.reload();
   }
 
   async function withdraw(approvalId: string) {
+    if (!reasonOk) {
+      setMessage("Enter an audit reason of at least 5 characters before withdrawing.");
+      return;
+    }
     setPending(true);
     setMessage(null);
+    setFieldErrors([]);
     const result = await post(`customer-approvals/${approvalId}/withdraw`, { reason: reason.trim() });
     setPending(false);
     if (!result.ok) {
-      setMessage(result.payload?.error?.message ?? f.customerApproval.withdrawFailed);
+      showFailure(result.payload, f.customerApproval.withdrawFailed);
       return;
     }
     window.location.reload();
@@ -94,7 +129,7 @@ export function CustomerApprovalPanel({
                     <span>
                       {item.jurisdiction_code} · {item.matter_type_code}
                     </span>
-                    <button className="btn" type="button" disabled={pending} onClick={() => withdraw(item.approval_id)}>
+                    <button className="btn" type="button" disabled={pending || !reasonOk} onClick={() => withdraw(item.approval_id)}>
                       {f.customerApproval.withdraw}
                     </button>
                   </li>
@@ -103,21 +138,28 @@ export function CustomerApprovalPanel({
             )}
             <label>
               {f.customerApproval.jurisdiction}
-              <input value={jurisdiction} onChange={(event) => setJurisdiction(event.target.value)} />
+              <input value={jurisdiction} onChange={(event) => setJurisdiction(event.target.value)} placeholder="NY" />
             </label>
             <label>
               {f.customerApproval.matterType}
-              <input value={matterType} onChange={(event) => setMatterType(event.target.value)} />
+              <input
+                value={matterType}
+                onChange={(event) => setMatterType(event.target.value)}
+                placeholder="uncontested_divorce"
+              />
             </label>
             <label>
               {f.customerApproval.reasonAudit}
-              <input value={reason} onChange={(event) => setReason(event.target.value)} />
+              <input value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} />
             </label>
+            <p className="qa-note">
+              Client cases are currently <strong>NY</strong> · <strong>uncontested_divorce</strong>. The audit reason needs at least 5 characters.
+            </p>
             <div className="qv-actions">
               <button
                 className="btn btn--primary"
                 type="button"
-                disabled={pending || reason.trim().length < 5}
+                disabled={pending || !reasonOk}
                 onClick={approve}
               >
                 {pending ? f.customerApproval.approving : f.customerApproval.approve}
@@ -126,6 +168,13 @@ export function CustomerApprovalPanel({
           </>
         )}
         {message ? <p className="qv-warning">{message}</p> : null}
+        {fieldErrors.length > 1 ? (
+          <ul className="qv-warning">
+            {fieldErrors.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </section>
   );

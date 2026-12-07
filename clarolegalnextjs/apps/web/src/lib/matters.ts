@@ -15,6 +15,7 @@ export type ClientMatter = {
   preferred_locale: string | null;
   package_name: string;
   firm_name: string | null;
+  progress_percent?: number | null;
 };
 
 export type MatterListResult =

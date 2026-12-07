@@ -4,7 +4,11 @@ import { pickLang } from "./pick";
 /** Case API + engine validation codes (questionnaire fields). */
 const QUESTIONNAIRE: Record<AppLanguage, Record<string, string>> = {
   en: {
-    REQUIRED: "Please complete this field.",
+    REQUIRED: "This question is required. Please enter your answer.",
+    REQUIRED_CHOICE: "This question is required. Please choose an answer.",
+    REQUIRED_MULTI: "This question is required. Select at least one option.",
+    REQUIRED_DATE: "This question is required. Please enter a date.",
+    REQUIRED_NUMBER: "This question is required. Please enter a number.",
     TOO_LONG: "Shorten this answer.",
     TOO_SHORT: "Add a little more detail.",
     INVALID_EMAIL: "Enter an email address like name@example.com.",
@@ -31,7 +35,11 @@ const QUESTIONNAIRE: Record<AppLanguage, Record<string, string>> = {
     REVIEW: "Please review this answer.",
   },
   es: {
-    REQUIRED: "Complete este campo.",
+    REQUIRED: "Esta pregunta es obligatoria. Escriba su respuesta.",
+    REQUIRED_CHOICE: "Esta pregunta es obligatoria. Elija una respuesta.",
+    REQUIRED_MULTI: "Esta pregunta es obligatoria. Seleccione al menos una opción.",
+    REQUIRED_DATE: "Esta pregunta es obligatoria. Ingrese una fecha.",
+    REQUIRED_NUMBER: "Esta pregunta es obligatoria. Ingrese un número.",
     TOO_LONG: "Acorte esta respuesta.",
     TOO_SHORT: "Agregue un poco más de detalle.",
     INVALID_EMAIL: "Ingrese un correo como nombre@ejemplo.com.",

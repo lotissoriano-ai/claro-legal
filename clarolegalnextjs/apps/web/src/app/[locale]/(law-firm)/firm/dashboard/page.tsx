@@ -39,7 +39,7 @@ export default async function FirmDashboardPage({
         <div className="portal-split">
           <Panel
             title={f.dashboard.panelAttention}
-            action={attention ? <StatusPill value={attention.status} locale={locale} /> : undefined}
+            action={attention ? <StatusPill value={attention.status} locale={locale} percent={attention.progress_percent} /> : undefined}
           >
             {attention ? (
               <>

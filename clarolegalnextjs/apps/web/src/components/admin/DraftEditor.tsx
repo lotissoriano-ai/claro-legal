@@ -1,17 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IconButton } from "@/components/admin/IconButton";
 import {
   answerTypeLabel,
-  formMappingSummary,
   languageOf,
   questionHasBranching,
   readableKey,
   requiredSummary,
   textOf,
   visibilitySummary,
-  type FormCoverageRow,
   type Language,
 } from "@/components/admin/questionnaireText";
 import type { DraftQuestion, QuestionnaireDraft, RuleValue } from "@/lib/admin";
@@ -181,6 +179,12 @@ function formatFieldErrors(raw: unknown): string[] {
   });
 }
 
+function placementNotice(payload: { auto_placed?: string[] }, questionLabel: (key: string) => string): string | null {
+  const placed = payload.auto_placed ?? [];
+  if (placed.length === 0) return null;
+  return `Placed after the question they depend on: ${placed.map(questionLabel).join("; ")}.`;
+}
+
 async function postDraft(path: string, body: unknown, idempotencyKey?: string) {
   const headers: Record<string, string> = { "content-type": "application/json", "x-claro-csrf": "1" };
   if (idempotencyKey) headers["idempotency-key"] = idempotencyKey;
@@ -237,50 +241,30 @@ export function DraftEditor({
         .map((key) => ({ question: questionMap.get(key)!, stepKey: "flow" })),
     [orderKeys, questionMap],
   );
-  const [formCoverage, setFormCoverage] = useState<Record<string, FormCoverageRow> | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    void fetch("/admin/questionnaire-form-coverage.json")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => {
-        if (!cancelled && payload && typeof payload === "object" && !Array.isArray(payload)) {
-          setFormCoverage(payload as Record<string, FormCoverageRow>);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
   const [language, setLanguage] = useState<Language>(languageOf(locale));
   const de = adminQuestionnaireCopy(language);
   const [branchingOnly, setBranchingOnly] = useState(false);
-  const [hideWebsitePrequal, setHideWebsitePrequal] = useState(true);
+  const [hideWebsitePrequal, setHideWebsitePrequal] = useState(false);
   const [listSearch, setListSearch] = useState("");
-  const isWebsitePrequal = useCallback(
-    (key: string) => key.startsWith("wp_") || formCoverage?.[key]?.screenshot === "website_prequal",
-    [formCoverage],
-  );
   const listFlow = useMemo(() => {
     let items = flow;
     if (hideWebsitePrequal) {
-      items = items.filter((item) => !isWebsitePrequal(item.question.key));
+      items = items.filter((item) => !item.question.key.startsWith("wp_"));
     }
     if (branchingOnly) {
-      items = items.filter((item) => questionHasBranching(item.question.visibility, formCoverage?.[item.question.key]));
+      items = items.filter((item) => questionHasBranching(item.question.visibility));
     }
     return items;
-  }, [branchingOnly, flow, formCoverage, hideWebsitePrequal, isWebsitePrequal]);
+  }, [branchingOnly, flow, hideWebsitePrequal]);
   const searchedFlow = useMemo(() => {
     const needle = listSearch.trim().toLowerCase();
     if (!needle) return listFlow;
     return listFlow.filter((item) => {
       const label = textOf(item.question.label, language, item.question.key).toLowerCase();
       const key = item.question.key.toLowerCase();
-      const shot = (formCoverage?.[item.question.key]?.screenshot ?? "").toLowerCase();
-      return label.includes(needle) || key.includes(needle) || shot.includes(needle);
+      return label.includes(needle) || key.includes(needle);
     });
-  }, [formCoverage, language, listFlow, listSearch]);
+  }, [language, listFlow, listSearch]);
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -302,6 +286,7 @@ export function DraftEditor({
   const pageStart = safePage * QUESTIONS_PAGE_SIZE;
   const pageItems = searchedFlow.slice(pageStart, pageStart + QUESTIONS_PAGE_SIZE);
   const listPageStorageKey = `claro-draft-qpage-${draft.id}`;
+  const noticeStorageKey = `claro-draft-notice-${draft.id}`;
   const [questionKey, setQuestionKey] = useState("");
   const [answerType, setAnswerType] = useState(draft.answer_types[0]?.code ?? "short_text");
   const [labelEn, setLabelEn] = useState("");
@@ -330,6 +315,10 @@ export function DraftEditor({
   const open = draft.status === "open";
   const base = `/api/admin/case/drafts/${draft.id}`;
   const editingItem = flow.find((item) => item.question.key === editing) ?? null;
+  const labelOfKey = (key: string) => {
+    const question = questionMap.get(key);
+    return question ? textOf(question.label, language, readableKey(key)) : readableKey(key);
+  };
 
   function show(
     payload: { error?: { message?: string; field_errors?: unknown } },
@@ -421,7 +410,12 @@ export function DraftEditor({
       if (Number.isFinite(parsed) && parsed >= 0) setListPage(parsed);
       sessionStorage.removeItem(listPageStorageKey);
     }
-  }, [listPageStorageKey]);
+    const notice = sessionStorage.getItem(noticeStorageKey);
+    if (notice) {
+      sessionStorage.removeItem(noticeStorageKey);
+      setMessage(notice);
+    }
+  }, [listPageStorageKey, noticeStorageKey]);
 
   useEffect(() => {
     if (listPage >= pageCount) setListPage(Math.max(0, pageCount - 1));
@@ -554,6 +548,8 @@ export function DraftEditor({
       show(result.payload, editing ? "The question could not be saved." : "The question could not be added.");
       return;
     }
+    const notice = placementNotice(result.payload, (key) => (key === question.key ? labelEn.trim() || key : labelOfKey(key)));
+    if (notice) sessionStorage.setItem(noticeStorageKey, notice);
     if (compose && !editing) {
       window.location.assign(`/${locale}/admin/questionnaires/drafts/${draft.id}`);
       return;
@@ -609,6 +605,7 @@ export function DraftEditor({
         revision?: number;
         pack?: QuestionnaireDraft["pack"];
         order_warnings?: string[];
+        auto_placed?: string[];
       };
       if (payload.pack && typeof payload.revision === "number") {
         revisionRef.current = payload.revision;
@@ -617,14 +614,12 @@ export function DraftEditor({
         changeListPage(keepPage);
         setPositionEditKey(null);
         const warnings = payload.order_warnings ?? [];
+        const notice = placementNotice(payload, labelOfKey);
+        setErrors(warnings);
         if (warnings.length > 0) {
-          setErrors(warnings);
-          setMessage(
-            "Order saved. Some questions now appear before others they depend on. Fix those rules or order before you publish.",
-          );
+          setMessage(`Order saved${notice ? `. ${notice}` : "."} Fix the items below before you publish.`);
         } else {
-          setErrors([]);
-          setMessage("Question order saved.");
+          setMessage(notice ? `Question order saved. ${notice}` : "Question order saved.");
         }
         scrollToFeedback.current = true;
         return;
@@ -722,7 +717,8 @@ export function DraftEditor({
     window.location.assign(`/${locale}/admin/questionnaires`);
   }
 
-  const earlier = flow.slice(0, editingItem ? flow.indexOf(editingItem) : flow.length).filter((item) => {
+  const earlier = flow.filter((item) => {
+    if (editingItem && item.question.key === editingItem.question.key) return false;
     const spec = draft.answer_types.find((type) => type.code === item.question.type);
     return spec?.accepts_answer;
   });
@@ -873,7 +869,7 @@ export function DraftEditor({
             if (event.target.checked) setKeepVisibility(false);
           }}
         />
-        This question depends on an earlier answer
+        Show this question only when another answer matches
       </label>
       ) : null}
       {!copyOnly && keepVisibility && !useFollow ? (
@@ -881,8 +877,11 @@ export function DraftEditor({
       ) : null}
       {!copyOnly && useFollow ? (
         <div className="qa-follow">
+          <p className="qa-note">
+            Clients only see this question when the answer below matches. If that question comes later in the list, this one is placed right after it automatically.
+          </p>
           <label>
-            Earlier question
+            Depends on question
             <select value={follow.question} onChange={(event) => setFollow({ ...follow, question: event.target.value })}>
               <option value="">Choose a question</option>
               {earlier.map((item) => (
@@ -1070,10 +1069,8 @@ export function DraftEditor({
           {flow.length === 0 ? (
             <p className="qa-note">{copyOnly ? "This draft has no questions yet." : "No questions yet."}</p>
           ) : null}
-          {formCoverage ? (
+          {branchingOnly || listSearch.trim() ? (
             <p className="qa-note">
-              {/* Form mapping loaded for {Object.keys(formCoverage).length} workbook keys (screenshots + court forms).*/}
-            {/*  {hideWebsitePrequal ? ` Workbook list: ${listFlow.length} questions.` : null}*/}
               {branchingOnly ? " Branching filter on." : null}
               {listSearch.trim() ? ` Search matches ${searchedFlow.length} of ${listFlow.length}.` : null}
             </p>
@@ -1097,7 +1094,6 @@ export function DraftEditor({
           >
             {pageItems.map((item) => {
               const globalIndex = flow.findIndex((entry) => entry.question.key === item.question.key);
-              const coverageLine = formMappingSummary(formCoverage?.[item.question.key]);
               return (
               <li
                 key={item.question.key}
@@ -1175,7 +1171,6 @@ export function DraftEditor({
                   </span>
                   <span className="qa-question-meta">
                     {answerTypeLabel(item.question.type)} · {requiredSummary(item.question.required)} · {visibilitySummary(item.question.visibility)}
-                    {coverageLine ? ` · ${coverageLine}` : null}
                   </span>
                 </button>
                 {open ? (

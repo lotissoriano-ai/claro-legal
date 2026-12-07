@@ -30,7 +30,7 @@ export function CaseOverview({
 
   return (
     <>
-      <Panel title={clientLabel(matter)} action={<StatusPill value={matter.status} locale={locale} />}>
+      <Panel title={clientLabel(matter)} action={<StatusPill value={matter.status} locale={locale} percent={matter.progress_percent} />}>
         <dl className="fact-grid">
           {facts.map(([label, value]) => (
             <div key={label}>
