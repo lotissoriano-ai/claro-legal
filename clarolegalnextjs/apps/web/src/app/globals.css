@@ -3028,8 +3028,29 @@ textarea.qn-input {
 .modal--wide { width: min(40rem, 100%); }
 .modal-section { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .modal-section h3 { margin: 0 0 0.45rem; font-size: 0.95rem; color: var(--navy-900); }
-.modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.modal-header h2 { margin: 0; font-size: 1.15rem; color: var(--navy-900); }
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.modal-close {
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--slate-600);
+}
+.modal-close:hover {
+  color: var(--navy-900);
+}
+.modal-header h2 { margin: 0; font-size: 1.15rem; color: var(--navy-900); flex: 1; min-width: 0; }
 .modal-header h2.modal-title--lead {
   font-size: 1.35rem;
   font-weight: 700;
