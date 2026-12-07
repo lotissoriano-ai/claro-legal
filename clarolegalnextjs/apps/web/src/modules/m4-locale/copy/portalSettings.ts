@@ -16,6 +16,7 @@ export type PortalSettingsCopy = {
   communicationLead: string;
   communicationComingSoon: string;
   communicationPrivacy: string;
+  communicationSoonBadge: string;
 };
 
 const EN: PortalSettingsCopy = {
@@ -42,6 +43,7 @@ const EN: PortalSettingsCopy = {
     "Preference controls are not available in this build yet. You will be able to opt in and choose channels without putting case details in messages.",
   communicationPrivacy:
     "When live, messages will only include a generic note and a link to sign in—never questionnaire answers or document contents.",
+  communicationSoonBadge: "Coming soon",
 };
 
 const ES: PortalSettingsCopy = {
@@ -68,6 +70,7 @@ const ES: PortalSettingsCopy = {
     "Los controles de preferencias aún no están disponibles en esta versión. Podrá optar por canal sin incluir detalles del caso en los mensajes.",
   communicationPrivacy:
     "Cuando estén activas, los mensajes solo incluirán una nota genérica y un enlace para iniciar sesión, nunca respuestas del cuestionario ni documentos.",
+  communicationSoonBadge: "Próximamente",
 };
 
 export function portalSettingsCopy(language: AppLanguage): PortalSettingsCopy {

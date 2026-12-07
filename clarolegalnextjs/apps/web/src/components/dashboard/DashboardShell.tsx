@@ -154,11 +154,12 @@ type StatCardProps = {
   hint?: string;
   /** Visible caption under the value (tooltips use `hint` only). */
   detail?: string;
+  variant?: "default" | "kpi" | "highlight";
 };
 
-export function StatCard({ label, value, hint, detail }: StatCardProps) {
+export function StatCard({ label, value, hint, detail, variant = "default" }: StatCardProps) {
   return (
-    <div className="stat-card">
+    <div className={`stat-card${variant !== "default" ? ` stat-card--${variant}` : ""}`}>
       <div className="stat-label stat-label-row">
         <span>{label}</span>
         {hint ? <SectionInfoTip text={hint} label={label} /> : null}

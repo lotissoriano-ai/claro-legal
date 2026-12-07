@@ -1,6 +1,10 @@
 import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
-import { PortalAccountPanel, PortalCommunicationPanel } from "@/components/portal/PortalSettingsSections";
+import {
+  PortalAccountPanel,
+  PortalCommunicationPanel,
+  PortalSettingsGrid,
+} from "@/components/portal/PortalSettingsSections";
 import { loadMatterList } from "@/lib/matters";
 import { firmNav } from "@/lib/portalNav";
 import { adminRouteLanguage, firmCopyForRoute, portalSettingsCopy } from "@/modules/m4-locale";
@@ -77,12 +81,14 @@ export default async function FirmAccountPage({
           </div>
         </Panel>
       ) : null}
-      <Panel title={s.accountPanel}>
-        <PortalAccountPanel locale={locale} />
-      </Panel>
-      <Panel title={s.communicationPanel}>
-        <PortalCommunicationPanel locale={locale} />
-      </Panel>
+      <PortalSettingsGrid>
+        <Panel title={s.accountPanel}>
+          <PortalAccountPanel locale={locale} />
+        </Panel>
+        <Panel title={s.communicationPanel}>
+          <PortalCommunicationPanel locale={locale} />
+        </Panel>
+      </PortalSettingsGrid>
     </DashboardShell>
   );
 }

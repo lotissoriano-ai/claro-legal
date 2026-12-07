@@ -1,9 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useUser } from "@propelauth/nextjs/client";
 import { roleLabel } from "@/components/admin/staffRoles";
 import { languageOf, portalSettingsCopy } from "@/modules/m4-locale";
+
+export function PortalSettingsGrid({ children }: { children: ReactNode }) {
+  return <div className="portal-settings"><div className="portal-settings__grid">{children}</div></div>;
+}
 
 export function PortalAccountPanel({
   locale,
@@ -20,25 +25,33 @@ export function PortalAccountPanel({
   const email = emailOverride ?? auth.user?.email ?? null;
 
   return (
-    <div className="signin-form">
-      <dl className="fact-grid" style={{ margin: 0 }}>
-        <div>
+    <div className="portal-settings-account">
+      <dl className="portal-settings-fields">
+        <div className="portal-settings-field portal-settings-field--wide">
           <dt>{s.accountEmailLabel}</dt>
-          <dd>{email?.trim() || s.accountNoEmail}</dd>
+          <dd className="portal-settings-value">{email?.trim() || s.accountNoEmail}</dd>
         </div>
         {staffRoles && staffRoles.length > 0 ? (
-          <div>
+          <div className="portal-settings-field">
             <dt>{s.accountStaffRolesLabel}</dt>
-            <dd>{staffRoles.map((r) => roleLabel(r, undefined, lang)).join(", ")}</dd>
+            <dd>
+              <ul className="portal-settings-tags">
+                {staffRoles.map((r) => (
+                  <li key={r} className="portal-settings-tag">
+                    {roleLabel(r, undefined, lang)}
+                  </li>
+                ))}
+              </ul>
+            </dd>
           </div>
         ) : null}
       </dl>
-      <p className="timeline-meta" style={{ margin: "0.75rem 0 0" }}>
-        {s.accountPasswordLead}{" "}
-        <Link className="admin-link" href={`/${locale}/forgot-password`}>
+      <div className="portal-settings-actions">
+        <p className="portal-settings-note">{s.accountPasswordLead}</p>
+        <Link className="btn btn--small" href={`/${locale}/forgot-password`}>
           {s.accountPasswordLink}
         </Link>
-      </p>
+      </div>
     </div>
   );
 }
@@ -46,16 +59,13 @@ export function PortalAccountPanel({
 export function PortalCommunicationPanel({ locale }: { locale: string }) {
   const s = portalSettingsCopy(languageOf(locale));
   return (
-    <div className="signin-form">
-      <p className="timeline-meta" style={{ margin: 0 }}>
-        {s.communicationLead}
-      </p>
-      <p className="timeline-meta" style={{ margin: "0.65rem 0 0" }}>
-        <strong>{s.communicationComingSoon}</strong>
-      </p>
-      <p className="timeline-meta" style={{ margin: "0.65rem 0 0" }}>
-        {s.communicationPrivacy}
-      </p>
+    <div className="portal-settings-notify">
+      <p className="portal-settings-lead">{s.communicationLead}</p>
+      <div className="portal-settings-callout">
+        <span className="portal-settings-badge">{s.communicationSoonBadge}</span>
+        <p>{s.communicationComingSoon}</p>
+      </div>
+      <p className="portal-settings-footnote">{s.communicationPrivacy}</p>
     </div>
   );
 }

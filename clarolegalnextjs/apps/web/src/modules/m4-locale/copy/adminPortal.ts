@@ -115,6 +115,7 @@ export type AdminPortalCopy = {
     casePackagePanel: string;
     staffRolesPanel: string;
     breakdownEmpty: string;
+    breakdownSectionTitle: string;
   };
   users: PageShell & {
     directory: string;
@@ -682,6 +683,7 @@ const EN: AdminPortalCopy = {
     casePackagePanel: "Cases by package",
     staffRolesPanel: "Active staff by role",
     breakdownEmpty: "No rows to show.",
+    breakdownSectionTitle: "Breakdowns",
   },
   users: {
     title: "Users",
@@ -1379,6 +1381,7 @@ const ES: AdminPortalCopy = {
     casePackagePanel: "Casos por paquete",
     staffRolesPanel: "Personal activo por rol",
     breakdownEmpty: "No hay filas que mostrar.",
+    breakdownSectionTitle: "Desgloses",
   },
   users: {
     title: "Usuarios",

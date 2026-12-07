@@ -87,14 +87,14 @@ export default async function AdminEntitlementsPage({
     <DashboardShell title={c.entitlements.title} subtitle={c.entitlements.subtitle} role={adminConsoleRole(me.ok ? me.data : null, locale)} nav={nav}>
       <div className="audit-toolbar">
         <Link
-          className={tab === "active" ? "btn btn--primary btn--small" : "btn btn--small"}
+          className={tab === "active" ? "btn btn--small" : "btn btn--small btn--tab"}
           href={entitlementsPath(path, "active", q, audience, dateFrom, dateTo)}
           aria-current={tab === "active" ? "page" : undefined}
         >
           {c.entitlements.tabActive}
         </Link>
         <Link
-          className={tab === "revoked" ? "btn btn--primary btn--small" : "btn btn--small"}
+          className={tab === "revoked" ? "btn btn--small" : "btn btn--small btn--tab"}
           href={entitlementsPath(path, "revoked", q, audience, dateFrom, dateTo)}
           aria-current={tab === "revoked" ? "page" : undefined}
         >

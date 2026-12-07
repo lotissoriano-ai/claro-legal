@@ -57,7 +57,7 @@ export function AnalyticsExportButton({
 
   return (
   <span className="export-action">
-    <button type="button" className="btn btn--secondary btn--small" disabled={busy} onClick={() => void exportCsv()}>
+    <button type="button" className="btn btn--small" disabled={busy} onClick={() => void exportCsv()}>
       {busy ? exportingLabel : label}
     </button>
     {failed && failedLabel ? (

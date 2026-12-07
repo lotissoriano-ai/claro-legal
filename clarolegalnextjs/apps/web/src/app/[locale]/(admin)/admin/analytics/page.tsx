@@ -69,62 +69,83 @@ export default async function AdminAnalyticsPage({
       role={adminConsoleRole(me.data, locale)}
       nav={nav}
     >
-      <Panel title={c.analytics.engagementPanel}>
-        <div className="stats-grid stats-grid--analytics-kpis">
-          <StatCard label={c.analytics.started} value={String(engagementCounts.started)} hint={c.analytics.startedHint} />
-          <StatCard label={c.analytics.notStarted} value={String(engagementCounts.not_started)} hint={c.analytics.notStartedHint} />
-          <StatCard label={c.analytics.openCases} value={String(engagementCounts.open)} hint={c.analytics.openCasesHint} />
-          <StatCard label={c.analytics.completeCases} value={String(engagementCounts.complete)} hint={c.analytics.completeCasesHint} />
-          <StatCard label={c.analytics.otherStatus} value={String(engagementCounts.other)} hint={c.analytics.otherStatusHint} />
-        </div>
-      </Panel>
-
-      <div className="admin-breakdown-grid admin-breakdown-grid--single-row">
-        <Panel title={c.analytics.ownerPanel}>
-          <AnalyticsBreakdown
-            empty={empty}
-            items={[
-              { key: c.analytics.ownerIndividual, count: owners.individual },
-              { key: c.analytics.ownerFirm, count: owners.firm },
-              { key: c.analytics.ownerUnassigned, count: owners.unassigned },
-            ]}
+      <div className="analytics-page">
+        <section className="analytics-overview" aria-label={c.analytics.scopePanel}>
+          <StatCard
+            variant="kpi"
+            label={c.stats.cases}
+            value={String(summary.matters)}
+            hint={c.stats.casesHintDb}
           />
-        </Panel>
-        <Panel title={c.analytics.localePanel}>
-          <AnalyticsBreakdown empty={c.analytics.localeNone} items={recordToItems(summary.matters_by_locale)} />
-        </Panel>
-        <Panel title={c.analytics.jurisdictionPanel}>
-          <AnalyticsBreakdown empty={empty} items={recordToItemsByCount(summary.matters_by_jurisdiction)} />
-        </Panel>
-        <Panel title={c.analytics.matterTypePanel}>
-          <AnalyticsBreakdown empty={empty} items={recordToItemsByCount(summary.matters_by_type)} />
-        </Panel>
-        <Panel title={c.analytics.casePackagePanel}>
-          <AnalyticsBreakdown empty={empty} items={recordToItemsByCount(summary.matters_by_package)} />
-        </Panel>
-        <Panel title={c.analytics.staffRolesPanel}>
-          <AnalyticsBreakdown empty={empty} items={recordToItems(summary.staff_by_role)} />
-        </Panel>
-      </div>
+          <StatCard variant="kpi" label={c.stats.users} value={String(summary.users)} hint={c.stats.usersHintDb} />
+          <StatCard variant="kpi" label={c.stats.firms} value={String(summary.firms)} hint={c.stats.firmsHintDb} />
+          <StatCard
+            variant="kpi"
+            label={c.stats.entitlements}
+            value={String(summary.entitlements)}
+            hint={c.stats.entitlementsHintDb}
+          />
+        </section>
 
-      {summary.matters_recent ? (
-        <Panel title={c.analytics.recentPanel} hint={c.analytics.recentPanelHint}>
-          <div className="stats-grid stats-grid--analytics-recent">
-            <StatCard
-              label={c.analytics.recentTab7}
-              value={String(summary.matters_recent.last_7_days)}
-              hint={c.analytics.recentTab7Hint}
-              detail={c.analytics.recentCaption7(summary.matters_recent.last_7_days)}
+        <div className="analytics-page__primary">
+          <Panel title={c.analytics.engagementPanel} hint={c.analytics.engagementSubtitle}>
+            <div className="stats-grid stats-grid--analytics-kpis">
+              <StatCard
+                label={c.analytics.notStarted}
+                value={String(engagementCounts.not_started)}
+                hint={c.analytics.notStartedHint}
+              />
+              <StatCard
+                label={c.analytics.openCases}
+                value={String(engagementCounts.open)}
+                hint={c.analytics.openCasesHint}
+              />
+              <StatCard
+                label={c.analytics.completeCases}
+                value={String(engagementCounts.complete)}
+                hint={c.analytics.completeCasesHint}
+              />
+            </div>
+          </Panel>
+
+          {summary.matters_recent ? (
+            <Panel title={c.analytics.recentPanel} hint={c.analytics.recentPanelHint}>
+              <div className="stats-grid stats-grid--analytics-recent">
+                <StatCard
+                  label={c.analytics.recentTab7}
+                  value={String(summary.matters_recent.last_7_days)}
+                  hint={c.analytics.recentTab7Hint}
+                  detail={c.analytics.recentCaption7(summary.matters_recent.last_7_days)}
+                />
+                <StatCard
+                  label={c.analytics.recentTab30}
+                  value={String(summary.matters_recent.last_30_days)}
+                  hint={c.analytics.recentTab30Hint}
+                  detail={c.analytics.recentCaption30(summary.matters_recent.last_30_days)}
+                />
+              </div>
+            </Panel>
+          ) : null}
+        </div>
+
+        <div className="admin-breakdown-grid admin-breakdown-grid--analytics">
+          <Panel title={c.analytics.ownerPanel}>
+            <AnalyticsBreakdown
+              empty={empty}
+              items={[
+                { key: c.analytics.ownerIndividual, count: owners.individual },
+                { key: c.analytics.ownerFirm, count: owners.firm },
+              ]}
             />
-            <StatCard
-              label={c.analytics.recentTab30}
-              value={String(summary.matters_recent.last_30_days)}
-              hint={c.analytics.recentTab30Hint}
-              detail={c.analytics.recentCaption30(summary.matters_recent.last_30_days)}
-            />
-          </div>
-        </Panel>
-      ) : null}
+          </Panel>
+          <Panel title={c.analytics.matterTypePanel}>
+            <AnalyticsBreakdown empty={empty} items={recordToItemsByCount(summary.matters_by_type)} />
+          </Panel>
+          <Panel title={c.analytics.staffRolesPanel}>
+            <AnalyticsBreakdown empty={empty} items={recordToItems(summary.staff_by_role)} />
+          </Panel>
+        </div>
+      </div>
     </DashboardShell>
   );
 }

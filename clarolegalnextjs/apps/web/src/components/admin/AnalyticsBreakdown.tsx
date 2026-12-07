@@ -6,19 +6,38 @@ export function AnalyticsBreakdown({
   empty: string;
 }) {
   if (items.length === 0) {
-    return (
-      <p className="timeline-meta" style={{ margin: 0 }}>
-        {empty}
-      </p>
-    );
+    return <p className="analytics-breakdown-empty">{empty}</p>;
   }
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  const denominator = total > 0 ? total : 1;
   return (
-    <ul className="timeline-meta analytics-breakdown" style={{ margin: 0, paddingLeft: "1.1rem" }}>
-      {items.map(({ key, count }) => (
-        <li key={key}>
-          {key}: <strong>{count}</strong>
-        </li>
-      ))}
+    <ul className="analytics-breakdown-list">
+      {items.map(({ key, count }) => {
+        const sharePct = Math.round((count / denominator) * 100);
+        return (
+          <li key={key} className="analytics-breakdown-row">
+            <div className="analytics-breakdown-row__meta">
+              <span className="analytics-breakdown-row__label" title={key}>
+                {key}
+              </span>
+              <span className="analytics-breakdown-row__value">
+                {count}
+                <span className="analytics-breakdown-row__pct">{sharePct}%</span>
+              </span>
+            </div>
+            <div
+              className="analytics-breakdown-row__track"
+              role="meter"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={sharePct}
+              aria-label={`${key}: ${sharePct}%`}
+            >
+              <span className="analytics-breakdown-row__bar" style={{ width: `${sharePct}%` }} />
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

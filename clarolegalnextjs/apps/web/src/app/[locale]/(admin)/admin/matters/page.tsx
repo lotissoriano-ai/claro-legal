@@ -193,14 +193,14 @@ export default async function AdminMattersPage({
       {useQuestionnaireTabs ? (
         <div className="audit-toolbar" role="tablist" aria-label={c.cases.listPanel}>
           <Link
-            className={qnaireTab === "pending" ? "btn btn--primary btn--small" : "btn btn--small"}
+            className={qnaireTab === "pending" ? "btn btn--small" : "btn btn--small btn--tab"}
             href={mattersHref(path, { ...filterBase, qnaire: "pending" })}
             aria-current={qnaireTab === "pending" ? "page" : undefined}
           >
             {c.cases.tabQuestionnaireNotActivated}
           </Link>
           <Link
-            className={qnaireTab === "activated" ? "btn btn--primary btn--small" : "btn btn--small"}
+            className={qnaireTab === "activated" ? "btn btn--small" : "btn btn--small btn--tab"}
             href={mattersHref(path, { ...filterBase, qnaire: "activated" })}
             aria-current={qnaireTab === "activated" ? "page" : undefined}
           >
@@ -279,7 +279,7 @@ export default async function AdminMattersPage({
             defaultFilename="claro-cases.csv"
           />
           <Link
-            className="btn btn--secondary btn--small"
+            className="btn btn--small"
             href={mattersHref(path, {
               ...filterBase,
               full: showFull ? undefined : "1",

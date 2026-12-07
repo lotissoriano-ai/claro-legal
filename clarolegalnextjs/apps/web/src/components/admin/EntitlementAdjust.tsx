@@ -46,7 +46,7 @@ export function EntitlementAdjust({
 
   return (
     <>
-      <button className="btn btn--secondary btn--small admin-table__action-btn" type="button" onClick={() => setOpen(true)}>
+      <button className="btn btn--small admin-table__action-btn" type="button" onClick={() => setOpen(true)}>
         {actions.adjust}
       </button>
       {open ? (
