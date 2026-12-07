@@ -3,42 +3,48 @@ import { ClaroBrand } from "@/components/brand/ClaroBrand";
 import { PortalAuthLink } from "@/components/auth/PortalAuthLink";
 import { NoWorkspaceAssigned } from "@/components/portal/NoWorkspaceAssigned";
 import { loadAccess } from "@/lib/access";
+import { languageOf, type AppLanguage } from "@/lib/locale";
 
 const checkoutUrl =
   process.env.NEXT_PUBLIC_WOO_CHECKOUT_URL?.trim() || process.env.NEXT_PUBLIC_WOO_SHOP_URL?.trim() || null;
 
-const portals = [
-  {
-    key: "client",
-    href: "/en/dashboard",
-    title: "Client workspace",
-    description:
-      "Continue your questionnaire, review generated court forms, and manage signatures in one guided flow.",
-    icon: "§",
-    iconClass: "portal-card-icon--client",
-  },
-  {
-    key: "firm",
-    href: "/en/firm/dashboard",
-    title: "Law firm portal",
-    description:
-      "Oversee client matters, track firm discounts, and collaborate without exposing sensitive case details in email.",
-    icon: "⚖",
-    iconClass: "portal-card-icon--firm",
-  },
-  {
-    key: "admin",
-    href: "/en/admin/dashboard",
-    title: "AdminStaff",
-    description:
-      "Entitlements, firms, analytics, and operational controls aligned with Claro Legal service boundaries.",
-    icon: "◆",
-    iconClass: "portal-card-icon--admin",
-  },
-] as const;
+function portalsFor(lang: AppLanguage) {
+  const prefix = `/${lang}`;
+  return [
+    {
+      key: "client" as const,
+      href: `${prefix}/dashboard`,
+      title: "Client workspace",
+      description:
+        "Continue your questionnaire, review generated court forms, and manage signatures in one guided flow.",
+      icon: "§",
+      iconClass: "portal-card-icon--client",
+    },
+    {
+      key: "firm" as const,
+      href: `${prefix}/firm/dashboard`,
+      title: "Law firm portal",
+      description:
+        "Oversee client matters, track firm discounts, and collaborate without exposing sensitive case details in email.",
+      icon: "⚖",
+      iconClass: "portal-card-icon--firm",
+    },
+    {
+      key: "admin" as const,
+      href: `${prefix}/admin/dashboard`,
+      title: "AdminStaff",
+      description:
+        "Entitlements, firms, analytics, and operational controls aligned with Claro Legal service boundaries.",
+      icon: "◆",
+      iconClass: "portal-card-icon--admin",
+    },
+  ];
+}
 
 export default async function HomePage() {
   const result = await loadAccess();
+  const userLang = result.ok ? languageOf(result.access.user.locale) : "en";
+  const portals = portalsFor(userLang);
   const adminTitle =
     result.ok && result.access.portals.admin
       ? result.access.user.is_platform_admin

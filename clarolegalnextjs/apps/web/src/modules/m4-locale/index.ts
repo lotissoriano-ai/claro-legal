@@ -12,11 +12,18 @@ export { shellCopy } from "@/i18n/shell";
 export {
   signInCopy,
   forgotPasswordCopy,
+  authToastCopy,
   customerPortalCopy,
   adminPortalCopy,
   adminStatusFilters,
+  adminUserPortalFilters,
+  adminEntitlementAudienceFilters,
   adminQuestionnaireStatusFilters,
   adminEntitlementStatusFilters,
+  adminWebhookStatusFilters,
+  adminWebhookTopicFilters,
+  adminWebhookTopicLabel,
+  adminPortalAccessLabel,
   adminFirmStatusFilters,
   adminAnalyticsCreatedWindows,
   adminAnalyticsEngagementFilters,
@@ -38,6 +45,7 @@ export {
   adminFormsCopy,
   auditActionLabel,
   auditRecordLabel,
+  auditReasonLabel,
   auditFormatTime,
   formatPortalUtcDate,
   questionnaireShellCopy,
@@ -61,10 +69,14 @@ export {
   answerTypeName as questionnaireAnswerTypeName,
   type QuestionnaireAdminLanguage,
 } from "./questionnaireAdminText";
+export {
+  portalSettingsCopy,
+  type PortalSettingsAudience,
+  type PortalSettingsCopy,
+} from "./copy/portalSettings";
 export { customerNav, firmNav, adminNavigationNav } from "@/lib/portalNav";
 export { PublicPortalHeader } from "./PublicPortalHeader";
 export { LanguageToggle } from "@/components/locale/LanguageToggle";
-export { LanguageSettingsPanel } from "@/components/locale/LanguageSettingsPanel";
 export { ShellSidebarLocale, ShellTopbarLocale } from "./ShellLocaleControls";
 export { QuestionnaireLocaleToolbar } from "./QuestionnaireLocaleToolbar";
 export { DisplayLocaleProvider, useDisplayLocaleContext, useEffectiveDisplayLocale } from "./DisplayLocaleContext";

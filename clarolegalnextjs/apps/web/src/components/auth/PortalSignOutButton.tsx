@@ -18,8 +18,14 @@ export function PortalSignOutButton({ language, className = "portal-signout" }: 
   const label = shellCopy(lang).nav.signOut;
 
   async function signOut() {
-    await logout();
-    window.location.replace(signOutLandingPath(pathname || "/"));
+    try {
+      await logout();
+    } finally {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include", cache: "no-store" }).catch(
+        () => undefined,
+      );
+      window.location.replace(signOutLandingPath(pathname || "/"));
+    }
   }
 
   return (

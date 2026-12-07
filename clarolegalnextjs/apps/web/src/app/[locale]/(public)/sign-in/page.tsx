@@ -3,8 +3,14 @@ import { redirect } from "next/navigation";
 import { getUser } from "@propelauth/nextjs/server/app-router";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { PublicPortalHeader, signInCopy } from "@/modules/m4-locale";
-import { languageOf } from "@/lib/locale";
-import { propelAuthSsoLoginUrl, shouldTryPropelAuthSso, trySsoOnAuthGate } from "@/lib/ssoCheck";
+import { languageOf, switchLocaleInPath } from "@/lib/locale";
+import {
+  propelAuthSsoLoginUrl,
+  shouldAttemptIdpSessionRestore,
+  shouldFallbackToSilentSso,
+  shouldServerRedirectToHostedSso,
+  trySsoOnAuthGate,
+} from "@/lib/ssoCheck";
 import { localSignInPath } from "@/lib/signIn";
 
 export default async function SignInPage({
@@ -30,19 +36,20 @@ export default async function SignInPage({
       : `/${locale}`;
   const loginHint = query.login_hint?.trim() || undefined;
   const useLocalForm = query.local === "1";
-  const fromShop = query.from_shop === "1";
-  const trySso = query.try_sso === "1";
+  const trySso = query.try_sso === "1" || query.from_shop === "1";
   const sessionUser = await getUser();
 
   if (sessionUser && !signedOut) {
-    redirect(returnTo);
+    redirect(switchLocaleInPath(returnTo, languageOf(locale)));
   }
 
-  if (!useLocalForm && !sessionUser && shouldTryPropelAuthSso(fromShop, trySso)) {
+  if (!useLocalForm && !sessionUser && shouldServerRedirectToHostedSso(signedOut, useLocalForm)) {
     redirect(propelAuthSsoLoginUrl(returnTo, loginHint));
   }
 
   const copy = signInCopy(languageOf(locale));
+  const restoreIdpOnMount = shouldAttemptIdpSessionRestore(signedOut, useLocalForm);
+  const fallbackSilentSso = shouldFallbackToSilentSso(signedOut, useLocalForm, trySso);
 
   return (
     <div className="app-bg">
@@ -59,6 +66,8 @@ export default async function SignInPage({
               returnToPath={returnTo}
               loginHint={loginHint}
               skipAutoRedirect={signedOut}
+              restoreIdpOnMount={restoreIdpOnMount}
+              fallbackSilentSso={fallbackSilentSso}
             />
             {trySsoOnAuthGate() && !useLocalForm ? (
               <p className="signin-meta">

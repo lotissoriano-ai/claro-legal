@@ -3,7 +3,7 @@ import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { QuestionnaireRunner } from "@/components/questionnaire/QuestionnaireRunner";
 import { loadAccess } from "@/lib/access";
 import { readInitialLocale } from "@/lib/initialLocale";
-import { clientLabel, loadMatter } from "@/lib/matters";
+import { clientLabel, resolveFirmMatter } from "@/lib/matters";
 import { firmNav } from "@/lib/portalNav";
 import { resolveDisplayLocale } from "@/lib/localeResolve";
 import { switchLocaleInPath, languageOf } from "@/lib/locale";
@@ -15,8 +15,13 @@ export default async function FirmMatterQuestionnairePage({
   params: Promise<{ locale: string; matterId: string }>;
 }) {
   const { locale, matterId } = await params;
-  const [matter, access, initialLocale] = await Promise.all([loadMatter(matterId), loadAccess(), readInitialLocale()]);
-  if (!matter?.firm_name) {
+  const lang = languageOf(locale);
+  const [matter, access, initialLocale] = await Promise.all([
+    resolveFirmMatter(matterId, lang),
+    loadAccess(),
+    readInitialLocale(),
+  ]);
+  if (!matter) {
     redirect(`/${locale}/firm/matters`);
   }
   const displayLocale = resolveDisplayLocale({

@@ -9,16 +9,24 @@ export type AdminNavItem = {
 };
 
 export function adminNav(locale: string, permissions: readonly string[]): AdminNavItem[] {
-  const t = adminCopyForRoute(locale).nav;
+  const portal = adminCopyForRoute(locale);
+  const t = portal.nav;
   const items: AdminNavItem[] = [{ href: `/${locale}/admin/dashboard`, label: t.overview, icon: "◫" }];
   const firmsLabel = t.firmUsers;
-  const gated: { permission: string; href: string; label: string; icon: string }[] = [
+  const gated: { permission: string; altPermissions?: string[]; href: string; label: string; icon: string }[] = [
     { permission: "users.view", href: `/${locale}/admin/users`, label: t.users, icon: "◎" },
     { permission: "firms.view", href: `/${locale}/admin/firms`, label: firmsLabel, icon: "⌂" },
     { permission: "matters.view", href: `/${locale}/admin/matters`, label: t.cases, icon: "§" },
     { permission: "entitlements.view", href: `/${locale}/admin/entitlements`, label: t.entitlements, icon: "▤" },
+    { permission: "webhooks.view", href: `/${locale}/admin/webhooks`, label: t.webhooks, icon: "⇄" },
     { permission: "questionnaire.view", href: `/${locale}/admin/questionnaires`, label: t.questionnaires, icon: "¶" },
-    { permission: "audit.view", href: `/${locale}/admin/audit`, label: t.audit, icon: "☰" },
+    {
+      permission: "audit.view_access",
+      altPermissions: ["audit.view_cases", "audit.view"],
+      href: `/${locale}/admin/audit`,
+      label: t.audit,
+      icon: "☰",
+    },
     { permission: "staff.view", href: `/${locale}/admin/staff`, label: t.staff, icon: "✳" },
     {
       permission: "access.roles_view",
@@ -29,10 +37,14 @@ export function adminNav(locale: string, permissions: readonly string[]): AdminN
     { permission: "analytics.view", href: `/${locale}/admin/analytics`, label: t.analytics, icon: "▦" },
   ];
   for (const item of gated) {
-    if (permissions.includes(item.permission)) {
+    const allowed =
+      permissions.includes(item.permission) ||
+      (item.altPermissions?.some((perm) => permissions.includes(perm)) ?? false);
+    if (allowed) {
       items.push({ href: item.href, label: item.label, icon: item.icon });
     }
   }
+  items.push({ href: `/${locale}/admin/account`, label: portal.common.account, icon: "⚙" });
   for (const stub of [
     { path: "documents", label: t.documents },
     { path: "notifications", label: t.notifications },

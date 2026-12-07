@@ -15,7 +15,7 @@ export function UserAddButton({
   canCreateEndUser,
   canCreateStaff,
   firms,
-  roleOptions = staffRoleOptionsFromCatalog(null),
+  roleOptions,
 }: {
   locale: string;
   canCreate: boolean;
@@ -24,7 +24,9 @@ export function UserAddButton({
   firms: { id: string; name: string }[];
   roleOptions?: StaffRoleOption[];
 }) {
-  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
+  const lang = adminRouteLanguage(locale);
+  const f = useMemo(() => adminFormsCopy(lang), [lang]);
+  const roles = roleOptions ?? staffRoleOptionsFromCatalog(null, lang);
   const [open, setOpen] = useState(false);
   if (!canCreate) {
     return null;
@@ -41,7 +43,7 @@ export function UserAddButton({
             firms={firms}
             canCreateEndUser={canCreateEndUser}
             canCreateStaff={canCreateStaff}
-            roleOptions={roleOptions}
+            roleOptions={roles}
             onDone={() => setOpen(false)}
           />
         </Modal>

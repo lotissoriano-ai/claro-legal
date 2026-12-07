@@ -10,6 +10,10 @@ import { adminCopyForRoute, adminRouteLanguage } from "@/modules/m4-locale";
 
 const GENERIC_ACTIONS = new Set(["view", "draft", "publish"]);
 
+function displayRoleLabel(role: { role: string; label: string }, systemLabels: Record<string, string>) {
+  return systemLabels[role.role] ?? role.label;
+}
+
 function permLabel(code: string, labels: Record<string, string>) {
   if (labels[code]) {
     return labels[code];
@@ -43,6 +47,7 @@ function PermissionMatrix({
   onToggle,
   grantedLabel,
   permLabels,
+  moduleLabels,
 }: {
   catalog: RolePermissionCatalog;
   selected: string[];
@@ -50,12 +55,13 @@ function PermissionMatrix({
   onToggle?: (perm: string) => void;
   grantedLabel: string;
   permLabels: Record<string, string>;
+  moduleLabels: Record<string, string>;
 }) {
   return (
     <div className={styles.matrix}>
       {catalog.modules.map((module) => (
         <fieldset key={module} className={styles.module}>
-          <legend>{module}</legend>
+          <legend>{moduleLabels[module] ?? module}</legend>
           {(catalog.module_permissions[module] ?? []).map((perm) => {
             const on = selected.includes(perm);
             return (
@@ -134,8 +140,11 @@ export function RoleAccessPanel({
   const effectiveNewCode = (codeTouched ? newCode : slugifyCode(newLabel) || newCode).trim();
 
   const sortedRoles = useMemo(
-    () => [...catalog.roles].sort((a, b) => a.label.localeCompare(b.label, lang)),
-    [catalog.roles, lang],
+    () =>
+      [...catalog.roles].sort((a, b) =>
+        displayRoleLabel(a, copy.systemRoleLabels).localeCompare(displayRoleLabel(b, copy.systemRoleLabels), lang),
+      ),
+    [catalog.roles, copy.systemRoleLabels, lang],
   );
 
   function openView(roleCode: string) {
@@ -265,7 +274,7 @@ export function RoleAccessPanel({
             {sortedRoles.map((role) => (
               <tr key={role.role}>
                 <td>
-                  <span className="audit-action">{role.label}</span>
+                  <span className="audit-action">{displayRoleLabel(role, copy.systemRoleLabels)}</span>
                   {role.role === "platform_admin" ? <span className="admin-sub">{copy.fixed}</span> : null}
                   {role.is_system && role.role !== "platform_admin" ? (
                     <span className="admin-sub">{copy.systemRole}</span>
@@ -297,7 +306,7 @@ export function RoleAccessPanel({
         </table>
       </div>
       {viewing ? (
-        <Modal title={copy.viewTitle(viewing.label)} wide onClose={() => setViewingCode(null)}>
+        <Modal title={copy.viewTitle(displayRoleLabel(viewing, copy.systemRoleLabels))} wide onClose={() => setViewingCode(null)}>
           <p className="timeline-meta" style={{ marginTop: 0 }}>
             <code>{viewing.role}</code>
             {" · "}
@@ -310,6 +319,7 @@ export function RoleAccessPanel({
             readOnly
             grantedLabel={copy.granted}
             permLabels={copy.permLabels}
+            moduleLabels={copy.moduleLabels}
           />
           {canManage && viewing.editable ? (
             <div className="qv-actions" style={{ marginTop: "1rem" }}>
@@ -328,7 +338,7 @@ export function RoleAccessPanel({
         </Modal>
       ) : null}
       {editing ? (
-        <Modal title={copy.editTitle(editing.label)} wide onClose={() => setEditingCode(null)}>
+        <Modal title={copy.editTitle(displayRoleLabel(editing, copy.systemRoleLabels))} wide onClose={() => setEditingCode(null)}>
           <div className="qv-form admin-role-edit">
             <PermissionMatrix
               catalog={catalog}
@@ -337,6 +347,7 @@ export function RoleAccessPanel({
               onToggle={togglePermission}
               grantedLabel={copy.granted}
               permLabels={copy.permLabels}
+              moduleLabels={copy.moduleLabels}
             />
             <label>
               {copy.reason}
@@ -387,6 +398,7 @@ export function RoleAccessPanel({
               onToggle={toggleNewPermission}
               grantedLabel={copy.granted}
               permLabels={copy.permLabels}
+              moduleLabels={copy.moduleLabels}
             />
             <label>
               {copy.reason}

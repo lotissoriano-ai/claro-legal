@@ -1,12 +1,12 @@
 /** Default hover help for dashboard panels (matched by panel title). */
 const PANEL_HINTS: Record<string, string> = {
   Access: "People and records on the platform: users, firms, cases, and active entitlements.",
-  Scope: "Operational counts from the database only. WooCommerce revenue is not shown here.",
+  Scope: "Operational counts from the database only. Online store revenue is not shown here.",
   Directory: "Everyone with a Claro account. Portals shows Client, Law firm, AdminStaff, or SuperAdmin.",
   "Active roles": "Staff role grants per person. Grants follow what the granter is allowed to assign.",
   Firms: "Law firm organizations. Suspend a firm to block firm portal access for all members.",
   Members: "Lawyers and staff linked to this firm. Membership does not change their login.",
-  "Access records": "Grants from WooCommerce or admin. Adjustments can revoke or extend access.",
+  "Access records": "Grants from the online store or admin. Adjustments can revoke or extend access.",
   "All cases": "Matters for individual clients and firm-owned cases.",
   Versions: "Published questionnaire snapshots. Edits start as drafts, then publish as a new version.",
   Draft: "Unpublished copy edits. Publish when wording is ready for customers.",
@@ -20,6 +20,7 @@ const PANEL_HINTS: Record<string, string> = {
   "How a client case moves": "Typical steps from intake through generated forms.",
   "All client cases": "Every matter owned by your firm.",
   Clients: "Matters your firm manages for clients.",
+  "My clients": "Matters your firm manages for clients.",
   "Your cases": "Individual uncontested matters tied to your purchase.",
   "Continue this case": "The case you were working on most recently.",
   "What happens next": "Steps after you save answers and generate documents.",

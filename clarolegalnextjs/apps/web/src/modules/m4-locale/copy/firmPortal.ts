@@ -30,7 +30,6 @@ export type FirmPortalCopy = {
   matters: {
     title: string;
     subtitle: string;
-    panelAddClient: string;
     panelClients: string;
     empty: string;
   };
@@ -44,16 +43,6 @@ export type FirmPortalCopy = {
     panelByStatus: string;
     colStatus: string;
     colCases: string;
-  };
-  addClient: {
-    labelSlots: (n: number) => string;
-    labelNoSlots: string;
-    hintNoSlots: string;
-    placeholderEnabled: string;
-    placeholderDisabled: string;
-    submit: string;
-    submitting: string;
-    errorNameRequired: string;
   };
   errors: {
     casesLoadFailed: string;
@@ -88,11 +77,10 @@ const EN: FirmPortalCopy = {
     emptyAllComplete: "Every assigned questionnaire is complete.",
   },
   matters: {
-    title: "Client matters",
-    subtitle: "Purchase slots, then add each client and start their questionnaire.",
-    panelAddClient: "Add client",
+    title: "My clients",
+    subtitle: "Each paid firm order in the online store adds one client here. Open a row to start or resume the questionnaire.",
     panelClients: "Clients",
-    empty: "No client cases are assigned to this firm yet.",
+    empty: "No clients yet. Complete a firm package purchase in the store with the client name and email on the order.",
   },
   account: {
     title: "Firm profile",
@@ -104,17 +92,6 @@ const EN: FirmPortalCopy = {
     panelByStatus: "Cases by status",
     colStatus: "Status",
     colCases: "Cases",
-  },
-  addClient: {
-    labelSlots: (n) => `Client name (${n} slot${n === 1 ? "" : "s"} left)`,
-    labelNoSlots: "Add client",
-    hintNoSlots:
-      "Purchase a firm package first — each paid line adds client slots. Then enter the individual's name here and start their questionnaire.",
-    placeholderEnabled: "Individual client full name",
-    placeholderDisabled: "Buy slots to enable",
-    submit: "Add client",
-    submitting: "Adding…",
-    errorNameRequired: "Enter the client name.",
   },
   errors: {
     casesLoadFailed: "Cases could not be loaded.",
@@ -149,11 +126,10 @@ const ES: FirmPortalCopy = {
     emptyAllComplete: "Todos los cuestionarios asignados están completos.",
   },
   matters: {
-    title: "Asuntos de clientes",
-    subtitle: "Compre cupos, luego agregue cada cliente e inicie su cuestionario.",
-    panelAddClient: "Agregar cliente",
+    title: "Mis clientes",
+    subtitle: "Cada pedido pagado del despacho en la tienda agrega un cliente aquí. Abra una fila para iniciar o continuar el cuestionario.",
     panelClients: "Clientes",
-    empty: "Aún no hay casos de clientes asignados a este despacho.",
+    empty: "Aún no hay clientes. Complete una compra de paquete de despacho en la tienda con el nombre y correo del cliente en el pedido.",
   },
   account: {
     title: "Perfil del despacho",
@@ -165,17 +141,6 @@ const ES: FirmPortalCopy = {
     panelByStatus: "Casos por estado",
     colStatus: "Estado",
     colCases: "Casos",
-  },
-  addClient: {
-    labelSlots: (n) => `Nombre del cliente (${n} cupo${n === 1 ? "" : "s"} restante${n === 1 ? "" : "s"})`,
-    labelNoSlots: "Agregar cliente",
-    hintNoSlots:
-      "Compre primero un paquete de despacho: cada línea pagada agrega cupos de cliente. Luego ingrese el nombre de la persona e inicie su cuestionario.",
-    placeholderEnabled: "Nombre completo del cliente",
-    placeholderDisabled: "Compre cupos para habilitar",
-    submit: "Agregar cliente",
-    submitting: "Agregando…",
-    errorNameRequired: "Ingrese el nombre del cliente.",
   },
   errors: {
     casesLoadFailed: "No se pudieron cargar los casos.",

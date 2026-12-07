@@ -9,5 +9,9 @@ export function adminStatusLabel(value: string, language: AppLanguage): string {
     return matterStatusLabel(value, language);
   }
   const labels = adminPortalCopy(language).statusLabels;
-  return labels[value] ?? value.replaceAll("_", " ");
+  if (labels[value]) {
+    return labels[value];
+  }
+  const normalized = value.replaceAll("_", " ");
+  return normalized;
 }

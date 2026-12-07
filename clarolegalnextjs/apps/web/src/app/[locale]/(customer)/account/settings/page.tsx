@@ -1,7 +1,11 @@
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
-import { LanguageSettingsPanel } from "@/components/locale/LanguageSettingsPanel";
+import {
+  PortalAccountPanel,
+  PortalCommunicationPanel,
+  PortalSettingsGrid,
+} from "@/components/portal/PortalSettingsSections";
 import { customerNav } from "@/lib/portalNav";
-import { customerPortalCopy } from "@/modules/m4-locale";
+import { customerPortalCopy, portalSettingsCopy } from "@/modules/m4-locale";
 import { languageOf } from "@/lib/locale";
 
 export default async function AccountSettingsPage({
@@ -10,23 +14,25 @@ export default async function AccountSettingsPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const c = customerPortalCopy(languageOf(locale));
+  const lang = languageOf(locale);
+  const s = portalSettingsCopy(lang);
+  const c = customerPortalCopy(lang);
 
   return (
     <DashboardShell
-      title={c.settings.title}
-      subtitle={c.settings.subtitle}
+      title={s.title.client}
+      subtitle={s.subtitle.client}
       role={c.roleClient}
       nav={customerNav(locale)}
     >
-      <Panel title={c.settings.languagePanel}>
-        <LanguageSettingsPanel locale={locale} />
-      </Panel>
-      <Panel title={c.settings.communicationPanel}>
-        <p className="timeline-meta" style={{ margin: 0 }}>
-          {c.settings.communicationNote}
-        </p>
-      </Panel>
+      <PortalSettingsGrid>
+        <Panel title={s.accountPanel}>
+          <PortalAccountPanel locale={locale} />
+        </Panel>
+        <Panel title={s.communicationPanel}>
+          <PortalCommunicationPanel locale={locale} />
+        </Panel>
+      </PortalSettingsGrid>
     </DashboardShell>
   );
 }

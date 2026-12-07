@@ -1,6 +1,8 @@
 import { getRouteHandlers, getUser } from "@propelauth/nextjs/server/app-router";
 import { rewriteResponseCookies } from "@/lib/authCookies";
 import { requireAppOrigin } from "@/lib/requiredEnv";
+import { appendAuthToastToRedirect } from "@/lib/authRedirectToast";
+import { rewriteHostedAuthRedirect } from "@/lib/hostedAuthRedirect";
 import { shouldUsePropelAuthAuthorize } from "@/lib/ssoCheck";
 import { defaultDashboardPath, localeFromPath, signInPath } from "@/lib/signIn";
 import { type NextRequest, NextResponse } from "next/server";
@@ -44,7 +46,15 @@ export async function GET(req: NextRequest, context: { params: Promise<{ slug: s
     }
   }
   const response = await routeHandlers.getRouteHandlerAsync(req, context);
-  return rewriteResponseCookies(response);
+  const out = rewriteResponseCookies(response);
+  if (out instanceof NextResponse) {
+    const hosted = rewriteHostedAuthRedirect(req, out);
+    if (slug === "callback") {
+      return appendAuthToastToRedirect(req, hosted, "signed_in_sso");
+    }
+    return hosted;
+  }
+  return out;
 }
 
 export async function POST(req: NextRequest, context: { params: Promise<{ slug: string }> }) {

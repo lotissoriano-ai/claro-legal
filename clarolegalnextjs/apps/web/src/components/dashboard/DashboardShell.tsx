@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLogoutFunction, useUser } from "@propelauth/nextjs/client";
 import { signOutLandingPath } from "@/lib/signIn";
+import { useWorkspaceSessionGuard } from "@/lib/useWorkspaceSessionGuard";
 import { languageOf, ShellTopbarLocale, shellCopy } from "@/modules/m4-locale";
 import { useState, type ReactNode } from "react";
 
@@ -48,10 +49,17 @@ export function DashboardShell({
   const auth = useUser();
   const logout = useLogoutFunction();
   const [navOpen, setNavOpen] = useState(false);
+  useWorkspaceSessionGuard();
 
   async function signOut() {
-    await logout();
-    window.location.replace(signOutLandingPath(pathname));
+    try {
+      await logout();
+    } finally {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include", cache: "no-store" }).catch(
+        () => undefined,
+      );
+      window.location.replace(signOutLandingPath(pathname));
+    }
   }
 
   return (
@@ -95,6 +103,7 @@ export function DashboardShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   className={`nav-link${active ? " nav-link--active" : ""}`}
                   onClick={() => setNavOpen(false)}
                 >
@@ -143,16 +152,24 @@ type StatCardProps = {
   label: string;
   value: string;
   hint?: string;
+  /** Visible caption under the value (tooltips use `hint` only). */
+  detail?: string;
+  variant?: "default" | "kpi" | "highlight";
 };
 
-export function StatCard({ label, value, hint }: StatCardProps) {
+export function StatCard({ label, value, hint, detail, variant = "default" }: StatCardProps) {
   return (
-    <div className="stat-card">
+    <div className={`stat-card${variant !== "default" ? ` stat-card--${variant}` : ""}`}>
       <div className="stat-label stat-label-row">
         <span>{label}</span>
         {hint ? <SectionInfoTip text={hint} label={label} /> : null}
       </div>
       <div className="stat-value">{value}</div>
+      {detail ? (
+        <p className="timeline-meta" style={{ margin: "0.35rem 0 0" }}>
+          {detail}
+        </p>
+      ) : null}
     </div>
   );
 }

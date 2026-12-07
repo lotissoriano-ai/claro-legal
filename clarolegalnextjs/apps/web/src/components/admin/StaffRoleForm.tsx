@@ -21,13 +21,15 @@ function personLabel(user: StaffGrantCandidate, noEmail: string) {
 export function StaffAddButton({
   locale,
   users: seedUsers,
-  roleOptions = staffRoleOptionsFromCatalog(null),
+  roleOptions,
 }: {
   locale: string;
   users: StaffGrantCandidate[];
   roleOptions?: StaffRoleOption[];
 }) {
-  const f = useMemo(() => adminFormsCopy(adminRouteLanguage(locale)), [locale]);
+  const lang = adminRouteLanguage(locale);
+  const f = useMemo(() => adminFormsCopy(lang), [lang]);
+  const roles = roleOptions ?? staffRoleOptionsFromCatalog(null, lang);
   const [open, setOpen] = useState(false);
   const [users, setUsers] = useState(seedUsers);
 
@@ -65,7 +67,7 @@ export function StaffAddButton({
       </button>
       {open ? (
         <Modal title={f.staff.addTitle} onClose={() => setOpen(false)}>
-          <StaffRoleForm locale={locale} users={users} roleOptions={roleOptions} onDone={() => setOpen(false)} />
+          <StaffRoleForm locale={locale} users={users} roleOptions={roles} onDone={() => setOpen(false)} />
         </Modal>
       ) : null}
     </>

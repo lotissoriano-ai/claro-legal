@@ -10,12 +10,14 @@ export function Modal({
   wide,
   children,
   closeLabel,
+  titleClassName,
 }: {
   title: string;
   onClose: () => void;
   wide?: boolean;
   children: ReactNode;
   closeLabel?: string;
+  titleClassName?: string;
 }) {
   const pathname = usePathname();
   const locale = pathname.split("/").filter(Boolean)[0] || "en";
@@ -44,7 +46,9 @@ export function Modal({
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="modal-header">
-          <h2 id="modal-title">{title}</h2>
+          <h2 id="modal-title" className={titleClassName}>
+            {title}
+          </h2>
           <button className="btn btn--quiet" type="button" onClick={onClose}>
             {label}
           </button>

@@ -5,18 +5,33 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AuthValidatedInput } from "@/components/auth/AuthValidatedInput";
 import { signInCopy } from "@/modules/m4-locale";
-import { languageOf } from "@/lib/locale";
+import { languageOf, switchLocaleInPath } from "@/lib/locale";
+import { persistGateLocale, syncGateLocaleToProfile } from "@/lib/localeGateClient";
 import {
   browserPropelAuthPasswordLogin,
   usePropelAuthOnlyLogin,
 } from "@/lib/propelauthBrowserLogin";
-import { propelAuthSsoLoginUrl } from "@/lib/ssoCheck";
+import {
+  restorePropelAuthAppSession,
+  startPropelAuthSilentSso,
+  tryRestorePropelAuthAppSession,
+} from "@/lib/propelAuthIdpRestore";
+import { redirectWithAuthFlash, type AuthFlashKind } from "@/lib/authFlash";
 import { forgotPasswordPath } from "@/lib/signIn";
 
 type LoginSuccess = { login_state?: string; refresh_token?: string };
 type LoginError = { error_code?: string; user_facing_error?: string; user_facing_errors?: Record<string, string> };
 
 const FINISHED = "Finished";
+
+function SignInBusyRow({ label }: { label: string }) {
+  return (
+    <p className="signin-meta signin-busy" role="status" aria-live="polite">
+      <span className="signin-spinner" aria-hidden="true" />
+      <span>{label}</span>
+    </p>
+  );
+}
 
 function readErrors(payload: LoginError): string[] {
   if (payload.user_facing_errors) {
@@ -28,42 +43,68 @@ function readErrors(payload: LoginError): string[] {
   return [];
 }
 
+async function appSessionActive(): Promise<boolean> {
+  const session = await fetch("/api/auth/userinfo", { credentials: "include", cache: "no-store" });
+  return session.ok;
+}
+
 export function SignInForm({
   locale,
   returnToPath,
   loginHint,
   skipAutoRedirect = false,
+  restoreIdpOnMount = false,
+  fallbackSilentSso = false,
 }: {
   locale: string;
   returnToPath: string;
   loginHint?: string;
-  /** After explicit logout, avoid stale client auth bouncing back to dashboard. */
   skipAutoRedirect?: boolean;
+  /** Try PropelAuth login_state → bind-session on mount. */
+  restoreIdpOnMount?: boolean;
+  /** If bind fails, use /api/auth/login?sso=1 (silent when IdP session exists). */
+  fallbackSilentSso?: boolean;
 }) {
   const auth = useUser();
   const redirecting = useRef(false);
+  const idpRestoreTried = useRef(false);
   const [email, setEmail] = useState(loginHint ?? "");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [idpRestorePending, setIdpRestorePending] = useState(restoreIdpOnMount);
   const copy = signInCopy(languageOf(locale));
 
-  function goToApp() {
+  async function goToApp(flash: AuthFlashKind = "signed_in") {
     if (redirecting.current) {
       return;
     }
     redirecting.current = true;
-    const target =
+    const lang = languageOf(locale);
+    try {
+      await persistGateLocale(lang);
+    } catch {
+      /* proceed with URL locale */
+    }
+    await syncGateLocaleToProfile(lang);
+    const raw =
       returnToPath.startsWith("/") && !returnToPath.startsWith("//")
         ? returnToPath
         : `/${locale}`;
-    window.location.replace(target);
+    const target = switchLocaleInPath(raw, lang);
+    redirectWithAuthFlash(target, flash);
   }
 
   function finishViaPropelAuthAuthorize() {
     redirecting.current = true;
-    window.location.assign(propelAuthSsoLoginUrl(returnToPath, email.trim() || undefined));
+    const lang = languageOf(locale);
+    const returnTo = switchLocaleInPath(returnToPath, lang);
+    void persistGateLocale(lang)
+      .catch(() => {})
+      .finally(() => {
+        startPropelAuthSilentSso(returnTo, email.trim() || loginHint);
+      });
   }
 
   useEffect(() => {
@@ -72,15 +113,45 @@ export function SignInForm({
     }
     let cancelled = false;
     void (async () => {
-      const session = await fetch("/api/auth/userinfo", { credentials: "include", cache: "no-store" });
-      if (!cancelled && session.ok) {
-        goToApp();
+      if (!cancelled && (await appSessionActive())) {
+        void goToApp();
       }
     })();
     return () => {
       cancelled = true;
     };
   }, [skipAutoRedirect, auth.loading, auth.isLoggedIn, locale, returnToPath]);
+
+  useEffect(() => {
+    if (!restoreIdpOnMount || skipAutoRedirect || idpRestoreTried.current) {
+      setIdpRestorePending(false);
+      return;
+    }
+    idpRestoreTried.current = true;
+    let cancelled = false;
+    void (async () => {
+      const outcome = await tryRestorePropelAuthAppSession();
+      if (cancelled) {
+        return;
+      }
+      if (outcome.kind === "restored") {
+        void goToApp("signed_in_sso");
+        return;
+      }
+      if (outcome.kind === "bind_failed") {
+        finishViaPropelAuthAuthorize();
+        return;
+      }
+      if (fallbackSilentSso) {
+        finishViaPropelAuthAuthorize();
+        return;
+      }
+      setIdpRestorePending(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [restoreIdpOnMount, skipAutoRedirect, fallbackSilentSso, returnToPath, loginHint]);
 
   async function serverPasswordFallback() {
     const response = await fetch("/api/auth/password-login", {
@@ -108,6 +179,10 @@ export function SignInForm({
     }
 
     if (payload.login_state === FINISHED) {
+      if (await appSessionActive()) {
+        void goToApp();
+        return;
+      }
       finishViaPropelAuthAuthorize();
       return;
     }
@@ -131,6 +206,10 @@ export function SignInForm({
       const browserLogin = await browserPropelAuthPasswordLogin(email, password);
 
       if (browserLogin.ok) {
+        if (await restorePropelAuthAppSession()) {
+          void goToApp();
+          return;
+        }
         finishViaPropelAuthAuthorize();
         return;
       }
@@ -173,13 +252,31 @@ export function SignInForm({
     }
   }
 
+  async function useExistingIdpSession() {
+    setPending(true);
+    setMessage(null);
+    setErrors([]);
+    const outcome = await tryRestorePropelAuthAppSession();
+    if (outcome.kind === "restored") {
+      void goToApp("signed_in_sso");
+      return;
+    }
+    if (outcome.kind === "bind_failed") {
+      finishViaPropelAuthAuthorize();
+      return;
+    }
+    setMessage(copy.errors.credentials);
+    setPending(false);
+  }
+
   return (
     <>
       <p className="signin-meta">
-        <a className="admin-link" href={propelAuthSsoLoginUrl(returnToPath, email.trim() || undefined)}>
+        <button type="button" className="admin-link link-button" disabled={pending || idpRestorePending} onClick={() => void useExistingIdpSession()}>
           {copy.ssoLink}
-        </a>
+        </button>
       </p>
+      {idpRestorePending ? <SignInBusyRow label={copy.submitting} /> : null}
       <form className="signin-form" onSubmit={(event) => void submit(event)}>
         <label>
           {copy.email}
@@ -205,8 +302,15 @@ export function SignInForm({
             required
           />
         </label>
-        <button className="btn btn--primary signin-submit" type="submit" disabled={pending}>
-          {pending ? copy.submitting : copy.submit}
+        <button className="btn btn--primary signin-submit" type="submit" disabled={pending || idpRestorePending}>
+          {pending ? (
+            <>
+              <span className="signin-spinner signin-spinner--inverted" aria-hidden="true" />
+              {copy.submitting}
+            </>
+          ) : (
+            copy.submit
+          )}
         </button>
         <p className="signin-meta">
           <Link href={forgotPasswordPath(locale)}>{copy.forgotPassword}</Link>

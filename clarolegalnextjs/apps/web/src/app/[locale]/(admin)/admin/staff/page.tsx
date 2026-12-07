@@ -1,8 +1,11 @@
 import { auditFormatTime as formatTime } from "@/modules/m4-locale";
-import { ListToolbar, readQuery } from "@/components/admin/ListToolbar";
+import { AdminActivityDateToolbar } from "@/components/admin/AdminActivityDateToolbar";
+import { AnalyticsExportButton } from "@/components/admin/AnalyticsExportButton";
+import { ListToolbar } from "@/components/admin/ListToolbar";
+import { readQuery } from "@/components/admin/listQuery";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { RevokeRoleButton, StaffAddButton } from "@/components/admin/StaffRoleForm";
-import { roleLabel, roleLabelsFromCatalog, staffRoleOptionsFromCatalog } from "@/components/admin/staffRoles";
+import { mergedRoleLabels, roleLabel, staffRoleOptionsFromCatalog } from "@/components/admin/staffRoles";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminMe, loadAdminRoleCatalog, loadAdminStaff, loadStaffGrantCandidates } from "@/lib/admin";
 import { adminListChrome } from "@/modules/m4-locale";
@@ -12,13 +15,15 @@ export default async function AdminStaffPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ offset?: string; q?: string; role?: string }>;
+  searchParams: Promise<{ offset?: string; q?: string; role?: string; date_from?: string; date_to?: string }>;
 }) {
   const { locale } = await params;
   const { language, copy: c, toolbar, pager } = adminListChrome(locale);
   const query = await searchParams;
   const q = readQuery(query.q);
   const rawRole = readQuery(query.role, 40);
+  const dateFrom = readQuery(query.date_from, 10);
+  const dateTo = readQuery(query.date_to, 10);
   const offset = pageOffset(query.offset);
   const [nav, me, catalogResult, candidates] = await Promise.all([
     adminNavigation(locale),
@@ -26,26 +31,61 @@ export default async function AdminStaffPage({
     loadAdminRoleCatalog(),
     loadStaffGrantCandidates(),
   ]);
-  const roleOptions = catalogResult.ok ? staffRoleOptionsFromCatalog(catalogResult.data) : staffRoleOptionsFromCatalog(null);
-  const roleLabels = catalogResult.ok ? roleLabelsFromCatalog(catalogResult.data) : undefined;
+  const roleOptions = catalogResult.ok
+    ? staffRoleOptionsFromCatalog(catalogResult.data, language)
+    : staffRoleOptionsFromCatalog(null, language);
+  const roleLabels = mergedRoleLabels(catalogResult.ok ? catalogResult.data : null, language);
   const role = roleOptions.some((item) => item.value === rawRole) ? rawRole : "";
-  const result = await loadAdminStaff(offset, q, role);
+  const path = `/${locale}/admin/staff`;
+  const result = await loadAdminStaff(offset, q, role, dateFrom, dateTo);
   const staffAccounts = candidates.ok ? candidates.data.users : [];
   const canManage = me.ok && me.data.permissions.includes("staff.manage");
-  const path = `/${locale}/admin/staff`;
 
   return (
     <DashboardShell title={c.staff.title} subtitle={c.staff.subtitle} role={adminConsoleRole(me.ok ? me.data : null, locale)} nav={nav}>
-      <ListToolbar
-        path={path}
-        query={q}
-        filter={role}
-        filterName="role"
-        filterLabel={c.toolbar.roleLabel}
-        filters={roleOptions}
-        placeholder={c.list.searchEmailName}
-        toolbar={toolbar}
-      />
+      <div className="admin-list-filters">
+        <ListToolbar
+          key={`${q}-${role}`}
+          path={path}
+          query={q}
+          filter={role}
+          filterName="role"
+          filterLabel={c.toolbar.roleLabel}
+          filters={roleOptions}
+          placeholder={c.list.searchEmailName}
+          toolbar={toolbar}
+          liveFilters
+          preserveParams={[
+            ...(dateFrom ? [{ name: "date_from", value: dateFrom }] : []),
+            ...(dateTo ? [{ name: "date_to", value: dateTo }] : []),
+          ]}
+        />
+        <AdminActivityDateToolbar
+          path={path}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          activityFromLabel={c.cases.activityFrom}
+          activityToLabel={c.cases.activityTo}
+          submitLabel={toolbar.submit}
+          hiddenFields={[
+            ...(q ? [{ name: "q", value: q }] : []),
+            ...(role ? [{ name: "role", value: role }] : []),
+          ]}
+        />
+      </div>
+
+      <div className="panel-actions">
+        <div className="panel-actions__group">
+          <AnalyticsExportButton
+            label={c.staff.exportCsv}
+            exportingLabel={c.staff.exportCsvBusy}
+            failedLabel={c.staff.exportCsvFailed}
+            exportPath="/api/admin/staff/export"
+            defaultFilename="claro-staff-roles.csv"
+          />
+        </div>
+      </div>
+
       <Panel
         title={c.staff.activeRolesPanel}
         action={
@@ -93,7 +133,15 @@ export default async function AdminStaffPage({
           </div>
         )}
         {result.ok ? (
-          <Pager path={path} pages keep={{ q, role }} offset={result.data.offset} limit={result.data.limit} total={result.data.total} pager={pager} />
+          <Pager
+            path={path}
+            pages
+            keep={{ q, role, date_from: dateFrom, date_to: dateTo }}
+            offset={result.data.offset}
+            limit={result.data.limit}
+            total={result.data.total}
+            pager={pager}
+          />
         ) : null}
       </Panel>
     </DashboardShell>

@@ -3,11 +3,12 @@ import { getAccessTokenAsync, getUserOrRedirect } from "@propelauth/nextjs/serve
 import { signInRedirectUrl } from "@/lib/signIn";
 import { requireEnv } from "@/lib/requiredEnv";
 import type { AppLanguage } from "@/lib/locale";
-import { localizePortalApiError, portalCasesLoadError, portalClientCreateError } from "@/modules/m4-locale";
+import { portalCasesLoadError } from "@/modules/m4-locale";
 
 export type ClientMatter = {
   id: string;
   client_name: string | null;
+  client_email?: string | null;
   jurisdiction_code: string;
   matter_type_code: string;
   status: string;
@@ -33,80 +34,6 @@ async function authorizedGet(path: string): Promise<Response> {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
-}
-
-export type FirmClientSlots = {
-  slots_total: number;
-  slots_consumed: number;
-  slots_available: number;
-};
-
-export async function loadFirmClientSlots(): Promise<FirmClientSlots | null> {
-  try {
-    const response = await authorizedGet("/api/v1/firm/client-slots");
-    if (!response.ok) {
-      return null;
-    }
-    return (await response.json()) as FirmClientSlots;
-  } catch (error) {
-    unstable_rethrow(error);
-    return null;
-  }
-}
-
-async function authorizedPost(path: string, body: unknown): Promise<Response> {
-  await getUserOrRedirect({ returnToCurrentPath: true });
-  const token = await getAccessTokenAsync();
-  if (!token) {
-    redirect(signInRedirectUrl("/"));
-  }
-  return fetch(`${apiUrl}${path}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-}
-
-export type CreateFirmClientResult =
-  | { ok: true; matter: ClientMatter; slots: FirmClientSlots }
-  | { ok: false; code?: string; message: string };
-
-export async function createFirmClient(clientName: string, language: AppLanguage = "en"): Promise<CreateFirmClientResult> {
-  const fallback = portalClientCreateError(language);
-  try {
-    const response = await authorizedPost("/api/v1/firm/clients", { client_name: clientName });
-    if (response.status === 401) {
-      redirect(signInRedirectUrl("/"));
-    }
-    const payload = (await response.json()) as {
-      matter?: ClientMatter;
-      slots?: FirmClientSlots;
-      code?: string;
-      message?: string;
-      error?: { code?: string; message?: string };
-    };
-    if (!response.ok) {
-      const code = payload.code ?? payload.error?.code;
-      const message = localizePortalApiError(
-        language,
-        code,
-        payload.message ?? payload.error?.message,
-        fallback,
-      );
-      return { ok: false, code, message };
-    }
-    if (!payload.matter || !payload.slots) {
-      return { ok: false, message: fallback };
-    }
-    return { ok: true, matter: payload.matter, slots: payload.slots };
-  } catch (error) {
-    unstable_rethrow(error);
-    return { ok: false, message: fallback };
-  }
 }
 
 export async function loadMatterList(scope: "me" | "firm", language: AppLanguage = "en"): Promise<MatterListResult> {
@@ -152,21 +79,40 @@ export async function loadMatter(matterId: string): Promise<ClientMatter | null>
   }
 }
 
+async function resolveMatterFromList(
+  matterId: string,
+  scope: "me" | "firm",
+  language: AppLanguage,
+  direct: ClientMatter | null,
+): Promise<ClientMatter | null> {
+  const id = normalizeMatterId(matterId);
+  if (direct && (scope !== "firm" || direct.firm_name)) {
+    return direct;
+  }
+  const list = await loadMatterList(scope, language);
+  if (!list.ok) {
+    return scope === "firm" && direct?.firm_name ? direct : direct;
+  }
+  const fromList = list.matters.find((matter) => normalizeMatterId(matter.id) === id) ?? null;
+  return fromList ?? (scope !== "firm" ? direct : direct?.firm_name ? direct : null);
+}
+
 /** Use when GET /matters/{id} fails but the case appeared on the portal list (same session). */
 export async function resolveClientMatter(
   matterId: string,
   language: AppLanguage = "en",
 ): Promise<ClientMatter | null> {
-  const id = normalizeMatterId(matterId);
-  const direct = await loadMatter(id);
-  if (direct) {
-    return direct;
-  }
-  const list = await loadMatterList("me", language);
-  if (!list.ok) {
-    return null;
-  }
-  return list.matters.find((matter) => normalizeMatterId(matter.id) === id) ?? null;
+  const direct = await loadMatter(normalizeMatterId(matterId));
+  return resolveMatterFromList(matterId, "me", language, direct);
+}
+
+/** Firm portal: same fallback when detail lookup and list disagree (common on firm entitlements). */
+export async function resolveFirmMatter(
+  matterId: string,
+  language: AppLanguage = "en",
+): Promise<ClientMatter | null> {
+  const direct = await loadMatter(normalizeMatterId(matterId));
+  return resolveMatterFromList(matterId, "firm", language, direct);
 }
 
 function looksLikeEmail(value: string): boolean {

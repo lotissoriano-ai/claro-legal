@@ -27,7 +27,7 @@ export default async function SsoCheckPage({ params }: { params: Promise<{ local
           </div>
           <div className="panel-body">
             <p className="qa-note">
-              Compare Claro session with Woo <code>claro-legal-sso</code> on the same PropelAuth org. Log in on one
+              Compare Claro session with the shop <code>claro-legal-sso</code> on the same PropelAuth org. Log in on one
               site, then use &quot;PropelAuth SSO login&quot; on the other (same browser).
             </p>
 
@@ -63,7 +63,7 @@ export default async function SsoCheckPage({ params }: { params: Promise<{ local
               </Link>
             </div>
 
-            <h3 style={{ marginTop: "1.5rem" }}>WooCommerce</h3>
+            <h3 style={{ marginTop: "1.5rem" }}>Online store</h3>
             <p className="timeline-meta">
               Auth URL: <strong>{authUrl || "(unset)"}</strong>
             </p>
@@ -73,12 +73,12 @@ export default async function SsoCheckPage({ params }: { params: Promise<{ local
 
             <h3 style={{ marginTop: "1.5rem" }}>Manual test</h3>
             <ol className="list-plain" style={{ paddingLeft: "1.25rem" }}>
-              <li>Sign in on Woo My Account (plugin).</li>
+              <li>Sign in on the shop My Account (plugin).</li>
               <li>
                 In the same browser, click <strong>PropelAuth SSO login</strong> above — expect no password if IdP
                 session is shared.
               </li>
-              <li>Sign out on Claro, repeat from Claro → Woo.</li>
+              <li>Sign out on Claro, repeat from Claro → shop.</li>
             </ol>
           </div>
         </section>

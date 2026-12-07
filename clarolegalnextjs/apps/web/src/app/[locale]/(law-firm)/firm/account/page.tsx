@@ -1,8 +1,13 @@
 import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
+import {
+  PortalAccountPanel,
+  PortalCommunicationPanel,
+  PortalSettingsGrid,
+} from "@/components/portal/PortalSettingsSections";
 import { loadMatterList } from "@/lib/matters";
 import { firmNav } from "@/lib/portalNav";
-import { adminRouteLanguage, firmCopyForRoute } from "@/modules/m4-locale";
+import { adminRouteLanguage, firmCopyForRoute, portalSettingsCopy } from "@/modules/m4-locale";
 
 export default async function FirmAccountPage({
   params,
@@ -12,6 +17,7 @@ export default async function FirmAccountPage({
   const { locale } = await params;
   const lang = adminRouteLanguage(locale);
   const f = firmCopyForRoute(locale);
+  const s = portalSettingsCopy(lang);
   const result = await loadMatterList("firm", lang);
   const matters = result.ok ? result.matters : [];
   const firmName = matters.find((matter) => matter.firm_name)?.firm_name ?? f.common.yourFirm;
@@ -19,8 +25,11 @@ export default async function FirmAccountPage({
   const complete = matters.filter((matter) => matter.status === "complete").length;
 
   return (
-    <DashboardShell title={f.account.title} subtitle={f.account.subtitle} role={f.roleFirm} nav={firmNav(locale)}>
-      <Panel title={firmName}>
+    <DashboardShell title={s.title.firm} subtitle={s.subtitle.firm} role={f.roleFirm} nav={firmNav(locale)}>
+      <Panel title={f.account.title}>
+        <p className="timeline-meta" style={{ margin: "0 0 0.75rem" }}>
+          {f.account.subtitle}
+        </p>
         {!result.ok ? (
           <p className="audit-empty">{result.message}</p>
         ) : (
@@ -72,6 +81,14 @@ export default async function FirmAccountPage({
           </div>
         </Panel>
       ) : null}
+      <PortalSettingsGrid>
+        <Panel title={s.accountPanel}>
+          <PortalAccountPanel locale={locale} />
+        </Panel>
+        <Panel title={s.communicationPanel}>
+          <PortalCommunicationPanel locale={locale} />
+        </Panel>
+      </PortalSettingsGrid>
     </DashboardShell>
   );
 }
