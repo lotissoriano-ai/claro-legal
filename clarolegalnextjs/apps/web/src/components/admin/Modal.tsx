@@ -49,8 +49,13 @@ export function Modal({
           <h2 id="modal-title" className={titleClassName}>
             {title}
           </h2>
-          <button className="btn btn--quiet" type="button" onClick={onClose}>
-            {label}
+          <button
+            className="btn btn--quiet modal-close"
+            type="button"
+            onClick={onClose}
+            aria-label={label}
+          >
+            <span aria-hidden>×</span>
           </button>
         </div>
         {children}
