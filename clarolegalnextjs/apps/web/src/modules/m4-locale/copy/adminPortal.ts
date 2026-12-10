@@ -314,6 +314,31 @@ export type AdminPortalCopy = {
     colPropelAuth: string;
     colUserType: string;
     deliveryPanel: string;
+    orderPanel: string;
+    processingPanel: string;
+    grantsPanel: string;
+    lineItemsPanel: string;
+    colOrderStatus: string;
+    colOrderTotal: string;
+    colPayment: string;
+    colLineId: string;
+    colProduct: string;
+    colQty: string;
+    colLineTotal: string;
+    colEntitlement: string;
+    colMatter: string;
+    colGrantee: string;
+    colProcessedAt: string;
+    colAttempts: string;
+    colEvent: string;
+    colSource: string;
+    colOnboarding: string;
+    colIdentity: string;
+    colNotification: string;
+    noGrants: string;
+    noLineItems: string;
+    showPayload: string;
+    hidePayload: string;
     linkEntitlements: string;
     noBuyerEmail: string;
     userTypeIndividual: string;
@@ -632,9 +657,9 @@ const EN: AdminPortalCopy = {
     scopeBody: "These counts come from the application database. Purchases stay in the online store.",
     engagementPanel: "Case engagement",
     engagementSubtitle: "Platform-wide case engagement counts. Open the case directory to search, filter, and export rows.",
-    notStarted: "Not started",
+    notStarted: "ToDo",
     notStartedHint: "Status draft",
-    openCases: "Open",
+    openCases: "In progress",
     openCasesHint: "In progress, review ready, or generating",
     completeCases: "Complete",
     completeCasesHint: "Status complete",
@@ -906,6 +931,31 @@ const EN: AdminPortalCopy = {
     colPropelAuth: "PropelAuth user id",
     colUserType: "User type",
     deliveryPanel: "Delivery",
+    orderPanel: "Shop order",
+    processingPanel: "Provisioning",
+    grantsPanel: "Grants created",
+    lineItemsPanel: "Line items",
+    colOrderStatus: "Order status",
+    colOrderTotal: "Order total",
+    colPayment: "Payment method",
+    colLineId: "Line id",
+    colProduct: "Product",
+    colQty: "Qty",
+    colLineTotal: "Line total",
+    colEntitlement: "Entitlement",
+    colMatter: "Matter",
+    colGrantee: "Grantee",
+    colProcessedAt: "Processed at",
+    colAttempts: "Attempts",
+    colEvent: "Event",
+    colSource: "Source URL",
+    colOnboarding: "Onboarding",
+    colIdentity: "Identity",
+    colNotification: "Notification",
+    noGrants: "No grants were recorded for this delivery yet.",
+    noLineItems: "No line items in the stored payload.",
+    showPayload: "Show JSON body",
+    hidePayload: "Hide JSON body",
     linkEntitlements: "View entitlements for this email",
     noBuyerEmail: "No buyer email in payload",
     userTypeIndividual: "Individual",
@@ -1330,9 +1380,9 @@ const ES: AdminPortalCopy = {
     engagementPanel: "Compromiso de casos",
     engagementSubtitle:
       "Totales de compromiso de casos en la plataforma. Abra el directorio de casos para buscar, filtrar y exportar.",
-    notStarted: "Sin iniciar",
+    notStarted: "Por hacer",
     notStartedHint: "Estado borrador",
-    openCases: "Abiertos",
+    openCases: "En curso",
     openCasesHint: "En curso, listo para revisión o generando",
     completeCases: "Completos",
     completeCasesHint: "Estado completo",
@@ -1605,6 +1655,31 @@ const ES: AdminPortalCopy = {
     colPropelAuth: "Id usuario PropelAuth",
     colUserType: "Tipo de usuario",
     deliveryPanel: "Entrega",
+    orderPanel: "Pedido de tienda",
+    processingPanel: "Aprovisionamiento",
+    grantsPanel: "Accesos creados",
+    lineItemsPanel: "Líneas",
+    colOrderStatus: "Estado del pedido",
+    colOrderTotal: "Total del pedido",
+    colPayment: "Método de pago",
+    colLineId: "Id línea",
+    colProduct: "Producto",
+    colQty: "Cant.",
+    colLineTotal: "Total línea",
+    colEntitlement: "Acceso",
+    colMatter: "Expediente",
+    colGrantee: "Beneficiario",
+    colProcessedAt: "Procesado",
+    colAttempts: "Intentos",
+    colEvent: "Evento",
+    colSource: "URL origen",
+    colOnboarding: "Onboarding",
+    colIdentity: "Identidad",
+    colNotification: "Notificación",
+    noGrants: "Aún no hay accesos registrados para esta entrega.",
+    noLineItems: "No hay líneas en la carga guardada.",
+    showPayload: "Mostrar JSON",
+    hidePayload: "Ocultar JSON",
     linkEntitlements: "Ver accesos de este correo",
     noBuyerEmail: "Sin correo del comprador en la carga",
     userTypeIndividual: "Individual",

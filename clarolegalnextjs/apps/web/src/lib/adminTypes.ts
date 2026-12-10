@@ -379,11 +379,33 @@ export type AdminWebhookBuyer = {
   user_type: string | null;
 };
 
+export type AdminWebhookGrant = {
+  allocation_id: string;
+  woo_line_id: number | null;
+  quantity: string | null;
+  amount_allocated: string | null;
+  allocation_status: string;
+  entitlement_id: string;
+  entitlement_status: string;
+  grantee_email: string | null;
+  matter_id: string | null;
+  firm_id: string | null;
+};
+
+export type AdminWebhookProvisioning = {
+  onboarding_status: string;
+  identity_status: string;
+  notification_status: string;
+  updated_at: string | null;
+};
+
 export type AdminWebhookDeliveryDetail = AdminWebhookDelivery & {
   billing_email: string | null;
   buyer: AdminWebhookBuyer | null;
   payload: unknown;
   payload_available: boolean;
+  grants?: AdminWebhookGrant[];
+  provisioning?: AdminWebhookProvisioning | null;
 };
 
 export type QuestionnaireDraft = {

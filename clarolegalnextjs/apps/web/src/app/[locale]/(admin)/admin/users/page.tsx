@@ -17,9 +17,9 @@ import {
   loadAdminRoleCatalog,
   loadAdminUsers,
 } from "@/lib/admin";
-import { adminListChrome, adminRouteLanguage, adminStatusFilters, adminUserPortalFilters, formatPortalUtcDate } from "@/modules/m4-locale";
+import { adminListChrome, adminRouteLanguage, adminStatusFilters, formatPortalUtcDate } from "@/modules/m4-locale";
 
-const USER_PORTALS = new Set(["client", "firm", "staff"]);
+const INDIVIDUAL_PORTAL = "client";
 
 export default async function AdminUsersPage({
   params,
@@ -30,7 +30,6 @@ export default async function AdminUsersPage({
     offset?: string;
     q?: string;
     status?: string;
-    portal?: string;
     date_from?: string;
     date_to?: string;
   }>;
@@ -38,18 +37,16 @@ export default async function AdminUsersPage({
   const { locale } = await params;
   const { language, copy: c, toolbar, pager } = adminListChrome(locale);
   const STATUSES = adminStatusFilters(language);
-  const PORTALS = adminUserPortalFilters(language);
   const query = await searchParams;
   const q = readQuery(query.q);
   const status = STATUSES.some((item) => item.value === readQuery(query.status, 20)) ? readQuery(query.status, 20) : "";
-  const portal = USER_PORTALS.has(readQuery(query.portal, 10)) ? readQuery(query.portal, 10) : "";
   const dateFrom = readQuery(query.date_from, 10);
   const dateTo = readQuery(query.date_to, 10);
   const offset = pageOffset(query.offset);
   const [nav, me, result, firmsResult, catalogResult] = await Promise.all([
     adminNavigation(locale),
     loadAdminMe(),
-    loadAdminUsers(offset, q, status, portal, "", dateFrom, dateTo),
+    loadAdminUsers(offset, q, status, INDIVIDUAL_PORTAL, "", dateFrom, dateTo),
     loadAdminFirms(0, "", "approved"),
     loadAdminRoleCatalog(),
   ]);
@@ -65,13 +62,13 @@ export default async function AdminUsersPage({
   const firms = firmsResult.ok ? firmsResult.data.firms.map((firm) => ({ id: firm.id, name: firm.name })) : [];
   const path = `/${locale}/admin/users`;
   const users = result.ok ? result.data.users : [];
-  const hasActiveFilters = Boolean(q || status || portal || dateFrom || dateTo);
+  const hasActiveFilters = Boolean(q || status || dateFrom || dateTo);
 
   return (
     <DashboardShell title={c.users.title} subtitle={c.users.subtitle} role={adminConsoleRole(me.ok ? me.data : null, locale)} nav={nav}>
       <div className="admin-list-filters">
         <ListToolbar
-          key={`${q}-${status}-${portal}-${dateFrom}-${dateTo}`}
+          key={`${q}-${status}-${dateFrom}-${dateTo}`}
           path={path}
           query={q}
           filter={status}
@@ -82,14 +79,6 @@ export default async function AdminUsersPage({
           preserveParams={[
             ...(dateFrom ? [{ name: "date_from", value: dateFrom }] : []),
             ...(dateTo ? [{ name: "date_to", value: dateTo }] : []),
-          ]}
-          extraFilters={[
-            {
-              name: "portal",
-              label: c.users.portalFilterLabel,
-              value: portal,
-              options: [...PORTALS],
-            },
           ]}
         />
         <AdminActivityDateToolbar
@@ -102,7 +91,6 @@ export default async function AdminUsersPage({
           hiddenFields={[
             ...(q ? [{ name: "q", value: q }] : []),
             ...(status ? [{ name: "status", value: status }] : []),
-            ...(portal ? [{ name: "portal", value: portal }] : []),
           ]}
         />
       </div>
@@ -115,6 +103,7 @@ export default async function AdminUsersPage({
             failedLabel={c.users.exportCsvFailed}
             exportPath="/api/admin/users/export"
             defaultFilename="claro-users.csv"
+            fixedParams={{ portal: INDIVIDUAL_PORTAL }}
           />
         </div>
       </div>
@@ -183,7 +172,7 @@ export default async function AdminUsersPage({
           <Pager
             path={path}
             pages
-            keep={{ q, status, portal, date_from: dateFrom, date_to: dateTo }}
+            keep={{ q, status, date_from: dateFrom, date_to: dateTo }}
             offset={result.data.offset}
             limit={result.data.limit}
             total={result.data.total}
