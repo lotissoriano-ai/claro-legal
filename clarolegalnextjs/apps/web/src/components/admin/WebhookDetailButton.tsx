@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Modal } from "@/components/admin/Modal";
+import { Modal, ModalFetchLoader } from "@/components/admin/Modal";
 import { StatusPill } from "@/components/admin/StatusPill";
 import type { AdminWebhookDeliveryDetail } from "@/lib/adminTypes";
 import {
@@ -57,15 +57,6 @@ function DetailRow({
     >
       <dt className="webhook-detail-field__label">{label}</dt>
       <dd className="webhook-detail-field__value">{children}</dd>
-    </div>
-  );
-}
-
-function WebhookDetailLoader({ message }: { message: string }) {
-  return (
-    <div className="webhook-detail-loader" role="status" aria-live="polite">
-      <span className="signin-spinner" aria-hidden />
-      <span className="timeline-meta">{message}</span>
     </div>
   );
 }
@@ -182,11 +173,17 @@ function WebhookDetailModal({
       : null;
 
   return (
-    <Modal title={modalTitle} wide titleClassName="modal-title--lead" onClose={onClose}>
-      {loading ? <WebhookDetailLoader message={w.detailLoading} /> : null}
+    <Modal
+      title={modalTitle}
+      extraWide
+      loading={loading}
+      titleClassName="modal-title--lead"
+      onClose={onClose}
+    >
+      {loading ? <ModalFetchLoader message={w.detailLoading} /> : null}
       {!loading && error ? <p className="timeline-meta">{error}</p> : null}
       {!loading && detail ? (
-        <div className="webhook-detail">
+        <div className="webhook-detail modal-body-content--loaded">
           <div className="webhook-detail-summary">
             <StatusPill value={detail.processing_status} locale={locale} />
             {detail.woo_order_id != null ? (

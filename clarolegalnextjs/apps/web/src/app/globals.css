@@ -1361,23 +1361,23 @@ a.sidebar-footer-row:hover,
 
 .analytics-page__primary {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-  align-items: start;
+  align-items: stretch;
 }
 
-.analytics-page--streamlined .analytics-page__primary {
-  grid-template-columns: 1fr;
+.analytics-page__primary > .panel {
+  width: 100%;
+  min-width: 0;
 }
 
-.analytics-page--streamlined .stats-grid--analytics-engagement {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.analytics-page .stats-grid--analytics-kpis {
+  width: 100%;
 }
 
-@media (max-width: 640px) {
-  .analytics-page--streamlined .stats-grid--analytics-engagement {
-    grid-template-columns: 1fr;
-  }
+.analytics-page .stats-grid--analytics-kpis .stat-card,
+.analytics-page .stats-grid--analytics-recent .stat-card {
+  width: 100%;
 }
 
 .analytics-page__primary > .panel .panel-header {
@@ -3198,7 +3198,50 @@ textarea.qn-input {
   padding: 1.15rem 1.25rem 1.35rem;
   box-shadow: 0 18px 50px rgba(12, 35, 64, 0.2);
 }
-.modal--wide { width: min(40rem, 100%); }
+.modal--wide {
+  width: min(40rem, 100%);
+}
+
+.modal--extra-wide {
+  width: min(56rem, 100%);
+}
+
+.modal-body--loading {
+  min-height: min(52vh, 28rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-fetch-loader {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: min(48vh, 26rem);
+  padding: 2rem 1rem;
+  color: var(--slate-600);
+  text-align: center;
+}
+
+.modal-title--pending {
+  min-height: 1.65em;
+  color: var(--slate-500);
+}
+
+.modal-body-content--loaded {
+  animation: modal-body-fade-in 0.22s ease;
+}
+
+@keyframes modal-body-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .modal-section { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .modal-section h3 { margin: 0 0 0.45rem; font-size: 0.95rem; color: var(--navy-900); }
 .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
