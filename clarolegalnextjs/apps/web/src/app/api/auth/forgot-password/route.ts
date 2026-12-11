@@ -1,38 +1,49 @@
 import { propelAuthForgotPassword } from "@/lib/propelauthForgotPassword";
+import { forgotPasswordCopy } from "@/modules/m4-locale";
+import { languageOf } from "@/lib/locale";
 import { type NextRequest, NextResponse } from "next/server";
 
-const GENERIC =
-  "If this email is registered with Claro Legal, PropelAuth will send a reset link. Open the email and use the reset button — you will set a new password on the secure sign-in site, then return here to sign in.";
+function resolveLocale(req: NextRequest, bodyLocale?: string): "en" | "es" {
+  const fromBody = bodyLocale?.trim().toLowerCase();
+  if (fromBody?.startsWith("es")) return "es";
+  if (fromBody?.startsWith("en")) return "en";
+  const referer = req.headers.get("referer") ?? "";
+  const match = referer.match(/\/(en|es)\/forgot-password/i);
+  if (match?.[1]?.toLowerCase() === "es") return "es";
+  return "en";
+}
 
 export async function POST(req: NextRequest) {
   let email = "";
+  let locale: string | undefined;
   try {
-    const body = (await req.json()) as { email?: string };
+    const body = (await req.json()) as { email?: string; locale?: string };
     email = body.email?.trim() ?? "";
+    locale = body.locale;
   } catch {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
 
+  const lang = resolveLocale(req, locale);
+  const copy = forgotPasswordCopy(languageOf(lang));
+
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return NextResponse.json({ user_facing_errors: { email: "Enter a valid email address." } }, { status: 400 });
+    return NextResponse.json(
+      { user_facing_errors: { email: copy.errors.generic } },
+      { status: 400 },
+    );
   }
 
   try {
-    const result = await propelAuthForgotPassword(email);
+    const result = await propelAuthForgotPassword(email, lang);
     if (!result.ok && result.status >= 500) {
-      return NextResponse.json(
-        { user_facing_error: "We could not send reset instructions. Try again in a moment." },
-        { status: 503 },
-      );
+      return NextResponse.json({ user_facing_error: copy.errors.generic }, { status: 503 });
     }
     return NextResponse.json(
-      { message: GENERIC, email_sent: result.ok },
+      { message: copy.successDefault, email_sent: result.ok, locale: lang },
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );
   } catch {
-    return NextResponse.json(
-      { user_facing_error: "We could not reach the sign-in provider. Check your connection and try again." },
-      { status: 503 },
-    );
+    return NextResponse.json({ user_facing_error: copy.errors.network }, { status: 503 });
   }
 }

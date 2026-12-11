@@ -6,17 +6,25 @@ export type ForgotPasswordResult = {
   payload: Record<string, unknown>;
 };
 
+function normalizeForgotLocale(locale: string | undefined): "en" | "es" {
+  return locale?.trim().toLowerCase().startsWith("es") ? "es" : "en";
+}
+
 /** Triggers PropelAuth reset email (link to hosted update_forgotten_password). */
-export async function propelAuthForgotPassword(email: string): Promise<ForgotPasswordResult> {
+export async function propelAuthForgotPassword(
+  email: string,
+  locale?: string,
+): Promise<ForgotPasswordResult> {
   const authHost = requireEnv("NEXT_PUBLIC_AUTH_URL").replace(/\/$/, "");
   const appOrigin = requireAppOrigin();
+  const lang = normalizeForgotLocale(locale);
   const response = await fetch(`${authHost}/api/fe/v3/forgot_password`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "X-CSRF-Token": "-.-",
       Origin: appOrigin,
-      Referer: `${appOrigin}/en/forgot-password`,
+      Referer: `${appOrigin}/${lang}/forgot-password`,
     },
     body: JSON.stringify({ email: email.trim().toLowerCase() }),
     cache: "no-store",
