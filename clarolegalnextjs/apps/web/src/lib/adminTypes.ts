@@ -75,6 +75,7 @@ export type AdminUser = {
   primary_firm_name?: string | null;
   firm_client_count?: number;
   staff_roles?: string[];
+  created_at?: string | null;
   updated_at?: string | null;
 };
 
@@ -371,6 +372,32 @@ export type AdminWebhookDeliveryPage = {
   limit: number;
   offset: number;
   note: string;
+};
+
+export type AdminSupportRequest = {
+  id: string;
+  reference_code: string;
+  status: string;
+  topic: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string | null;
+  wants_callback: boolean;
+  callback_note: string | null;
+  order_reference: string | null;
+  matter_id: string | null;
+  user_id: string | null;
+  locale: string | null;
+  source_portal: string;
+  created_at: string;
+  message_preview: string;
+};
+
+export type AdminSupportRequestPage = {
+  requests: AdminSupportRequest[];
+  total: number;
+  limit: number;
+  offset: number;
 };
 
 export type AdminWebhookBuyer = {

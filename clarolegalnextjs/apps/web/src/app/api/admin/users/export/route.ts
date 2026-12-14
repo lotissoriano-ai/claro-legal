@@ -1,6 +1,14 @@
 import { getAccessTokenAsync } from "@propelauth/nextjs/server/app-router";
 import type { NextRequest } from "next/server";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import { requireEnv } from "@/lib/requiredEnv";
+
+function usersExportFallback(request: NextRequest): string {
+  const portal = request.nextUrl.searchParams.get("portal")?.trim().toLowerCase();
+  if (portal === "firm") return adminExportFilenames.lawFirmUsers;
+  if (portal === "staff") return adminExportFilenames.staffConsoleUsers;
+  return adminExportFilenames.users;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +32,9 @@ export async function GET(request: NextRequest) {
     status: upstream.status,
     headers: {
       "Content-Type": upstream.headers.get("content-type") ?? "text/csv; charset=utf-8",
-      "Content-Disposition": upstream.headers.get("content-disposition") ?? 'attachment; filename="claro-users.csv"',
+      "Content-Disposition":
+        upstream.headers.get("content-disposition") ??
+        `attachment; filename="${usersExportFallback(request)}"`,
       "Cache-Control": "no-store",
     },
   });

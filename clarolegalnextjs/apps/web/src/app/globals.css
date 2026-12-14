@@ -486,7 +486,9 @@ a {
   color: var(--navy-900);
 }
 
-.signin-form input {
+.signin-form input,
+.signin-form select,
+.signin-form textarea {
   font: inherit;
   font-weight: 400;
   padding: 0.65rem 0.75rem;

@@ -8,6 +8,7 @@ import { Pager, pageOffset } from "@/components/admin/Pager";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminEntitlements, loadAdminMe } from "@/lib/admin";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import {
   adminEntitlementAudienceFilters,
   adminListChrome,
@@ -145,7 +146,7 @@ export default async function AdminEntitlementsPage({
             exportingLabel={c.entitlements.exportCsvBusy}
             failedLabel={c.entitlements.exportCsvFailed}
             exportPath="/api/admin/entitlements/export"
-            defaultFilename="claro-entitlements.csv"
+            defaultFilename={adminExportFilenames.entitlements}
             fixedParams={{ status: tab }}
           />
         </div>

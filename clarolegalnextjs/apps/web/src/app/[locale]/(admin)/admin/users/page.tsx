@@ -17,6 +17,7 @@ import {
   loadAdminRoleCatalog,
   loadAdminUsers,
 } from "@/lib/admin";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import { adminListChrome, adminRouteLanguage, adminStatusFilters, formatPortalUtcDate } from "@/modules/m4-locale";
 
 const INDIVIDUAL_PORTAL = "client";
@@ -102,14 +103,15 @@ export default async function AdminUsersPage({
             exportingLabel={c.users.exportCsvBusy}
             failedLabel={c.users.exportCsvFailed}
             exportPath="/api/admin/users/export"
-            defaultFilename="claro-users.csv"
+            defaultFilename={adminExportFilenames.users}
             fixedParams={{ portal: INDIVIDUAL_PORTAL }}
           />
         </div>
       </div>
 
       <Panel
-        title={c.users.directory}
+        title=""
+        hint=""
         action={
           result.ok ? (
             <div className="panel-actions">
@@ -141,6 +143,7 @@ export default async function AdminUsersPage({
                   <th scope="col">{c.users.colLawFirm}</th>
                   <th scope="col">{c.users.colFirmClients}</th>
                   <th scope="col">{c.users.colStatus}</th>
+                  <th scope="col">{c.users.colCreated}</th>
                   <th scope="col">{c.users.colLastUpdated}</th>
                   <th scope="col">{c.users.colActions}</th>
                 </tr>
@@ -155,6 +158,9 @@ export default async function AdminUsersPage({
                     <td>{user.has_firm ? (user.firm_client_count ?? 0) : "—"}</td>
                     <td>
                       <StatusPill value={user.status} locale={locale} />
+                    </td>
+                    <td className="audit-when">
+                      {user.created_at ? formatPortalUtcDate(user.created_at, adminRouteLanguage(locale)) : "—"}
                     </td>
                     <td className="audit-when">
                       {user.updated_at ? formatPortalUtcDate(user.updated_at, adminRouteLanguage(locale)) : "—"}

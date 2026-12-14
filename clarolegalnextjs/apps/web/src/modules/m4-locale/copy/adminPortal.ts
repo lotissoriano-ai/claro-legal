@@ -137,6 +137,7 @@ export type AdminPortalCopy = {
     colLawFirm: string;
     colFirmClients: string;
     colStatus: string;
+    colCreated: string;
     colLastUpdated: string;
     colAccount: string;
     colActions: string;
@@ -185,7 +186,7 @@ export type AdminPortalCopy = {
     viewClientsDetail: string;
     colClients: string;
     colDetail: string;
-    colLastUpdated: string;
+    colCreated: string;
     firmFilterLabel: string;
     firmFilterAll: string;
     exportCsv: string;
@@ -732,6 +733,7 @@ const EN: AdminPortalCopy = {
     colLawFirm: "Law firm",
     colFirmClients: "Firm clients",
     colStatus: "Status",
+    colCreated: "Created",
     colLastUpdated: "Last updated",
     colAccount: "Account",
     colActions: "Actions",
@@ -785,7 +787,7 @@ const EN: AdminPortalCopy = {
     viewClientsDetail: "View detail",
     colClients: "Clients",
     colDetail: "",
-    colLastUpdated: "Last updated",
+    colCreated: "Created",
     firmFilterLabel: "Law firm",
     firmFilterAll: "All law firms",
     exportCsv: "Export CSV (all matching rows)",
@@ -1455,6 +1457,7 @@ const ES: AdminPortalCopy = {
     colLawFirm: "Despacho",
     colFirmClients: "Clientes del despacho",
     colStatus: "Estado",
+    colCreated: "Creado",
     colLastUpdated: "Última actualización",
     colAccount: "Cuenta",
     colActions: "Acciones",
@@ -1508,7 +1511,7 @@ const ES: AdminPortalCopy = {
     viewClientsDetail: "Ver detalle",
     colClients: "Clientes",
     colDetail: "",
-    colLastUpdated: "Última actualización",
+    colCreated: "Creado",
     firmFilterLabel: "Despacho",
     firmFilterAll: "Todos los despachos",
     exportCsv: "Exportar CSV (todas las filas coincidentes)",

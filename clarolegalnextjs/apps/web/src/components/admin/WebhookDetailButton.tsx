@@ -109,7 +109,6 @@ function WebhookDetailModal({
   const [detail, setDetail] = useState<AdminWebhookDeliveryDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [payloadOpen, setPayloadOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -228,9 +227,6 @@ function WebhookDetailModal({
                     {firmGrantee}
                   </DetailRow>
                 ) : null}
-                <DetailRow label={w.colPropelAuth} span>
-                  <span className="webhook-detail-mono">{buyer?.propelauth_user_id ?? "—"}</span>
-                </DetailRow>
               </dl>
             </section>
 
@@ -246,9 +242,6 @@ function WebhookDetailModal({
             <section className="webhook-detail-panel">
               <h3 className="webhook-detail-panel__title">{w.deliveryPanel}</h3>
               <dl className="webhook-detail-fields">
-                <DetailRow label={w.metaDelivery} span>
-                  <span className="webhook-detail-mono">{detail.delivery_id}</span>
-                </DetailRow>
                 <DetailRow label={w.colReceived}>
                   {detail.received_at ? formatPortalUtcDate(detail.received_at, lang) : "—"}
                 </DetailRow>
@@ -257,9 +250,6 @@ function WebhookDetailModal({
                 </DetailRow>
                 <DetailRow label={w.colAttempts}>{detail.processing_attempts}</DetailRow>
                 <DetailRow label={w.colEvent}>{detail.event ?? "—"}</DetailRow>
-                <DetailRow label={w.metaCorrelation} span>
-                  <span className="webhook-detail-mono">{detail.correlation_request_id ?? "—"}</span>
-                </DetailRow>
                 {detail.source_url ? (
                   <DetailRow label={w.colSource} span>
                     <span className="webhook-detail-mono">{detail.source_url}</span>
@@ -298,7 +288,6 @@ function WebhookDetailModal({
                 <table className="admin-table admin-table--compact">
                   <thead>
                     <tr>
-                      <th scope="col">{w.colLineId}</th>
                       <th scope="col">{w.colProduct}</th>
                       <th scope="col">{w.colQty}</th>
                       <th scope="col">{w.colLineTotal}</th>
@@ -307,7 +296,6 @@ function WebhookDetailModal({
                   <tbody>
                     {lineItems.map((line) => (
                       <tr key={line.id ?? `${line.product_id}-${line.name}`}>
-                        <td className="webhook-detail-mono">{line.id ?? "—"}</td>
                         <td>
                           {line.name ?? "—"}
                           {line.sku ? (
@@ -336,24 +324,16 @@ function WebhookDetailModal({
                 <table className="admin-table admin-table--compact">
                   <thead>
                     <tr>
-                      <th scope="col">{w.colLineId}</th>
                       <th scope="col">{w.colGrantee}</th>
                       <th scope="col">{w.colEntitlement}</th>
-                      <th scope="col">{w.colMatter}</th>
                       <th scope="col">{w.colStatus}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {grants.map((grant) => (
                       <tr key={grant.allocation_id}>
-                        <td className="webhook-detail-mono">{grant.woo_line_id ?? "—"}</td>
                         <td>{grant.grantee_email ?? "—"}</td>
-                        <td className="webhook-detail-mono">
-                          <span title={grant.entitlement_id}>
-                            {grant.entitlement_status}
-                          </span>
-                        </td>
-                        <td className="webhook-detail-mono">{grant.matter_id ?? "—"}</td>
+                        <td>{grant.entitlement_status ?? "—"}</td>
                         <td>
                           <StatusPill value={grant.allocation_status} locale={locale} />
                         </td>
@@ -373,22 +353,6 @@ function WebhookDetailModal({
                 {detail.last_error_message ? ` — ${detail.last_error_message}` : null}
               </p>
             </section>
-          ) : null}
-
-          <h3 className="webhook-detail-section-title">{w.payloadPanel}</h3>
-          <button
-            className="btn btn--small btn--ghost"
-            type="button"
-            onClick={() => setPayloadOpen((value) => !value)}
-          >
-            {payloadOpen ? w.hidePayload : w.showPayload}
-          </button>
-          {payloadOpen ? (
-            detail.payload_available && detail.payload != null ? (
-              <pre className="webhook-detail-payload">{JSON.stringify(detail.payload, null, 2)}</pre>
-            ) : (
-              <p className="timeline-meta">{w.payloadMissing}</p>
-            )
           ) : null}
         </div>
       ) : null}

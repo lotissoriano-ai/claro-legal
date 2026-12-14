@@ -1,5 +1,6 @@
 import { getAccessTokenAsync } from "@propelauth/nextjs/server/app-router";
 import type { NextRequest } from "next/server";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import { requireEnv } from "@/lib/requiredEnv";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,9 @@ export async function GET(request: NextRequest) {
     status: upstream.status,
     headers: {
       "Content-Type": upstream.headers.get("content-type") ?? "text/csv; charset=utf-8",
-      "Content-Disposition": upstream.headers.get("content-disposition") ?? 'attachment; filename="analytics-matters.csv"',
+      "Content-Disposition":
+        upstream.headers.get("content-disposition") ??
+        `attachment; filename="${adminExportFilenames.analyticsMatters}"`,
       "Cache-Control": "no-store",
     },
   });

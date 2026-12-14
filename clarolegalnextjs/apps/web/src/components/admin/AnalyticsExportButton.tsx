@@ -7,7 +7,7 @@ export function AnalyticsExportButton({
   exportingLabel,
   failedLabel,
   exportPath = "/api/admin/analytics/export",
-  defaultFilename = "claro-analytics-matters.csv",
+  defaultFilename,
   fixedParams,
 }: {
   label: string;
@@ -41,7 +41,7 @@ export function AnalyticsExportButton({
       const blob = await response.blob();
       const disposition = response.headers.get("content-disposition") ?? "";
       const match = disposition.match(/filename="([^"]+)"/);
-      const filename = match?.[1] ?? defaultFilename;
+      const filename = match?.[1] ?? defaultFilename ?? "claro-export.csv";
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;

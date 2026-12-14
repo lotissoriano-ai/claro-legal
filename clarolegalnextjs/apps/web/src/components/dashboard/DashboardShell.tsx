@@ -193,14 +193,17 @@ export function Panel({
   action?: ReactNode;
   children: ReactNode;
 }) {
-  const tip = (hint ?? panelHint(title) ?? "").trim();
+  const tip = hint !== undefined ? hint.trim() : (panelHint(title) ?? "").trim();
+  const showTitle = Boolean(title.trim());
   return (
     <section className="panel">
       <div className="panel-header">
-        <h2 className="panel-title-row">
-          <span>{title}</span>
-          {tip ? <SectionInfoTip text={tip} label={`About ${title}`} /> : null}
-        </h2>
+        {showTitle ? (
+          <h2 className="panel-title-row">
+            <span>{title}</span>
+            {tip ? <SectionInfoTip text={tip} label={`About ${title}`} /> : null}
+          </h2>
+        ) : null}
         {action}
       </div>
       <div className="panel-body">{children}</div>
