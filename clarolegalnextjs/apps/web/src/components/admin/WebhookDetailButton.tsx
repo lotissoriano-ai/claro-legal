@@ -199,6 +199,14 @@ function WebhookDetailModal({
                 </span>
               </span>
             ) : null}
+            {detail.received_at ? (
+              <span>
+                <span className="webhook-detail-summary__label">{w.colReceived}</span>{" "}
+                <span className="webhook-detail-summary__value">
+                  {formatPortalUtcDate(detail.received_at, lang)}
+                </span>
+              </span>
+            ) : null}
           </div>
 
           <div className="webhook-detail-grid">
