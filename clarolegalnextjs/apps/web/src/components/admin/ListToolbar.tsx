@@ -87,14 +87,12 @@ export function ListToolbar({
   }
 
   function onSubmit(event: React.FormEvent) {
-    if (liveFilters) {
-      event.preventDefault();
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-      applyFilters();
+    event.preventDefault();
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
     }
+    applyFilters();
   }
 
   return (

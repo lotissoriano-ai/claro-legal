@@ -11,20 +11,28 @@ import {
   loadAdminSupportRequests,
 } from "@/lib/admin";
 import { adminListChrome, formatPortalUtcDate } from "@/modules/m4-locale";
+import { SupportRequestDetailButton } from "@/components/admin/SupportRequestDetailButton";
+import { StatusPill } from "@/components/admin/StatusPill";
 import { supportAdminCopy } from "@/modules/m4-locale/copy/supportPortal";
+
+const STATUS_FILTERS = [
+  { value: "open", labelKey: "statusFilterOpen" as const },
+  { value: "closed", labelKey: "statusFilterClosed" as const },
+] as const;
 
 export default async function AdminSupportPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ offset?: string; q?: string }>;
+  searchParams: Promise<{ offset?: string; q?: string; status?: string }>;
 }) {
   const { locale } = await params;
   const { language, toolbar, pager } = adminListChrome(locale);
   const s = supportAdminCopy(language);
   const query = await searchParams;
   const q = readQuery(query.q);
+  const status = readQuery(query.status, 10);
   const offset = pageOffset(query.offset);
   const path = `/${locale}/admin/support`;
 
@@ -35,7 +43,7 @@ export default async function AdminSupportPage({
 
   const [nav, data] = await Promise.all([
     adminNavigation(locale),
-    loadAdminSupportRequests(offset, q),
+    loadAdminSupportRequests(offset, q, status),
   ]);
 
   const rows = data.ok ? data.data.requests : [];
@@ -51,11 +59,18 @@ export default async function AdminSupportPage({
       {!data.ok ? <p className="signin-message">{data.message}</p> : null}
       <Panel title={s.title} hint="">
         <ListToolbar
-          key={q}
+          key={`${q}-${status}`}
           path={path}
           query={q}
+          filter={status}
+          filters={STATUS_FILTERS.map((item) => ({
+            value: item.value,
+            label: s[item.labelKey],
+          }))}
           placeholder={s.searchPlaceholder}
+          filterLabel={s.statusFilterAll}
           toolbar={toolbar}
+          liveFilters
         />
         {rows.length === 0 ? (
           <p className="audit-empty">{q ? s.emptySearch : s.empty}</p>
@@ -72,6 +87,9 @@ export default async function AdminSupportPage({
                   <th scope="col">{s.colSource}</th>
                   <th scope="col">{s.colStatus}</th>
                   <th scope="col">{s.colPreview}</th>
+                  <th scope="col" className="admin-table__actions-col">
+                    {s.colActions}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -89,22 +107,20 @@ export default async function AdminSupportPage({
                     <td>{s.topicLabels[row.topic] ?? row.topic}</td>
                     <td>{row.wants_callback ? s.callbackYes : s.callbackNo}</td>
                     <td>{s.sourceLabels[row.source_portal] ?? row.source_portal}</td>
-                    <td>{row.status === "open" ? s.statusOpen : s.statusClosed}</td>
+                    <td>
+                      <StatusPill value={row.status} locale={locale} />
+                    </td>
                     <td className="audit-reason">{row.message_preview}</td>
+                    <td className="admin-table__actions-col">
+                      <SupportRequestDetailButton requestId={row.id} locale={locale} labels={s} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <Pager
-          path={path}
-          offset={offset}
-          total={total}
-          pageSize={50}
-          copy={pager}
-          preserveParams={q ? [{ name: "q", value: q }] : []}
-        />
+        <Pager path={path} offset={offset} limit={50} total={total} keep={{ q, status }} pager={pager} />
       </Panel>
     </DashboardShell>
   );

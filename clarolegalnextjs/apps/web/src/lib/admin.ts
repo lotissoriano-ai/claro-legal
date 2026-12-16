@@ -19,6 +19,7 @@ import type {
   AdminMatter,
   AdminMatterListPage,
   AdminMe,
+  AdminNotificationSettings,
   AdminQuestionnaire,
   AdminSummary,
   AdminUser,
@@ -212,9 +213,18 @@ export function adminCanViewSupportRequests(me: AdminMe | null | undefined): boo
   return Boolean(me?.permissions.includes("support.requests_view"));
 }
 
-export function loadAdminSupportRequests(offset: number, q: string) {
+export function adminCanManageNotificationSettings(me: AdminMe | null | undefined): boolean {
+  return Boolean(me?.permissions.includes("notifications.settings_manage"));
+}
+
+export function loadAdminNotificationSettings() {
+  return loadAdmin<AdminNotificationSettings>("/api/v1/admin/notifications/settings");
+}
+
+export function loadAdminSupportRequests(offset: number, q: string, status: string) {
   const params = new URLSearchParams({ offset: String(offset), limit: "50" });
   if (q) params.set("q", q);
+  if (status === "open" || status === "closed") params.set("status", status);
   return loadAdmin<AdminSupportRequestPage>(`/api/v1/admin/support/requests?${params.toString()}`);
 }
 

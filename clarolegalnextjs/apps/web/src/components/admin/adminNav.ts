@@ -36,6 +36,12 @@ export function adminNav(locale: string, permissions: readonly string[]): AdminN
     },
     { permission: "analytics.view", href: `/${locale}/admin/analytics`, label: t.analytics, icon: "▦" },
     { permission: "support.requests_view", href: `/${locale}/admin/support`, label: t.support, icon: "✉" },
+    {
+      permission: "notifications.settings_manage",
+      href: `/${locale}/admin/notifications`,
+      label: t.notifications,
+      icon: "✉",
+    },
   ];
   for (const item of gated) {
     const allowed =

@@ -393,6 +393,18 @@ export type AdminSupportRequest = {
   message_preview: string;
 };
 
+export type AdminSupportRequestDetail = AdminSupportRequest & {
+  message: string;
+  correlation_request_id: string | null;
+  updated_at: string;
+};
+
+export type AdminNotificationSettings = {
+  questionnaire_reminder_idle_days: number;
+  idle_days_min: number;
+  idle_days_max: number;
+};
+
 export type AdminSupportRequestPage = {
   requests: AdminSupportRequest[];
   total: number;
