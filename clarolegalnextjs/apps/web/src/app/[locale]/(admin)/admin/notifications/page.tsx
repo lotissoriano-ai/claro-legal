@@ -59,8 +59,9 @@ export default async function AdminNotificationsPage({ params }: { params: Promi
       nav={nav}
     >
       {!settings.ok ? <p className="signin-message">{portal.common.platformLoadFailed}</p> : null}
-      <Panel title={c.panel} hint="">
-        <NotificationSettingsForm
+      <div className="notification-settings-panel">
+        <Panel title={c.panel} hint="">
+          <NotificationSettingsForm
           initial={initial}
           labels={{
             idleDaysLabel: c.idleDaysLabel,
@@ -70,8 +71,9 @@ export default async function AdminNotificationsPage({ params }: { params: Promi
             saved: c.saved,
             error: c.error,
           }}
-        />
-      </Panel>
+          />
+        </Panel>
+      </div>
     </DashboardShell>
   );
 }
