@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import logging
+import os
+
+from app.whatsapp.config import load_whatsapp_config
+from app.whatsapp.meta import WhatsAppSendError, send_template_message
+
+logger = logging.getLogger("clarolegal.notification.whatsapp")
+
+_SENT: set[str] = set()
+
+META_TEMPLATE_IDS = frozenset({"questionnaire_reminder_incomplete", "hello_world"})
+
+
+def _dev_reminder_meta_template() -> str:
+    return (os.environ.get("WHATSAPP_DEV_REMINDER_META_TEMPLATE") or "").strip()
+
+
+def _reminder_language_code(locale: str) -> str:
+    """Meta template languages: English → en, Spanish → es (see WhatsApp Manager)."""
+    loc = (locale or "en").strip().lower().replace("_", "-")
+    if loc.startswith("es"):
+        return (os.environ.get("WHATSAPP_TEMPLATE_LANG_ES") or "es").strip()
+    return (os.environ.get("WHATSAPP_TEMPLATE_LANG_EN") or "en").strip()
+
+
+def _language_code(locale: str, *, template_id: str, meta_name: str) -> str:
+    if template_id == "hello_world" or meta_name == "hello_world":
+        return "en_US"
+    if template_id == "questionnaire_reminder_incomplete":
+        return _reminder_language_code(locale)
+    loc = (locale or "en").strip().lower()
+    if loc.startswith("es"):
+        return "es"
+    return "en_US"
+
+
+def _meta_template_name(template_id: str, config) -> str:
+    if template_id == "hello_world":
+        return "hello_world"
+    dev = _dev_reminder_meta_template()
+    if template_id == "questionnaire_reminder_incomplete" and dev:
+        return dev
+    return config.template_questionnaire_reminder
+
+
+def _resolve_phone(to_phone: str | None, *, config) -> str | None:
+    if config.dev_override_to:
+        return config.dev_override_to
+    if not to_phone:
+        return None
+    digits = "".join(ch for ch in to_phone if ch.isdigit())
+    return digits if len(digits) >= 10 else None
+
+
+def send_template_whatsapp(
+    *,
+    template_id: str,
+    to_phone: str | None,
+    locale: str,
+    merge: dict[str, str],
+    idempotency_key: str | None = None,
+) -> dict:
+    if template_id not in META_TEMPLATE_IDS:
+        raise WhatsAppSendError("template")
+    config = load_whatsapp_config()
+    to_digits = _resolve_phone(to_phone, config=config)
+    if not to_digits:
+        raise WhatsAppSendError("to_phone")
+    if idempotency_key and idempotency_key in _SENT:
+        return {
+            "template_id": template_id,
+            "to_phone": to_digits,
+            "locale": locale,
+            "status": "duplicate",
+            "idempotency_key": idempotency_key,
+        }
+    client_name = (merge.get("client_name") or merge.get("display_name") or "Client").strip()[:200]
+    template_name = _meta_template_name(template_id, config)
+    body_parameters = (
+        [] if template_id == "hello_world" or template_name == "hello_world" else [client_name]
+    )
+    lang = _language_code(locale, template_id=template_id, meta_name=template_name)
+    if _dev_reminder_meta_template():
+        logger.info(
+            "whatsapp dev reminder meta template=%s (unset WHATSAPP_DEV_REMINDER_META_TEMPLATE when approved)",
+            template_name,
+        )
+    if not config.enabled:
+        logger.info(
+            "whatsapp logged idempotency=%s to=%s template=%s lang=%s param1=%s",
+            idempotency_key,
+            to_digits,
+            template_name,
+            lang,
+            client_name,
+        )
+        if idempotency_key:
+            _SENT.add(idempotency_key)
+        return {
+            "template_id": template_id,
+            "to_phone": to_digits,
+            "locale": lang,
+            "status": "logged",
+            "idempotency_key": idempotency_key,
+        }
+    meta_body = send_template_message(
+        config=config,
+        to_digits=to_digits,
+        template_name=template_name,
+        language_code=lang,
+        body_parameters=body_parameters,
+    )
+    if idempotency_key:
+        _SENT.add(idempotency_key)
+    message_id = None
+    messages = meta_body.get("messages")
+    if isinstance(messages, list) and messages:
+        message_id = messages[0].get("id")
+    return {
+        "template_id": template_id,
+        "to_phone": to_digits,
+        "locale": lang,
+        "status": "sent",
+        "meta_message_id": message_id,
+        "idempotency_key": idempotency_key,
+    }

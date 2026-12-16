@@ -2,6 +2,7 @@ name: clarolegal-app
 
 # From this repo root (start clarolegal_backend first):
 #   docker compose --env-file .env -f infrastructure/docker/compose.yaml up -d --build
+# notification-service listens on http://localhost:8004 (case-api uses host.docker.internal:8004).
 
 x-api-on-host: &api_on_host
   ACCESS_API_URL: http://host.docker.internal:8010
@@ -27,3 +28,20 @@ services:
       <<: *api_on_host
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  notification-service:
+    build:
+      context: ../../clarolegalnextjs/apps/notification-service
+    command: ["python", "-m", "app.main"]
+    ports:
+      - "8004:8000"
+    env_file:
+      - ../../.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
