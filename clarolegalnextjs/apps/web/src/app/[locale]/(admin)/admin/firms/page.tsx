@@ -13,6 +13,7 @@ import {
   loadAdminMe,
   loadAdminUsers,
 } from "@/lib/admin";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import { adminListChrome, adminRouteLanguage, adminStatusFilters, formatPortalUtcDate } from "@/modules/m4-locale";
 
 /** Law firm portal accounts and their client caseload — same view for SuperAdmin and AdminStaff. */
@@ -108,7 +109,7 @@ export default async function AdminFirmsPage({
             exportingLabel={c.firms.exportCsvBusy}
             failedLabel={c.firms.exportCsvFailed}
             exportPath="/api/admin/users/export"
-            defaultFilename="claro-law-firm-users.csv"
+            defaultFilename={adminExportFilenames.lawFirmUsers}
             fixedParams={{ portal: "firm" }}
           />
         </div>
@@ -130,7 +131,7 @@ export default async function AdminFirmsPage({
                   <th scope="col">{c.firms.colLawFirmUser}</th>
                   <th scope="col">{c.firms.colOrganization}</th>
                   <th scope="col">{c.users.colStatus}</th>
-                  <th scope="col">{c.firms.colLastUpdated}</th>
+                  <th scope="col">{c.firms.colCreated}</th>
                   <th scope="col">{c.firms.colClients}</th>
                   <th scope="col">{c.firms.colDetail}</th>
                 </tr>
@@ -147,7 +148,7 @@ export default async function AdminFirmsPage({
                       <StatusPill value={user.status} locale={locale} />
                     </td>
                     <td className="audit-when">
-                      {user.updated_at ? formatPortalUtcDate(user.updated_at, adminRouteLanguage(locale)) : "—"}
+                      {user.created_at ? formatPortalUtcDate(user.created_at, adminRouteLanguage(locale)) : "—"}
                     </td>
                     <td>{user.firm_client_count ?? 0}</td>
                     <td>

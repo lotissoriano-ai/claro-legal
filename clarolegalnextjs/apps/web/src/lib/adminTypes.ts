@@ -75,6 +75,7 @@ export type AdminUser = {
   primary_firm_name?: string | null;
   firm_client_count?: number;
   staff_roles?: string[];
+  created_at?: string | null;
   updated_at?: string | null;
 };
 
@@ -373,10 +374,68 @@ export type AdminWebhookDeliveryPage = {
   note: string;
 };
 
+export type AdminSupportRequest = {
+  id: string;
+  reference_code: string;
+  status: string;
+  topic: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone: string | null;
+  wants_callback: boolean;
+  callback_note: string | null;
+  order_reference: string | null;
+  matter_id: string | null;
+  user_id: string | null;
+  locale: string | null;
+  source_portal: string;
+  created_at: string;
+  message_preview: string;
+};
+
+export type AdminSupportRequestDetail = AdminSupportRequest & {
+  message: string;
+  correlation_request_id: string | null;
+  updated_at: string;
+};
+
+export type AdminNotificationSettings = {
+  questionnaire_reminder_idle_days: number;
+  idle_days_min: number;
+  idle_days_max: number;
+};
+
+export type AdminSupportRequestPage = {
+  requests: AdminSupportRequest[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
 export type AdminWebhookBuyer = {
   email: string | null;
   propelauth_user_id: string | null;
   user_type: string | null;
+};
+
+export type AdminWebhookGrant = {
+  allocation_id: string;
+  woo_line_id: number | null;
+  quantity: string | null;
+  amount_allocated: string | null;
+  allocation_status: string;
+  entitlement_id: string;
+  entitlement_status: string;
+  grantee_email: string | null;
+  matter_id: string | null;
+  firm_id: string | null;
+};
+
+export type AdminWebhookProvisioning = {
+  onboarding_status: string;
+  identity_status: string;
+  notification_status: string;
+  updated_at: string | null;
 };
 
 export type AdminWebhookDeliveryDetail = AdminWebhookDelivery & {
@@ -384,6 +443,8 @@ export type AdminWebhookDeliveryDetail = AdminWebhookDelivery & {
   buyer: AdminWebhookBuyer | null;
   payload: unknown;
   payload_available: boolean;
+  grants?: AdminWebhookGrant[];
+  provisioning?: AdminWebhookProvisioning | null;
 };
 
 export type QuestionnaireDraft = {

@@ -9,6 +9,7 @@ import { readQuery } from "@/components/admin/listQuery";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import {
   adminCanViewWebhooks,
   adminConsoleRole,
@@ -151,7 +152,7 @@ export default async function AdminWebhooksPage({
             exportingLabel={w.exportCsvBusy}
             failedLabel={w.exportCsvFailed}
             exportPath="/api/admin/commerce/webhooks/export"
-            defaultFilename="claro-purchase-log.csv"
+            defaultFilename={adminExportFilenames.purchaseLog}
           />
         </div>
       </div>

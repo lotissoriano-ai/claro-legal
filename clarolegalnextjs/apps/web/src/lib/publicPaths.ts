@@ -29,6 +29,9 @@ export function shouldBypassAuthMiddleware(pathname: string): boolean {
   if (isPublicAppPath(pathname)) {
     return true;
   }
+  if (pathname === "/api/support/callback") {
+    return true;
+  }
   if (UNAUTHENTICATED_AUTH_API.some((segment) => pathname === segment)) {
     return true;
   }

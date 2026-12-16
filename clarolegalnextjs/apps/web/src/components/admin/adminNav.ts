@@ -35,6 +35,13 @@ export function adminNav(locale: string, permissions: readonly string[]): AdminN
       icon: "⊞",
     },
     { permission: "analytics.view", href: `/${locale}/admin/analytics`, label: t.analytics, icon: "▦" },
+    { permission: "support.requests_view", href: `/${locale}/admin/support`, label: t.support, icon: "✉" },
+    {
+      permission: "notifications.settings_manage",
+      href: `/${locale}/admin/notifications`,
+      label: t.notifications,
+      icon: "✉",
+    },
   ];
   for (const item of gated) {
     const allowed =
@@ -48,7 +55,6 @@ export function adminNav(locale: string, permissions: readonly string[]): AdminN
   for (const stub of [
     { path: "documents", label: t.documents },
     { path: "notifications", label: t.notifications },
-    { path: "support", label: t.support },
   ]) {
     items.push({
       href: `/${locale}/admin/${stub.path}`,

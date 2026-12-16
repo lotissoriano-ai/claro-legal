@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@propelauth/nextjs/server/app-router";
 import { SignInForm } from "@/components/auth/SignInForm";
+import { SignInSupportLink } from "@/components/auth/SignInSupportLink";
 import { PublicPortalHeader, signInCopy } from "@/modules/m4-locale";
 import { languageOf, switchLocaleInPath } from "@/lib/locale";
 import {
@@ -80,6 +81,7 @@ export default async function SignInPage({
           </div>
         </section>
       </main>
+      <SignInSupportLink locale={locale} />
     </div>
   );
 }

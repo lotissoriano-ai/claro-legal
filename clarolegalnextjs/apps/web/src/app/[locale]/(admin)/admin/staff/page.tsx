@@ -8,6 +8,7 @@ import { RevokeRoleButton, StaffAddButton } from "@/components/admin/StaffRoleFo
 import { mergedRoleLabels, roleLabel, staffRoleOptionsFromCatalog } from "@/components/admin/staffRoles";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
 import { adminConsoleRole, adminNavigation, loadAdminMe, loadAdminRoleCatalog, loadAdminStaff, loadStaffGrantCandidates } from "@/lib/admin";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import { adminListChrome } from "@/modules/m4-locale";
 
 export default async function AdminStaffPage({
@@ -81,7 +82,7 @@ export default async function AdminStaffPage({
             exportingLabel={c.staff.exportCsvBusy}
             failedLabel={c.staff.exportCsvFailed}
             exportPath="/api/admin/staff/export"
-            defaultFilename="claro-staff-roles.csv"
+            defaultFilename={adminExportFilenames.staffRoles}
           />
         </div>
       </div>

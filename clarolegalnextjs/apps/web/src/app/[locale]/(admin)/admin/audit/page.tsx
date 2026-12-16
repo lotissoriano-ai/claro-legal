@@ -11,6 +11,7 @@ import { ListToolbar } from "@/components/admin/ListToolbar";
 import { readQuery } from "@/components/admin/listQuery";
 import { Pager, pageOffset } from "@/components/admin/Pager";
 import { DashboardShell, Panel } from "@/components/dashboard/DashboardShell";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import {
   adminCanViewAccessAudit,
   adminCanViewAnyAudit,
@@ -168,7 +169,7 @@ export default async function AdminAuditPage({
                 exportingLabel={c.audit.exportCsvBusy}
                 failedLabel={c.audit.exportCsvFailed}
                 exportPath="/api/admin/audit/export"
-                defaultFilename="claro-access-audit.csv"
+                defaultFilename={adminExportFilenames.accessAudit}
               />
             ) : null}
             {canCases ? (
@@ -177,7 +178,7 @@ export default async function AdminAuditPage({
                 exportingLabel={c.audit.exportCsvBusy}
                 failedLabel={c.audit.exportCsvFailed}
                 exportPath="/api/admin/case-audit/export"
-                defaultFilename="claro-case-audit.csv"
+                defaultFilename={adminExportFilenames.caseAudit}
               />
             ) : null}
           </div>

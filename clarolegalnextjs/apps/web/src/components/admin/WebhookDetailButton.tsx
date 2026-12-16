@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { Modal } from "@/components/admin/Modal";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Modal, ModalFetchLoader } from "@/components/admin/Modal";
 import { StatusPill } from "@/components/admin/StatusPill";
 import type { AdminWebhookDeliveryDetail } from "@/lib/adminTypes";
 import {
@@ -12,33 +12,51 @@ import {
   formatPortalUtcDate,
 } from "@/modules/m4-locale";
 
+type WooPayload = {
+  status?: string;
+  currency?: string;
+  total?: string;
+  payment_method_title?: string;
+  line_items?: {
+    id?: number;
+    name?: string;
+    quantity?: number;
+    total?: string;
+    product_id?: number;
+    sku?: string;
+  }[];
+};
+
+function metaValue(order: WooPayload, key: string): string | null {
+  const payload = order as WooPayload & { meta_data?: { key?: string; value?: unknown }[] };
+  for (const entry of payload.meta_data ?? []) {
+    if ((entry.key ?? "").trim() === key) {
+      const raw = entry.value;
+      if (raw == null) return null;
+      return String(raw).trim() || null;
+    }
+  }
+  return null;
+}
+
 function DetailRow({
   label,
   children,
   highlight,
+  span,
 }: {
   label: string;
   children: ReactNode;
   highlight?: boolean;
+  span?: boolean;
 }) {
   return (
-    <div className={highlight ? "webhook-detail-row--highlight" : undefined}>
-      <dt style={{ fontWeight: 600, fontSize: "0.82rem", color: "var(--muted)" }}>{label}</dt>
-      <dd
-        className={highlight ? "webhook-detail-value--emphasis" : undefined}
-        style={{ margin: "0.15rem 0 0" }}
-      >
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-function WebhookDetailLoader({ message }: { message: string }) {
-  return (
-    <div className="webhook-detail-loader" role="status" aria-live="polite">
-      <span className="signin-spinner" aria-hidden />
-      <span className="timeline-meta">{message}</span>
+    <div className={["webhook-detail-field", highlight ? "webhook-detail-field--highlight" : undefined, span ? "webhook-detail-field--span" : undefined]
+      .filter(Boolean)
+      .join(" ")}
+    >
+      <dt className="webhook-detail-field__label">{label}</dt>
+      <dd className="webhook-detail-field__value">{children}</dd>
     </div>
   );
 }
@@ -123,6 +141,17 @@ function WebhookDetailModal({
     };
   }, [inboxId, c.common.platformLoadFailed]);
 
+  const order = useMemo(() => {
+    if (!detail?.payload || typeof detail.payload !== "object" || Array.isArray(detail.payload)) {
+      return null;
+    }
+    return detail.payload as WooPayload;
+  }, [detail?.payload]);
+
+  const lineItems = order?.line_items ?? [];
+  const firmGrantee = order ? metaValue(order, "firm_grantee_email") : null;
+  const claroUserType = order ? metaValue(order, "claro_user_type") : null;
+
   const buyer = detail?.buyer;
   const email = (buyer?.email ?? detail?.billing_email ?? "").trim() || null;
   const modalTitle = loading ? w.detailTitle : (email ?? w.noBuyerEmail);
@@ -132,14 +161,28 @@ function WebhookDetailModal({
       ? w.userTypeIndividual
       : buyer?.user_type === "law_firm"
         ? w.userTypeLawFirm
-        : (buyer?.user_type ?? "—");
+        : (buyer?.user_type ?? claroUserType ?? "—");
+
+  const grants = detail?.grants ?? [];
+  const provisioning = detail?.provisioning ?? null;
+
+  const orderTotal =
+    order?.total != null
+      ? [order.currency, order.total].filter(Boolean).join(" ")
+      : null;
 
   return (
-    <Modal title={modalTitle} wide titleClassName="modal-title--lead" onClose={onClose}>
-      {loading ? <WebhookDetailLoader message={w.detailLoading} /> : null}
+    <Modal
+      title={modalTitle}
+      extraWide
+      loading={loading}
+      titleClassName="modal-title--lead"
+      onClose={onClose}
+    >
+      {loading ? <ModalFetchLoader message={w.detailLoading} /> : null}
       {!loading && error ? <p className="timeline-meta">{error}</p> : null}
       {!loading && detail ? (
-        <>
+        <div className="webhook-detail modal-body-content--loaded">
           <div className="webhook-detail-summary">
             <StatusPill value={detail.processing_status} locale={locale} />
             {detail.woo_order_id != null ? (
@@ -165,34 +208,161 @@ function WebhookDetailModal({
               </span>
             ) : null}
           </div>
-          <dl
-            className="timeline-meta"
-            style={{ margin: "0.75rem 0 0", display: "grid", gap: "0.65rem" }}
-          >
-            <DetailRow label={w.colUserType} highlight>
-              {userTypeLabel}
-            </DetailRow>
-            {email ? (
-              <DetailRow label={w.colBuyer} highlight>
-                <Link
-                  className="admin-link"
-                  href={`/${locale}/admin/entitlements?q=${encodeURIComponent(email)}`}
-                >
-                  {w.linkEntitlements}
-                </Link>
-              </DetailRow>
-            ) : null}
-          </dl>
+
+          <div className="webhook-detail-grid">
+            <section className="webhook-detail-panel">
+              <h3 className="webhook-detail-panel__title">{w.buyerPanel}</h3>
+              <dl className="webhook-detail-fields">
+                <DetailRow label={w.colBuyer} highlight span>
+                  {email ? (
+                    <>
+                      <span>{email}</span>
+                      {" · "}
+                      <Link
+                        className="admin-link"
+                        href={`/${locale}/admin/entitlements?q=${encodeURIComponent(email)}`}
+                      >
+                        {w.linkEntitlements}
+                      </Link>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </DetailRow>
+                <DetailRow label={w.colUserType}>{userTypeLabel}</DetailRow>
+                {firmGrantee ? (
+                  <DetailRow label={w.colGrantee} highlight>
+                    {firmGrantee}
+                  </DetailRow>
+                ) : null}
+              </dl>
+            </section>
+
+            <section className="webhook-detail-panel">
+              <h3 className="webhook-detail-panel__title">{w.orderPanel}</h3>
+              <dl className="webhook-detail-fields">
+                <DetailRow label={w.colOrderStatus}>{order?.status ?? "—"}</DetailRow>
+                <DetailRow label={w.colOrderTotal}>{orderTotal ?? "—"}</DetailRow>
+                <DetailRow label={w.colPayment}>{order?.payment_method_title ?? "—"}</DetailRow>
+              </dl>
+            </section>
+
+            <section className="webhook-detail-panel">
+              <h3 className="webhook-detail-panel__title">{w.deliveryPanel}</h3>
+              <dl className="webhook-detail-fields">
+                <DetailRow label={w.colReceived}>
+                  {detail.received_at ? formatPortalUtcDate(detail.received_at, lang) : "—"}
+                </DetailRow>
+                <DetailRow label={w.colProcessedAt}>
+                  {detail.processed_at ? formatPortalUtcDate(detail.processed_at, lang) : "—"}
+                </DetailRow>
+                <DetailRow label={w.colAttempts}>{detail.processing_attempts}</DetailRow>
+                <DetailRow label={w.colEvent}>{detail.event ?? "—"}</DetailRow>
+                {detail.source_url ? (
+                  <DetailRow label={w.colSource} span>
+                    <span className="webhook-detail-mono">{detail.source_url}</span>
+                  </DetailRow>
+                ) : null}
+              </dl>
+            </section>
+
+            <section className="webhook-detail-panel">
+              <h3 className="webhook-detail-panel__title">{w.processingPanel}</h3>
+              <dl className="webhook-detail-fields">
+                <DetailRow label={w.colStatus}>
+                  <StatusPill value={detail.processing_status} locale={locale} />
+                </DetailRow>
+                {provisioning ? (
+                  <>
+                    <DetailRow label={w.colOnboarding}>{provisioning.onboarding_status}</DetailRow>
+                    <DetailRow label={w.colIdentity}>{provisioning.identity_status}</DetailRow>
+                    <DetailRow label={w.colNotification}>{provisioning.notification_status}</DetailRow>
+                  </>
+                ) : (
+                  <DetailRow label={w.colOnboarding} span>
+                    —
+                  </DetailRow>
+                )}
+              </dl>
+            </section>
+          </div>
+
+          <section className="webhook-detail-panel webhook-detail-panel--full">
+            <h3 className="webhook-detail-panel__title">{w.lineItemsPanel}</h3>
+            {lineItems.length === 0 ? (
+              <p className="timeline-meta webhook-detail-empty">{w.noLineItems}</p>
+            ) : (
+              <div className="audit-scroll">
+                <table className="admin-table admin-table--compact">
+                  <thead>
+                    <tr>
+                      <th scope="col">{w.colProduct}</th>
+                      <th scope="col">{w.colQty}</th>
+                      <th scope="col">{w.colLineTotal}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineItems.map((line) => (
+                      <tr key={line.id ?? `${line.product_id}-${line.name}`}>
+                        <td>
+                          {line.name ?? "—"}
+                          {line.sku ? (
+                            <span className="timeline-meta">
+                              {" "}
+                              ({line.sku})
+                            </span>
+                          ) : null}
+                        </td>
+                        <td>{line.quantity ?? "—"}</td>
+                        <td>{line.total ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="webhook-detail-panel webhook-detail-panel--full">
+            <h3 className="webhook-detail-panel__title">{w.grantsPanel}</h3>
+            {grants.length === 0 ? (
+              <p className="timeline-meta webhook-detail-empty">{w.noGrants}</p>
+            ) : (
+              <div className="audit-scroll">
+                <table className="admin-table admin-table--compact">
+                  <thead>
+                    <tr>
+                      <th scope="col">{w.colGrantee}</th>
+                      <th scope="col">{w.colEntitlement}</th>
+                      <th scope="col">{w.colStatus}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {grants.map((grant) => (
+                      <tr key={grant.allocation_id}>
+                        <td>{grant.grantee_email ?? "—"}</td>
+                        <td>{grant.entitlement_status ?? "—"}</td>
+                        <td>
+                          <StatusPill value={grant.allocation_status} locale={locale} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
           {detail.last_error_code || detail.last_error_message ? (
-            <section className="modal-section">
-              <h3>{w.errorPanel}</h3>
+            <section className="webhook-detail-panel webhook-detail-panel--full webhook-detail-panel--error">
+              <h3 className="webhook-detail-panel__title">{w.errorPanel}</h3>
               <p className="timeline-meta" style={{ margin: 0 }}>
                 <strong>{detail.last_error_code}</strong>
                 {detail.last_error_message ? ` — ${detail.last_error_message}` : null}
               </p>
             </section>
           ) : null}
-        </>
+        </div>
       ) : null}
     </Modal>
   );

@@ -16,6 +16,7 @@ import {
   loadQuestionnaires,
   type AdminMatterListQuery,
 } from "@/lib/admin";
+import { adminExportFilenames } from "@/lib/adminExportFilenames";
 import { placeName } from "@/lib/matters";
 import {
   adminCopyForRoute,
@@ -276,7 +277,7 @@ export default async function AdminMattersPage({
             exportingLabel={c.cases.exportCsvBusy}
             failedLabel={c.cases.exportCsvFailed}
             exportPath="/api/admin/matters/export"
-            defaultFilename="claro-cases.csv"
+            defaultFilename={adminExportFilenames.cases}
           />
           <Link
             className="btn btn--small"

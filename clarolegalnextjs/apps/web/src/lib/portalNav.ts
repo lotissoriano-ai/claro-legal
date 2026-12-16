@@ -11,6 +11,7 @@ export function customerNav(locale: string): NavItem[] {
     { href: `/${locale}/dashboard`, label: t.nav.overview, icon: "◫" },
     { href: `/${locale}/matters`, label: t.nav.matters, icon: "§" },
     { href: `/${locale}/account/settings`, label: t.nav.settings, icon: "⚙" },
+    { href: `/${locale}/support/request`, label: t.nav.support, icon: "✉" },
   ];
 }
 
@@ -21,6 +22,7 @@ export function firmNav(locale: string): NavItem[] {
     { href: `/${locale}/firm/dashboard`, label: t.nav.overview, icon: "◫" },
     { href: `/${locale}/firm/matters`, label: t.nav.clients, icon: "§" },
     { href: `/${locale}/firm/account`, label: t.nav.settings, icon: "⚙" },
+    { href: `/${locale}/support/request`, label: t.nav.support, icon: "✉" },
   ];
 }
 

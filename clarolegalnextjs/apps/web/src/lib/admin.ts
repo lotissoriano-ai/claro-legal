@@ -19,12 +19,14 @@ import type {
   AdminMatter,
   AdminMatterListPage,
   AdminMe,
+  AdminNotificationSettings,
   AdminQuestionnaire,
   AdminSummary,
   AdminUser,
   AdminUserDetail,
   AdminWebhookDeliveryDetail,
   AdminWebhookDeliveryPage,
+  AdminSupportRequestPage,
   MatterQuestionnaireBinding,
   Page,
   QuestionnaireDraft,
@@ -205,6 +207,25 @@ export function adminCanViewAnalytics(me: AdminMe | null | undefined): boolean {
 
 export function adminCanViewWebhooks(me: AdminMe | null | undefined): boolean {
   return Boolean(me?.permissions.includes("webhooks.view"));
+}
+
+export function adminCanViewSupportRequests(me: AdminMe | null | undefined): boolean {
+  return Boolean(me?.permissions.includes("support.requests_view"));
+}
+
+export function adminCanManageNotificationSettings(me: AdminMe | null | undefined): boolean {
+  return Boolean(me?.permissions.includes("notifications.settings_manage"));
+}
+
+export function loadAdminNotificationSettings() {
+  return loadAdmin<AdminNotificationSettings>("/api/v1/admin/notifications/settings");
+}
+
+export function loadAdminSupportRequests(offset: number, q: string, status: string) {
+  const params = new URLSearchParams({ offset: String(offset), limit: "50" });
+  if (q) params.set("q", q);
+  if (status === "open" || status === "closed") params.set("status", status);
+  return loadAdmin<AdminSupportRequestPage>(`/api/v1/admin/support/requests?${params.toString()}`);
 }
 
 function legacyAuditPermission(permissions: readonly string[]): boolean {

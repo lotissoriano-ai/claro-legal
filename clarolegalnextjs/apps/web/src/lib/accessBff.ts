@@ -7,6 +7,7 @@ const appOrigin = requireAppOrigin();
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const USER_READ = new RegExp(`^users/${UUID}$`);
 const WEBHOOK_READ = new RegExp(`^commerce/webhooks/${UUID}$`);
+const SUPPORT_READ = new RegExp(`^support/requests/${UUID}$`);
 const ACCESS_PATH = new RegExp(
   `^users$`
   + `|^users/${UUID}/(suspend|reactivate|password-reset|delete)$`
@@ -16,7 +17,9 @@ const ACCESS_PATH = new RegExp(
   + `|^staff/roles$`
   + `|^staff/roles/${UUID}/revoke$`
   + `|^role-permissions/[a-z][a-z0-9_]+$`
-  + `|^role-definitions$`,
+  + `|^role-definitions$`
+  + `|^support/requests/${UUID}$`
+  + `|^notifications/settings$`,
 );
 const IDEMPOTENCY = /^[A-Za-z0-9_-]{8,200}$/;
 
@@ -53,7 +56,7 @@ function sameAppRead(request: NextRequest): boolean {
 
 /** Read one admin record for a same-origin modal (user detail, webhook delivery, …). Access API checks permission. */
 export async function readAccess(request: NextRequest, path: string): Promise<NextResponse> {
-  if (!USER_READ.test(path) && !WEBHOOK_READ.test(path)) {
+  if (!USER_READ.test(path) && !WEBHOOK_READ.test(path) && !SUPPORT_READ.test(path)) {
     return failure(404, "NOT_FOUND", "This page could not be found.");
   }
   if (!sameAppRead(request)) {

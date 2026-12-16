@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AccountActions } from "@/components/admin/AccountActions";
-import { Modal } from "@/components/admin/Modal";
+import { Modal, ModalFetchLoader } from "@/components/admin/Modal";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { accessLabel } from "@/lib/adminPortalAccess";
 import type { AdminEntitlement, AdminMembership, AdminUser } from "@/lib/adminTypes";
@@ -62,9 +62,13 @@ function UserDetailModal({
 }) {
   const [detail, setDetail] = useState<UserDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setDetail(null);
     void fetch(`/api/admin/access/users/${userId}`, {
       headers: { "x-claro-csrf": "1" },
       cache: "no-store",
@@ -80,6 +84,9 @@ function UserDetailModal({
       })
       .catch(() => {
         if (!cancelled) setError(adminCopyForRoute(locale).userDetail.loadFailed);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -87,13 +94,14 @@ function UserDetailModal({
   }, [userId, locale]);
 
   const ui = adminCopyForRoute(locale);
+  const modalTitle = loading ? ui.common.account : (detail?.email ?? ui.common.account);
 
   return (
-    <Modal title={detail?.email ?? ui.common.account} wide onClose={onClose}>
-      {error ? <p className="timeline-meta">{error}</p> : null}
-      {!detail && !error ? <p className="timeline-meta">{ui.userDetail.loading}</p> : null}
-      {detail ? (
-        <>
+    <Modal title={modalTitle} wide loading={loading} titleClassName="modal-title--lead" onClose={onClose}>
+      {loading ? <ModalFetchLoader message={ui.userDetail.loading} /> : null}
+      {!loading && error ? <p className="timeline-meta">{error}</p> : null}
+      {!loading && detail ? (
+        <div className="modal-body-content--loaded">
           <section className="modal-section">
             <dl className="timeline-meta" style={{ margin: 0, display: "grid", gap: "0.35rem" }}>
               <div>
@@ -191,7 +199,7 @@ function UserDetailModal({
               ))
             )}
           </section>
-        </>
+        </div>
       ) : null}
     </Modal>
   );
