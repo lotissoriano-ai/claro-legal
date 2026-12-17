@@ -21,6 +21,7 @@ class WhatsAppSend(unittest.TestCase):
         self.assertEqual(result["status"], "logged")
         self.assertEqual(result["to_phone"], "919830232390")
         self.assertEqual(result["locale"], "en")
+        self.assertEqual(result["meta_template_name"], "questionnaire_incomplete_reminder")
 
     def test_reminder_template_spanish_lang(self) -> None:
         result = send_template_whatsapp(

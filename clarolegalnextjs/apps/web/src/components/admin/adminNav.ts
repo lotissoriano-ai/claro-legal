@@ -52,10 +52,7 @@ export function adminNav(locale: string, permissions: readonly string[]): AdminN
     }
   }
   items.push({ href: `/${locale}/admin/account`, label: portal.common.account, icon: "⚙" });
-  for (const stub of [
-    { path: "documents", label: t.documents },
-    { path: "notifications", label: t.notifications },
-  ]) {
+  for (const stub of [{ path: "documents", label: t.documents }]) {
     items.push({
       href: `/${locale}/admin/${stub.path}`,
       label: stub.label,

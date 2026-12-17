@@ -14,7 +14,21 @@ META_TEMPLATE_IDS = frozenset({"questionnaire_reminder_incomplete", "hello_world
 
 
 def _dev_reminder_meta_template() -> str:
-    return (os.environ.get("WHATSAPP_DEV_REMINDER_META_TEMPLATE") or "").strip()
+    override = (os.environ.get("WHATSAPP_DEV_REMINDER_META_TEMPLATE") or "").strip()
+    if not override:
+        return ""
+    # Avoid accidentally sending hello_world once Meta approved template is configured.
+    if override == "hello_world" and not _truthy("WHATSAPP_ALLOW_HELLO_WORLD_REMINDER_DEV"):
+        logger.warning(
+            "ignoring WHATSAPP_DEV_REMINDER_META_TEMPLATE=hello_world "
+            "(set WHATSAPP_ALLOW_HELLO_WORLD_REMINDER_DEV=1 to force hello_world for reminders)"
+        )
+        return ""
+    return override
+
+
+def _truthy(name: str) -> bool:
+    return (os.environ.get(name) or "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _reminder_language_code(locale: str) -> str:
@@ -100,6 +114,7 @@ def send_template_whatsapp(
             _SENT.add(idempotency_key)
         return {
             "template_id": template_id,
+            "meta_template_name": template_name,
             "to_phone": to_digits,
             "locale": lang,
             "status": "logged",
@@ -120,6 +135,7 @@ def send_template_whatsapp(
         message_id = messages[0].get("id")
     return {
         "template_id": template_id,
+        "meta_template_name": template_name,
         "to_phone": to_digits,
         "locale": lang,
         "status": "sent",
