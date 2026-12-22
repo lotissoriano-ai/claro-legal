@@ -12,6 +12,7 @@ export type PortalAccess = {
     display_name: string | null;
     status: string;
     locale: string;
+    mobile_phone: string | null;
     is_platform_admin: boolean;
   };
   portals: {

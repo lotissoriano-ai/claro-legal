@@ -50,7 +50,7 @@ def main() -> int:
     )
     parser.add_argument("--locale", default="en", help="en or es (for questionnaire template)")
     parser.add_argument("--to", default="", help="E.164 digits; uses WHATSAPP_DEV_OVERRIDE_TO if set")
-    parser.add_argument("--client-name", default="Test Client", help="merge.client_name")
+    parser.add_argument("--client-name", default="", help="merge.client_name (empty → Hello, / Hola, only)")
     args = parser.parse_args()
 
     config = load_whatsapp_config()

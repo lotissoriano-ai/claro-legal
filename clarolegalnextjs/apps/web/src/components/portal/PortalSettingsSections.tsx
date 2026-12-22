@@ -4,20 +4,43 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useUser } from "@propelauth/nextjs/client";
 import { roleLabel } from "@/components/admin/staffRoles";
+import { CustomerDisplayNameControl } from "@/components/portal/CustomerDisplayNameControl";
+import { CustomerMobilePhoneControl } from "@/components/portal/CustomerMobilePhoneControl";
+import { PreferredLanguageControl } from "@/components/portal/PreferredLanguageControl";
 import { languageOf, portalSettingsCopy } from "@/modules/m4-locale";
+import type { AppLanguage } from "@/lib/locale";
 
-export function PortalSettingsGrid({ children }: { children: ReactNode }) {
-  return <div className="portal-settings"><div className="portal-settings__grid">{children}</div></div>;
+export function PortalSettingsGrid({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const gridClass = `portal-settings__grid${className ? ` ${className}` : ""}`;
+  return (
+    <div className="portal-settings">
+      <div className={gridClass}>{children}</div>
+    </div>
+  );
 }
 
 export function PortalAccountPanel({
   locale,
   email: emailOverride,
   staffRoles,
+  showMobilePhone,
+  mobilePhone,
+  showDisplayName,
+  displayName,
 }: {
   locale: string;
   email?: string | null;
   staffRoles?: readonly string[];
+  showMobilePhone?: boolean;
+  mobilePhone?: string | null;
+  showDisplayName?: boolean;
+  displayName?: string | null;
 }) {
   const lang = languageOf(locale);
   const s = portalSettingsCopy(lang);
@@ -46,6 +69,36 @@ export function PortalAccountPanel({
           </div>
         ) : null}
       </dl>
+      {showDisplayName ? (
+        <CustomerDisplayNameControl
+          initial={displayName}
+          labels={{
+            label: s.accountNameLabel,
+            hint: s.accountNameHint,
+            placeholder: s.accountNamePlaceholder,
+            save: s.accountNameSave,
+            saved: s.accountNameSaved,
+            error: s.accountNameError,
+            invalid: s.accountNameInvalid,
+            clear: s.accountNameClear,
+          }}
+        />
+      ) : null}
+      {showMobilePhone ? (
+        <CustomerMobilePhoneControl
+          initial={mobilePhone}
+          labels={{
+            label: s.accountMobileLabel,
+            hint: s.accountMobileHint,
+            placeholder: s.accountMobilePlaceholder,
+            save: s.accountMobileSave,
+            saved: s.accountMobileSaved,
+            error: s.accountMobileError,
+            invalid: s.accountMobileInvalid,
+            clear: s.accountMobileClear,
+          }}
+        />
+      ) : null}
       <div className="portal-settings-actions">
         <p className="portal-settings-note">{s.accountPasswordLead}</p>
         <Link className="btn btn--small" href={`/${locale}/forgot-password`}>
@@ -56,16 +109,28 @@ export function PortalAccountPanel({
   );
 }
 
-export function PortalCommunicationPanel({ locale }: { locale: string }) {
-  const s = portalSettingsCopy(languageOf(locale));
+export function PortalCommunicationPanel({
+  locale,
+  preferredLocale,
+}: {
+  locale: string;
+  /** Saved account locale; falls back to URL locale so client, firm, and staff always get the toggle. */
+  preferredLocale?: AppLanguage;
+}) {
+  const lang = languageOf(locale);
+  const s = portalSettingsCopy(lang);
+  const initial = preferredLocale ?? lang;
   return (
     <div className="portal-settings-notify">
-      <p className="portal-settings-lead">{s.communicationLead}</p>
-      <div className="portal-settings-callout">
-        <span className="portal-settings-badge">{s.communicationSoonBadge}</span>
-        <p>{s.communicationComingSoon}</p>
-      </div>
-      <p className="portal-settings-footnote">{s.communicationPrivacy}</p>
+      <p className="portal-settings-notify__intro">{s.communicationLead}</p>
+      <PreferredLanguageControl
+        initial={initial}
+        localeLabel={s.communicationPreferredLanguageLabel}
+        localeHint={s.communicationPreferredLanguageHint}
+        saved={s.communicationPreferredLanguageSaved}
+        error={s.communicationPreferredLanguageError}
+      />
+      <p className="portal-settings-notify__privacy">{s.communicationPrivacy}</p>
     </div>
   );
 }

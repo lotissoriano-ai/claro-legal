@@ -34,6 +34,18 @@ class WhatsAppSend(unittest.TestCase):
         self.assertEqual(result["status"], "logged")
         self.assertEqual(result["locale"], "es")
 
+    def test_reminder_empty_name_logged_without_client_word(self) -> None:
+        for locale, key in (("es", "es:empty"), ("en", "en:empty")):
+            result = send_template_whatsapp(
+                template_id="questionnaire_reminder_incomplete",
+                to_phone="15551234567",
+                locale=locale,
+                merge={"client_name": "Client"},
+                idempotency_key=f"test:wa:reminder:{key}",
+            )
+            self.assertEqual(result["status"], "logged")
+            self.assertEqual(result["locale"], locale)
+
     def test_hello_world_logged(self) -> None:
         result = send_template_whatsapp(
             template_id="hello_world",

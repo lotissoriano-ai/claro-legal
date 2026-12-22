@@ -401,6 +401,8 @@ export type AdminSupportRequestDetail = AdminSupportRequest & {
 
 export type AdminNotificationSettings = {
   questionnaire_reminder_idle_days: number;
+  questionnaire_reminder_email_enabled: boolean;
+  questionnaire_reminder_whatsapp_enabled: boolean;
   idle_days_min: number;
   idle_days_max: number;
 };

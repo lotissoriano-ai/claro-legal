@@ -10,8 +10,9 @@ export function customerNav(locale: string): NavItem[] {
   return [
     { href: `/${locale}/dashboard`, label: t.nav.overview, icon: "◫" },
     { href: `/${locale}/matters`, label: t.nav.matters, icon: "§" },
-    { href: `/${locale}/account/settings`, label: t.nav.settings, icon: "⚙" },
+    { href: `/${locale}/purchase-addons`, label: t.nav.purchaseAddon, icon: "＋" },
     { href: `/${locale}/support/request`, label: t.nav.support, icon: "✉" },
+    { href: `/${locale}/account/settings`, label: t.nav.settings, icon: "⚙" },
   ];
 }
 

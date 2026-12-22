@@ -4,6 +4,7 @@ import logging
 import os
 
 from app.whatsapp.config import load_whatsapp_config
+from app.whatsapp.greeting import resolve_questionnaire_greeting
 from app.whatsapp.meta import WhatsAppSendError, send_template_message
 
 logger = logging.getLogger("clarolegal.notification.whatsapp")
@@ -50,12 +51,21 @@ def _language_code(locale: str, *, template_id: str, meta_name: str) -> str:
     return "en_US"
 
 
-def _meta_template_name(template_id: str, config) -> str:
+def _meta_template_name(
+    template_id: str,
+    config,
+    *,
+    has_greeting_name: bool = True,
+) -> str:
     if template_id == "hello_world":
         return "hello_world"
     dev = _dev_reminder_meta_template()
     if template_id == "questionnaire_reminder_incomplete" and dev:
         return dev
+    if template_id == "questionnaire_reminder_incomplete" and not has_greeting_name:
+        no_name = config.template_questionnaire_reminder_no_name
+        if no_name:
+            return no_name
     return config.template_questionnaire_reminder
 
 
@@ -90,11 +100,16 @@ def send_template_whatsapp(
             "status": "duplicate",
             "idempotency_key": idempotency_key,
         }
-    client_name = (merge.get("client_name") or merge.get("display_name") or "Client").strip()[:200]
-    template_name = _meta_template_name(template_id, config)
-    body_parameters = (
-        [] if template_id == "hello_world" or template_name == "hello_world" else [client_name]
-    )
+    has_greeting_name, greeting_param = resolve_questionnaire_greeting(merge.get("client_name"))
+    template_name = _meta_template_name(template_id, config, has_greeting_name=has_greeting_name)
+    if template_id == "hello_world" or template_name == "hello_world":
+        body_parameters: list[str] = []
+    elif template_id == "questionnaire_reminder_incomplete" and not has_greeting_name:
+        body_parameters = (
+            [] if config.template_questionnaire_reminder_no_name else [greeting_param]
+        )
+    else:
+        body_parameters = [greeting_param]
     lang = _language_code(locale, template_id=template_id, meta_name=template_name)
     if _dev_reminder_meta_template():
         logger.info(
@@ -108,7 +123,7 @@ def send_template_whatsapp(
             to_digits,
             template_name,
             lang,
-            client_name,
+            greeting_param,
         )
         if idempotency_key:
             _SENT.add(idempotency_key)

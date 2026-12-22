@@ -48,8 +48,7 @@ Reminder worker also uses `ACCESS_API_URL` when loading contacts/settings.
 
 | Variable | Where | When required |
 |----------|--------|----------------|
-| `WHATSAPP_REMINDER_TEST_PHONE` | backend `.env` | Local testing when contact has no `whatsapp_phone` (`questionnaire_reminder_worker.py`) |
-| `whatsapp_phone` on contact | access API response | Production path when test phone env is not set |
+| `whatsapp_phone` on contact | access API (`app_users.mobile_phone` on matter owner) | **Only** source — customer Account settings mobile; if empty, worker skips WhatsApp |
 
 ### 1.4 Meta Business (outside application env)
 
@@ -88,7 +87,6 @@ Reminder worker also uses `ACCESS_API_URL` when loading contacts/settings.
 | `NOTIFICATION_API_URL` | same | Alternate name |
 | `CLARO_INTERNAL_SECRET` | same | Request header value |
 | `COMMERCE_INTERNAL_SECRET` | same | Alternate secret name |
-| `WHATSAPP_REMINDER_TEST_PHONE` | same | Worker `to_phone` when contact has no phone |
 | `ACCESS_API_URL` | same | Worker internal access calls |
 
 ---
@@ -102,7 +100,6 @@ Reminder worker also uses `ACCESS_API_URL` when loading contacts/settings.
 | `WHATSAPP_DEV_OVERRIDE_TO` | Set to developer handset (digits) | Do not define |
 | `WHATSAPP_DEV_REMINDER_META_TEMPLATE` | Do not define (approved template: `questionnaire_incomplete_reminder`) | Do not define |
 | `WHATSAPP_ALLOW_HELLO_WORLD_REMINDER_DEV` | Only if you deliberately need hello_world for reminders | Do not define |
-| `WHATSAPP_REMINDER_TEST_PHONE` | Set on backend for worker tests | Do not define on worker task |
 | `WHATSAPP_WEBHOOK_VERIFY_TOKEN` | Set if testing webhooks via ngrok | Set; must match Meta webhook configuration |
 
 ---
@@ -117,7 +114,7 @@ docker compose --env-file .env -f infrastructure/docker/compose.yaml up -d --bui
 | File | Variables |
 |------|-----------|
 | `clarolegal_app/.env` | `CLARO_INTERNAL_SECRET`, `WHATSAPP_ENABLED`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, optional `WHATSAPP_DEV_OVERRIDE_TO`, optional `WHATSAPP_DEV_REMINDER_META_TEMPLATE` |
-| `clarolegal_backend/.env` | `CLARO_INTERNAL_SECRET`, `NOTIFICATION_SERVICE_URL`, optional `WHATSAPP_REMINDER_TEST_PHONE` |
+| `clarolegal_backend/.env` | `CLARO_INTERNAL_SECRET`, `NOTIFICATION_SERVICE_URL` |
 
 After changing token, phone ID, or **notification-service code** (language `en` / `es` is baked into the image):
 
@@ -169,8 +166,6 @@ These are for **local development only**. Do not add them to production ECS task
 |----------|------|--------|
 | `WHATSAPP_DEV_OVERRIDE_TO` | notification-service | Forces every send to one handset |
 | `WHATSAPP_DEV_REMINDER_META_TEMPLATE` | notification-service | Sends Meta `hello_world` instead of production template |
-| `WHATSAPP_REMINDER_TEST_PHONE` | case-api / worker | Forces worker `to_phone`; use contact `whatsapp_phone` in production |
-
 Production notification-service uses production `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` (not Meta Test-number temporary token or test phone ID).
 
 ---
@@ -207,7 +202,7 @@ Locale `en` sends Meta language `en` (override with `WHATSAPP_TEMPLATE_LANG_EN`)
 | HTTP `401` | `CLARO_INTERNAL_SECRET` mismatch |
 | HTTP `422` | Invalid request or Meta rejected payload |
 | `status":"duplicate"` | Same `idempotency_key` in same container process |
-| Worker `wa_status=skipped` | Empty phone and no `WHATSAPP_REMINDER_TEST_PHONE`; or missing URL/secret |
+| Worker `wa_status=skipped` | No account mobile (log: `mobile number not available`); or missing URL/secret |
 | Meta UI sends but Claro does not | Different token than `WHATSAPP_ACCESS_TOKEN` on notification-service task |
 
 ---

@@ -9,6 +9,7 @@ export type ClientMatter = {
   id: string;
   client_name: string | null;
   client_email?: string | null;
+  client_mobile?: string | null;
   jurisdiction_code: string;
   matter_type_code: string;
   status: string;

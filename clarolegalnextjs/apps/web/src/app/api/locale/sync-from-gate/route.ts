@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   const upstream = await fetch(`${accessApiUrl}/api/v1/me/locale`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ locale }),
+    body: JSON.stringify({ locale, only_if_unset: true }),
     cache: "no-store",
   });
   if (!upstream.ok) {

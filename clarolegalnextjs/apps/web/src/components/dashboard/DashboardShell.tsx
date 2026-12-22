@@ -31,6 +31,8 @@ type DashboardShellProps = {
   backHref?: string;
   backLabel?: string;
   actions?: ReactNode;
+  /** When false, hides the (i) tip beside the page title in the top bar. */
+  showPageInfoTip?: boolean;
 };
 
 export function DashboardShell({
@@ -43,6 +45,7 @@ export function DashboardShell({
   backHref,
   backLabel = "Back",
   actions,
+  showPageInfoTip = true,
 }: DashboardShellProps) {
   const pathname = usePathname();
   const lang = languageOf(pathname.split("/").filter(Boolean)[0]);
@@ -141,7 +144,9 @@ export function DashboardShell({
             <div className="topbar-title-row">
               <div className="topbar-title-group">
                 <h1>{title}</h1>
-                <SectionInfoTip text={subtitle} label={`About ${title}`} />
+                {showPageInfoTip && subtitle.trim() ? (
+                  <SectionInfoTip text={subtitle} label={`About ${title}`} />
+                ) : null}
               </div>
               <div className="topbar-actions">
                 {actions}

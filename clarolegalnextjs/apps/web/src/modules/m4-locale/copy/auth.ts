@@ -114,16 +114,16 @@ const SIGN_IN_ES: SignInCopy = {
 };
 
 const AUTH_TOAST_EN: AuthToastCopy = {
-  signedIn: "You are signed in.",
-  signedInSso: "Signed in with your shop or secure Claro session.",
-  signedOut: "You have been signed out.",
+  signedIn: "Signed in successfully.",
+  signedInSso: "Signed in successfully.",
+  signedOut: "Signed out successfully.",
   dismiss: "Dismiss",
 };
 
 const AUTH_TOAST_ES: AuthToastCopy = {
-  signedIn: "Ha iniciado sesión.",
-  signedInSso: "Sesión iniciada con su tienda o sesión segura de Claro.",
-  signedOut: "Ha cerrado sesión.",
+  signedIn: "Sesión iniciada correctamente.",
+  signedInSso: "Sesión iniciada correctamente.",
+  signedOut: "Sesión cerrada correctamente.",
   dismiss: "Cerrar",
 };
 
