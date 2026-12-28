@@ -429,8 +429,30 @@ export type AdminWebhookGrant = {
   entitlement_id: string;
   entitlement_status: string;
   grantee_email: string | null;
+  client_name: string | null;
+  client_mobile: string | null;
+  grantee_mobile: string | null;
   matter_id: string | null;
   firm_id: string | null;
+};
+
+export type AdminWebhookOrderSummary = {
+  billing_name: string | null;
+  billing_phone: string | null;
+  billing_company: string | null;
+  billing_address: string | null;
+  propelauth_user_id: string | null;
+  user_type: string | null;
+  claro_client_name: string | null;
+  claro_client_email: string | null;
+  claro_client_phone: string | null;
+  client_mobile_resolved: string | null;
+  state_registration_number: string | null;
+  bar_registration_number: string | null;
+  barred_for_practice: string | null;
+  payment_method: string | null;
+  payment_method_title: string | null;
+  coupon_codes: string[];
 };
 
 export type AdminWebhookProvisioning = {
@@ -443,6 +465,7 @@ export type AdminWebhookProvisioning = {
 export type AdminWebhookDeliveryDetail = AdminWebhookDelivery & {
   billing_email: string | null;
   buyer: AdminWebhookBuyer | null;
+  order_summary?: AdminWebhookOrderSummary | null;
   payload: unknown;
   payload_available: boolean;
   grants?: AdminWebhookGrant[];

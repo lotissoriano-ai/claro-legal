@@ -2318,6 +2318,16 @@ a.sidebar-footer-row:hover,
   outline-offset: 2px;
 }
 
+.purchase-addons__card--static {
+  cursor: default;
+}
+
+.purchase-addons__card--static:hover {
+  border-color: #d8dee6;
+  background: var(--white);
+  box-shadow: none;
+}
+
 .purchase-addons__card-title {
   margin: 0;
   font-size: 0.8rem;

@@ -19,6 +19,8 @@ export type NavItem = {
   icon?: string;
   disabled?: boolean;
   note?: string;
+  /** External link opens in a new tab (e.g. Purchase add-on → pricing site). */
+  openInNewTab?: boolean;
 };
 
 type DashboardShellProps = {
@@ -100,13 +102,32 @@ export function DashboardShell({
                   </span>
                 );
               }
+              const href = item.href;
+              const overviewHref = nav[0]?.href ?? href;
+              const external = /^https?:\/\//i.test(href);
+              const newTab = item.openInNewTab ?? external;
               const active =
-                pathname === item.href ||
-                (item.href !== nav[0]?.href && pathname.startsWith(item.href));
+                !external &&
+                (pathname === href || (href !== overviewHref && pathname.startsWith(href)));
+              if (external || newTab) {
+                return (
+                  <a
+                    key={item.href + item.label}
+                    href={href}
+                    className={`nav-link${active ? " nav-link--active" : ""}`}
+                    onClick={() => setNavOpen(false)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {item.icon ? <span className="nav-icon">{item.icon}</span> : null}
+                    {item.label}
+                  </a>
+                );
+              }
               return (
                 <Link
-                  key={item.href}
-                  href={item.href}
+                  key={item.href + item.label}
+                  href={href}
                   prefetch={false}
                   className={`nav-link${active ? " nav-link--active" : ""}`}
                   onClick={() => setNavOpen(false)}

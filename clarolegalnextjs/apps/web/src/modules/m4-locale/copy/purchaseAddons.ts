@@ -26,8 +26,9 @@ const EN: PurchaseAddonsCopy = {
   sectionTitle: "Add extra support",
   optionalBadge: "Optional",
   lead: "Choose only what you need. You can continue without any add-ons.",
-  footnote: "Prices and availability are confirmed on the Claro pricing site when you check out.",
-  cta: "View pricing & purchase add-ons",
+  footnote:
+    "When you are ready to pay, continue to checkout on the Claro website. You can stay on this page to review options first.",
+  cta: "Continue to checkout",
   addons: [
     { title: "30-min doc specialist consult", detail: "Additional session", price: "+$250.00" },
     { title: "45-min lawyer consult", detail: "Additional session", price: "+$500.00" },
@@ -43,8 +44,9 @@ const ES: PurchaseAddonsCopy = {
   sectionTitle: "Soporte adicional",
   optionalBadge: "Opcional",
   lead: "Elija solo lo que necesita. Puede continuar sin complementos.",
-  footnote: "Los precios y la disponibilidad se confirman en el sitio de precios de Claro al pagar.",
-  cta: "Ver precios y comprar complementos",
+  footnote:
+    "Cuando esté listo para pagar, continúe al pago en el sitio de Claro. Puede quedarse en esta página para revisar las opciones.",
+  cta: "Continuar al pago",
   addons: [
     { title: "Consulta de 30 min con especialista", detail: "Sesión adicional", price: "+$250.00" },
     { title: "Consulta de 45 min con abogado", detail: "Sesión adicional", price: "+$500.00" },

@@ -1,16 +1,22 @@
 import { shellCopy } from "@/i18n/shell";
 import { adminNav } from "@/components/admin/adminNav";
-import type { AppLanguage } from "@/lib/locale";
 import { languageOf } from "@/lib/locale";
+import { customerPurchaseAddonPricingUrl } from "@/lib/pricingUrl";
 import type { NavItem } from "@/components/dashboard/DashboardShell";
 
 export function customerNav(locale: string): NavItem[] {
   const lang = languageOf(locale);
   const t = shellCopy(lang);
+  const pricingUrl = customerPurchaseAddonPricingUrl();
   return [
     { href: `/${locale}/dashboard`, label: t.nav.overview, icon: "◫" },
     { href: `/${locale}/matters`, label: t.nav.matters, icon: "§" },
-    { href: `/${locale}/purchase-addons`, label: t.nav.purchaseAddon, icon: "＋" },
+    {
+      href: pricingUrl,
+      label: t.nav.purchaseAddon,
+      icon: "＋",
+      openInNewTab: true,
+    },
     { href: `/${locale}/support/request`, label: t.nav.support, icon: "✉" },
     { href: `/${locale}/account/settings`, label: t.nav.settings, icon: "⚙" },
   ];

@@ -1,8 +1,8 @@
-import { claroPricingUrl } from "@/lib/pricingUrl";
+import { purchaseAddonsCheckoutUrl } from "@/lib/pricingUrl";
 import type { PurchaseAddonsCopy } from "@/modules/m4-locale/copy/purchaseAddons";
 
 export function PurchaseAddonsPanel({ copy }: { copy: PurchaseAddonsCopy }) {
-  const pricingUrl = claroPricingUrl();
+  const checkoutUrl = purchaseAddonsCheckoutUrl();
 
   return (
     <section className="purchase-addons">
@@ -16,27 +16,23 @@ export function PurchaseAddonsPanel({ copy }: { copy: PurchaseAddonsCopy }) {
       <ul className="purchase-addons__grid">
         {copy.addons.map((addon) => (
           <li key={addon.title}>
-            <a
-              className="purchase-addons__card"
-              href={pricingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${addon.title}, ${addon.price}`}
-            >
+            <article className="purchase-addons__card purchase-addons__card--static" aria-label={addon.title}>
               <p className="purchase-addons__card-title">{addon.title}</p>
               <p className="purchase-addons__card-detail">{addon.detail}</p>
               <p className="purchase-addons__card-price">{addon.price}</p>
-            </a>
+            </article>
           </li>
         ))}
       </ul>
 
       <p className="purchase-addons__footnote">{copy.footnote}</p>
-      <div className="purchase-addons__actions">
-        <a className="btn btn--primary" href={pricingUrl} target="_blank" rel="noopener noreferrer">
-          {copy.cta}
-        </a>
-      </div>
+      {checkoutUrl ? (
+        <div className="purchase-addons__actions">
+          <a className="btn btn--primary" href={checkoutUrl} target="_blank" rel="noopener noreferrer">
+            {copy.cta}
+          </a>
+        </div>
+      ) : null}
     </section>
   );
 }

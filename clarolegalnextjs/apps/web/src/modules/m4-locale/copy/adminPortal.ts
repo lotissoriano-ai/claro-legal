@@ -314,6 +314,21 @@ export type AdminPortalCopy = {
     metaCorrelation: string;
     colPropelAuth: string;
     colUserType: string;
+    colBillingName: string;
+    colBillingPhone: string;
+    colCompany: string;
+    colBillingAddress: string;
+    clientPanel: string;
+    colClientName: string;
+    colClientEmail: string;
+    colClientPhone: string;
+    firmRegPanel: string;
+    colStateRegistration: string;
+    colBarRegistration: string;
+    colBarredForPractice: string;
+    colGranteeMobile: string;
+    colPortalAccess: string;
+    colCoupons: string;
     deliveryPanel: string;
     orderPanel: string;
     processingPanel: string;
@@ -932,6 +947,21 @@ const EN: AdminPortalCopy = {
     metaCorrelation: "Request id",
     colPropelAuth: "PropelAuth user id",
     colUserType: "User type",
+    colBillingName: "Billing name",
+    colBillingPhone: "Billing phone",
+    colCompany: "Company",
+    colBillingAddress: "Billing address",
+    clientPanel: "Client contact (order meta)",
+    colClientName: "Client name",
+    colClientEmail: "Client email",
+    colClientPhone: "Client phone",
+    firmRegPanel: "Firm registration (order meta)",
+    colStateRegistration: "State registration #",
+    colBarRegistration: "Bar registration #",
+    colBarredForPractice: "Barred for practice",
+    colGranteeMobile: "Firm portal mobile",
+    colPortalAccess: "Portal product",
+    colCoupons: "Coupons",
     deliveryPanel: "Delivery",
     orderPanel: "Shop order",
     processingPanel: "Provisioning",
@@ -1657,6 +1687,21 @@ const ES: AdminPortalCopy = {
     metaCorrelation: "Id solicitud",
     colPropelAuth: "Id usuario PropelAuth",
     colUserType: "Tipo de usuario",
+    colBillingName: "Nombre de facturación",
+    colBillingPhone: "Teléfono de facturación",
+    colCompany: "Empresa",
+    colBillingAddress: "Dirección de facturación",
+    clientPanel: "Contacto del cliente (meta del pedido)",
+    colClientName: "Nombre del cliente",
+    colClientEmail: "Correo del cliente",
+    colClientPhone: "Teléfono del cliente",
+    firmRegPanel: "Registro del bufete (meta del pedido)",
+    colStateRegistration: "N.º registro estatal",
+    colBarRegistration: "N.º registro colegio",
+    colBarredForPractice: "Inhabilitado para ejercer",
+    colGranteeMobile: "Móvil portal bufete",
+    colPortalAccess: "Producto portal",
+    colCoupons: "Cupones",
     deliveryPanel: "Entrega",
     orderPanel: "Pedido de tienda",
     processingPanel: "Aprovisionamiento",
