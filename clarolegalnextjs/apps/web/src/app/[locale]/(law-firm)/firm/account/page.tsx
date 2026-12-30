@@ -5,7 +5,9 @@ import {
   PortalCommunicationPanel,
   PortalSettingsGrid,
 } from "@/components/portal/PortalSettingsSections";
+import { loadAccess } from "@/lib/access";
 import { loadMatterList } from "@/lib/matters";
+import { languageOf } from "@/lib/locale";
 import { firmNav } from "@/lib/portalNav";
 import { adminRouteLanguage, firmCopyForRoute, portalSettingsCopy } from "@/modules/m4-locale";
 
@@ -18,7 +20,8 @@ export default async function FirmAccountPage({
   const lang = adminRouteLanguage(locale);
   const f = firmCopyForRoute(locale);
   const s = portalSettingsCopy(lang);
-  const result = await loadMatterList("firm", lang);
+  const [result, access] = await Promise.all([loadMatterList("firm", lang), loadAccess()]);
+  const preferredLocale = access.ok ? languageOf(access.access.user.locale) : lang;
   const matters = result.ok ? result.matters : [];
   const firmName = matters.find((matter) => matter.firm_name)?.firm_name ?? f.common.yourFirm;
   const open = matters.filter((matter) => matter.status === "draft" || matter.status === "in_progress").length;
@@ -83,10 +86,13 @@ export default async function FirmAccountPage({
       ) : null}
       <PortalSettingsGrid>
         <Panel title={s.accountPanel}>
-          <PortalAccountPanel locale={locale} />
+          <PortalAccountPanel
+            locale={locale}
+            email={access.ok ? access.access.user.email : undefined}
+          />
         </Panel>
         <Panel title={s.communicationPanel}>
-          <PortalCommunicationPanel locale={locale} />
+          <PortalCommunicationPanel locale={locale} preferredLocale={preferredLocale} />
         </Panel>
       </PortalSettingsGrid>
     </DashboardShell>

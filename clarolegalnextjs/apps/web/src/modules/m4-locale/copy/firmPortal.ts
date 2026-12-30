@@ -11,6 +11,9 @@ export type FirmPortalCopy = {
     place: string;
     waiting: string;
     openCases: (n: number) => string;
+    clientEmail: string;
+    clientMobile: string;
+    notRecorded: string;
   };
   dashboard: {
     subtitle: string;
@@ -60,6 +63,9 @@ const EN: FirmPortalCopy = {
     place: "Place",
     waiting: "Waiting",
     openCases: (n) => (n === 1 ? "1 open case" : `${n} open cases`),
+    clientEmail: "Client email",
+    clientMobile: "Client mobile (WhatsApp)",
+    notRecorded: "Not recorded",
   },
   dashboard: {
     subtitle: "Client cases assigned to this firm.",
@@ -109,6 +115,9 @@ const ES: FirmPortalCopy = {
     place: "Lugar",
     waiting: "En espera",
     openCases: (n) => (n === 1 ? "1 caso abierto" : `${n} casos abiertos`),
+    clientEmail: "Correo del cliente",
+    clientMobile: "Móvil del cliente (WhatsApp)",
+    notRecorded: "Sin registrar",
   },
   dashboard: {
     subtitle: "Casos de clientes asignados a este despacho.",

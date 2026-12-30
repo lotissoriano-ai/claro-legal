@@ -5,6 +5,7 @@ import { CaseDocuments } from "@/components/matters/CaseDocuments";
 import { CaseGuide } from "@/components/matters/CaseGuide";
 import { caseKindLabel, questionnaireCta } from "@/modules/m4-locale/copy/matterDisplay";
 import { customerPortalCopy } from "@/modules/m4-locale/copy/customerPortal";
+import { firmPortalCopy } from "@/modules/m4-locale/copy/firmPortal";
 import { clientLabel, placeName, type ClientMatter } from "@/lib/matters";
 import { documentsEnabled } from "@/lib/documentsEnabled";
 import { languageOf } from "@/lib/locale";
@@ -22,8 +23,15 @@ export function CaseOverview({
 }) {
   const lang = languageOf(locale);
   const c = customerPortalCopy(lang);
+  const f = audience === "firm" ? firmPortalCopy(lang) : null;
   const facts: [string, string][] = [
     [c.facts.nameOnCase, matter.client_name?.trim() || c.facts.notRecorded],
+    ...(f
+      ? ([
+          [f.common.clientEmail, matter.client_email?.trim() || f.common.notRecorded],
+          [f.common.clientMobile, matter.client_mobile?.trim() || f.common.notRecorded],
+        ] as [string, string][])
+      : []),
     [c.facts.matter, caseKindLabel(matter.matter_type_code, lang)],
     [c.facts.place, placeName(matter.jurisdiction_code)],
     [c.facts.package, matter.package_name],

@@ -7,6 +7,7 @@ type ShellCopy = {
     settings: string;
     clients: string;
     support: string;
+    purchaseAddon: string;
     signOut: string;
     portalHome: string;
     menu: string;
@@ -27,6 +28,7 @@ const COPY: Record<AppLanguage, ShellCopy> = {
       settings: "Settings",
       clients: "My clients",
       support: "Support",
+      purchaseAddon: "Purchase add-on",
       signOut: "Sign out",
       portalHome: "Portal home",
       menu: "Menu",
@@ -41,6 +43,7 @@ const COPY: Record<AppLanguage, ShellCopy> = {
       settings: "Configuración",
       clients: "Mis clientes",
       support: "Soporte",
+      purchaseAddon: "Comprar complemento",
       signOut: "Cerrar sesión",
       portalHome: "Inicio del portal",
       menu: "Menú",

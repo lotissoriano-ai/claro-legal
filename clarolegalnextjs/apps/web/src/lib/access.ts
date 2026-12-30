@@ -12,6 +12,7 @@ export type PortalAccess = {
     display_name: string | null;
     status: string;
     locale: string;
+    mobile_phone: string | null;
     is_platform_admin: boolean;
   };
   portals: {
@@ -24,6 +25,9 @@ export type PortalAccess = {
     can_edit: boolean;
     can_generate: boolean;
     can_download: boolean;
+  };
+  notifications: {
+    questionnaire_reminder_whatsapp_enabled: boolean;
   };
 };
 

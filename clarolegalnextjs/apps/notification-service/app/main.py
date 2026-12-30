@@ -1,17 +1,17 @@
-"""HTTP entrypoint for notification-service.
-
-Consent, send requests, and WhatsApp delivery webhooks are served from this process.
-SES and WhatsApp calls run on the worker.
-"""
+"""HTTP entrypoint for notification-service."""
 
 from __future__ import annotations
 
-from app.runtime import serve
+import os
+
+import uvicorn
+
+from app.api_app import app
 
 
 def main() -> None:
-    """Start the API. Domain routes are not wired yet."""
-    serve("notification-service")
+    port = int(os.environ.get("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port, log_level="info")
 
 
 if __name__ == "__main__":
