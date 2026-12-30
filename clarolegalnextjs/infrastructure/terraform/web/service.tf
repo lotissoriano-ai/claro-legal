@@ -46,6 +46,8 @@ resource "aws_ecs_task_definition" "web" {
       { name = "CASE_API_URL", value = "http://case-api:8000" },
       ], var.documents_api_url == "" ? [] : [
       { name = "DOCUMENTS_API_URL", value = var.documents_api_url },
+      ], var.notification_service_url == "" ? [] : [
+      { name = "NOTIFICATION_SERVICE_URL", value = var.notification_service_url },
     ])
 
     secrets = [

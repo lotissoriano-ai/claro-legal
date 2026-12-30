@@ -11,3 +11,7 @@ propelauth_auth_url = "https://TENANT.propelauthtest.com"
 
 # First apply: false. After the secret is filled and the image is pushed: true.
 run_service = false
+
+# Empty until backend notification-service and documents-api are running:
+# notification_service_url = "http://notification-service:8000"
+# documents_api_url        = "http://documents-api:8000"

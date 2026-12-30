@@ -73,6 +73,12 @@ variable "documents_api_url" {
   default     = ""
 }
 
+variable "notification_service_url" {
+  description = "notification-service address (http://notification-service:8000). Empty until notification-service is running; required for WhatsApp webhook proxy and reminders."
+  type        = string
+  default     = ""
+}
+
 variable "web_cpu" {
   type    = number
   default = 512
