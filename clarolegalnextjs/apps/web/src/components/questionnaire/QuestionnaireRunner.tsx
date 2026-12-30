@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { CaseDocuments } from "@/components/matters/CaseDocuments";
 import {
   addressIncomplete,
   fieldKey,
@@ -101,32 +102,30 @@ function answerableQuestions(entry: StepEntry): Question[] {
   return entry.questions.filter((question) => question.type !== "info");
 }
 
-const SOLO_TYPES = new Set([
-  "long_text",
-  "address",
-  "money_period",
-  "lookup_choice",
-  "calculator_result",
-  "multi_choice",
-]);
+/** Case statuses in which the server refuses changes to the answers. */
+const LOCKED_STATUSES = new Set(["generating", "complete"]);
+
+const SOLO_TYPES = new Set(["long_text", "address", "calculator_result"]);
 const MAX_PAIRED_CHOICES = 4;
 
-/** Questions that other answers depend on, or that need room, get a screen to themselves. */
+/** Questions that need room get a screen to themselves; the rest are stacked two to a screen. */
 function pairable(question: Question): boolean {
-  if (question.controls_others) return false;
   if (SOLO_TYPES.has(question.type)) return false;
-  if (question.type === "single_choice" && question.options.length > MAX_PAIRED_CHOICES) return false;
+  if (["single_choice", "multi_choice"].includes(question.type) && question.options.length > MAX_PAIRED_CHOICES) return false;
   return true;
 }
 
-/** A step's answerable questions split into screens of one or two. */
+/**
+ * A step's answerable questions split into screens of one or two. A question that shows or hides
+ * later ones is never first in a pair: its answer could replace the question below it mid-screen.
+ */
 function stepScreens(entry: StepEntry): Question[][] {
   const answerable = answerableQuestions(entry);
   const screens: Question[][] = [];
   for (let index = 0; index < answerable.length; ) {
     const question = answerable[index];
     const partner = answerable[index + 1];
-    if (partner && pairable(question) && pairable(partner)) {
+    if (partner && !question.controls_others && pairable(question) && pairable(partner)) {
       screens.push([question, partner]);
       index += 2;
     } else {
@@ -135,12 +134,6 @@ function stepScreens(entry: StepEntry): Question[][] {
     }
   }
   return screens;
-}
-
-const COMPACT_TYPES = new Set(["short_text", "date", "phone", "email", "integer", "decimal", "yes_no", "sensitive_id"]);
-
-function sideBySide(questions: Question[]): boolean {
-  return questions.length === 2 && questions.every((question) => COMPACT_TYPES.has(question.type));
 }
 
 function screenCount(entry: Entry): number {
@@ -175,7 +168,7 @@ function flattenAnswerSteps(entries: Entry[]): FlatStep[] {
 function questionsToShow(entry: StepEntry, subStep: number): Question[] {
   const screens = stepScreens(entry);
   if (screens.length === 0) return entry.questions;
-  return screens[subStep] ?? screens[0];
+  return screens[subStep] ?? screens[screens.length - 1];
 }
 
 function firstOpenSubStep(entry: StepEntry, drafts: Record<string, unknown>, localErrors: Record<string, string>): number {
@@ -207,6 +200,14 @@ function writeLocalDraft(matterId: string, snapshot: LocalDraftSnapshot) {
     sessionStorage.setItem(localDraftKey(matterId), JSON.stringify(snapshot));
   } catch {
     /* private mode or quota */
+  }
+}
+
+function clearLocalDraft(matterId: string) {
+  try {
+    sessionStorage.removeItem(localDraftKey(matterId));
+  } catch {
+    /* private mode */
   }
 }
 
@@ -335,10 +336,15 @@ function focusField(key: string) {
 export function QuestionnaireRunner({
   matterId,
   locale,
+  matterStatus,
+  documentsEnabled,
   exitHref,
 }: {
   matterId: string;
   locale: string;
+  matterStatus: string;
+  /** False where the documents service is not deployed. */
+  documentsEnabled: boolean;
   exitHref: string;
 }) {
   const router = useRouter();
@@ -355,6 +361,10 @@ export function QuestionnaireRunner({
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [notice, setNotice] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
+  /** Generating documents locks the answers. The documents list knows sooner than the page's case status. */
+  const [documentsLocked, setDocumentsLocked] = useState<boolean | null>(null);
+  const locked = documentsLocked ?? LOCKED_STATUSES.has(matterStatus);
+  const done = finished || locked;
   const [busy, setBusy] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const [paused, setPaused] = useState<{ section: string; step: string } | null>(null);
@@ -376,7 +386,9 @@ export function QuestionnaireRunner({
   const pendingRestore = useRef(false);
   const phaseRef = useRef(phase);
   const pausedRef = useRef(paused);
-  const finishedRef = useRef(finished);
+  const doneRef = useRef(done);
+  const lockedRef = useRef(locked);
+  const opened = useRef(false);
   const pendingSubStep = useRef<number | null>(null);
   const subStepRef = useRef(subStep);
   const stateRef = useRef(state);
@@ -389,8 +401,19 @@ export function QuestionnaireRunner({
     pausedRef.current = paused;
   }, [paused]);
   useEffect(() => {
-    finishedRef.current = finished;
-  }, [finished]);
+    doneRef.current = done;
+  }, [done]);
+  useEffect(() => {
+    lockedRef.current = locked;
+    if (!locked) return;
+    dirty.current.clear();
+    structural.current = [];
+    removals.current = [];
+    pending.current = null;
+    clearLocalDraft(matterId);
+    setNotice(null);
+    setStatus("idle");
+  }, [locked, matterId]);
 
   useEffect(() => {
     draftsRef.current = drafts;
@@ -404,6 +427,12 @@ export function QuestionnaireRunner({
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+
+  /** The ref moves with the state so a save in the same tick records the new screen, not the old one. */
+  const moveToSubStep = useCallback((target: number) => {
+    subStepRef.current = target;
+    setSubStep(target);
+  }, []);
 
   const markUnsavedVisibleDirty = useCallback(() => {
     const entries = stateRef.current?.entries ?? [];
@@ -423,6 +452,11 @@ export function QuestionnaireRunner({
   const adopt = useCallback((next: QuestionnaireState, resetDrafts: boolean) => {
     revision.current = next.revision;
     setState(next);
+    // A finished questionnaire opens on its documents, not on the questions again.
+    if (!opened.current) {
+      opened.current = true;
+      if (next.progress.complete) setFinished(true);
+    }
     if (!welcomed.current && next.revision > 0) {
       welcomed.current = true;
       const welcomeKey = `claro-qn-welcome:${matterId}`;
@@ -435,7 +469,7 @@ export function QuestionnaireRunner({
       }
       if (!seen) setWelcome(true);
     }
-    let local = readLocalDraft(matterId);
+    let local = lockedRef.current ? null : readLocalDraft(matterId);
     if (
       local?.questionnaireVersion !== undefined &&
       local.questionnaireVersion !== next.questionnaire.version
@@ -514,8 +548,8 @@ export function QuestionnaireRunner({
           ? firstOpenSubStep(stepEntry, merged, {})
           : 0);
     pendingSubStep.current = null;
-    setSubStep(restoredSub);
-    writeLocalDraft(matterId, {
+    moveToSubStep(restoredSub);
+    if (!lockedRef.current) writeLocalDraft(matterId, {
       revision: next.revision,
       questionnaireVersion: next.questionnaire.version,
       current: nextStep,
@@ -525,7 +559,7 @@ export function QuestionnaireRunner({
     if (restored) {
       pendingRestore.current = true;
     }
-  }, [matterId]);
+  }, [matterId, moveToSubStep]);
 
   const reload = useCallback(async () => {
     const response = await fetch(endpoint, { cache: "no-store" });
@@ -737,13 +771,18 @@ export function QuestionnaireRunner({
         if (response.status === 401) {
           setNotice(notices.signedOut);
         } else {
+          // Documents may have been generated in another tab; the fresh case status shows them.
+          if (response.status === 403) {
+            setDocumentsLocked(null);
+            router.refresh();
+          }
           setNotice(notices.saveFailed);
         }
         setStatus("failed");
         return false;
       }
     },
-    [adopt, buildPending, endpoint, reload],
+    [adopt, buildPending, endpoint, reload, router],
   );
 
   const flush = useCallback(
@@ -755,6 +794,7 @@ export function QuestionnaireRunner({
       while (inflight.current) {
         await inflight.current;
       }
+      if (lockedRef.current) return true;
       markUnsavedVisibleDirty();
       if (!pending.current) {
         pending.current = buildPending();
@@ -786,14 +826,15 @@ export function QuestionnaireRunner({
   }, [flush]);
 
   const persistLocal = useCallback(() => {
+    if (lockedRef.current) return;
     writeLocalDraft(matterId, {
       revision: revision.current,
       questionnaireVersion: state?.questionnaire.version,
       current: currentRef.current,
-      subStep,
+      subStep: subStepRef.current,
       drafts: { ...draftsRef.current },
     });
-  }, [matterId, state?.questionnaire.version, subStep]);
+  }, [matterId, state?.questionnaire.version]);
 
   useEffect(() => {
     if (phase !== "ready" || !pendingRestore.current) return;
@@ -807,7 +848,7 @@ export function QuestionnaireRunner({
       void flush(true);
     };
     const warn = (event: BeforeUnloadEvent) => {
-      if (phaseRef.current !== "ready" || pausedRef.current || finishedRef.current) {
+      if (phaseRef.current !== "ready" || pausedRef.current || doneRef.current) {
         return;
       }
       snapshot();
@@ -910,15 +951,20 @@ export function QuestionnaireRunner({
   const hardProblems = problems.filter((problem) => errors[problem.key] !== "UNKNOWN_QUESTION");
   const shownProblems = problems.filter((problem) => revealed.has(problem.key) || problem.key in errors);
 
+  function ownerTitle(item: StepEntry): string | null {
+    const owner = item.instance_id ? numbers[item.instance_id] : null;
+    return owner ? `${pick(owner.label)} ${owner.number}` : null;
+  }
+
   function entryTitle(item: Entry) {
     if (item.kind === "group") return pick(item.label);
-    const owner = item.instance_id ? numbers[item.instance_id] : null;
-    if (owner) return `${pick(owner.label)} ${owner.number}`;
-    if (item.questions.length === 0) return pick(item.title);
-    if (item.questions.every((question) => question.type === "info")) return pick(item.title);
-    const first = item.questions[0];
-    if (first.type === "info") return pick(item.title);
-    return pick(first.label) || pick(item.title);
+    return ownerTitle(item) ?? pick(item.title);
+  }
+
+  /** Heading above the fields. Each question prints its own label, so repeating one here would name the wrong question. */
+  function screenHeading(item: Entry): string | null {
+    if (item.kind === "group") return pick(item.label);
+    return shownQuestions.some((question) => question.type !== "info") ? ownerTitle(item) : entryTitle(item);
   }
 
   async function go(target: string | null, subStepOverride?: number) {
@@ -928,7 +974,7 @@ export function QuestionnaireRunner({
     currentRef.current = target;
     setCurrent(target);
     if (subStepOverride !== undefined) {
-      setSubStep(subStepOverride);
+      moveToSubStep(subStepOverride);
     }
     persistLocal();
   }
@@ -936,7 +982,7 @@ export function QuestionnaireRunner({
   async function back() {
     if (!entry) return;
     if (entry.kind === "step" && subStep > 0) {
-      setSubStep(subStep - 1);
+      moveToSubStep(subStep - 1);
       persistLocal();
       return;
     }
@@ -952,7 +998,7 @@ export function QuestionnaireRunner({
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     const target = event.target as HTMLElement;
     if (target.tagName !== "INPUT" && target.tagName !== "SELECT") return;
-    if (busy || finished) return;
+    if (busy || done) return;
     event.preventDefault();
     void next();
   }
@@ -991,7 +1037,7 @@ export function QuestionnaireRunner({
         if (alreadySaved) {
           setNotice(null);
         } else if (entry.kind === "step" && subStep < screens - 1) {
-          setSubStep(subStep + 1);
+          moveToSubStep(subStep + 1);
           persistLocal();
           setNotice("Moved to the next question. If a field shows an error, fix it and use Continue again.");
           return;
@@ -1003,7 +1049,7 @@ export function QuestionnaireRunner({
 
       if (entry.kind === "step") {
         if (subStep < screens - 1) {
-          setSubStep(subStep + 1);
+          moveToSubStep(subStep + 1);
           persistLocal();
           return;
         }
@@ -1011,7 +1057,7 @@ export function QuestionnaireRunner({
         if (remaining.length > 0) {
           const first = remaining[0];
           const jump = screenIndexOf(entry, first.key);
-          if (jump >= 0) setSubStep(jump);
+          if (jump >= 0) moveToSubStep(jump);
           reveal(remaining.map((problem) => problem.key));
           setNotice(notices.completeHighlighted);
           focusField(first.key);
@@ -1030,7 +1076,7 @@ export function QuestionnaireRunner({
         if (data.next_entry) {
           currentRef.current = data.next_entry;
           setCurrent(data.next_entry);
-          setSubStep(0);
+          moveToSubStep(0);
           writeLocalDraft(matterId, {
             revision: revision.current,
             questionnaireVersion: state?.questionnaire.version,
@@ -1057,7 +1103,7 @@ export function QuestionnaireRunner({
         const focusKey = first.instance_id === undefined ? `group|${first.field}` : fieldKey(first.field, first.instance_id ?? null);
         if (entry.kind === "step") {
           const jump = screenIndexOf(entry, focusKey);
-          if (jump >= 0) setSubStep(jump);
+          if (jump >= 0) moveToSubStep(jump);
         }
         focusField(focusKey);
       } else if (response.status === 409 || response.status === 404) {
@@ -1083,6 +1129,21 @@ export function QuestionnaireRunner({
     await flush();
   }
 
+  async function openDocuments() {
+    if (hardProblems.length > 0) {
+      reveal(hardProblems.map((problem) => problem.key));
+      setNotice(notices.completeHighlighted);
+      focusField(hardProblems[0].key);
+      return;
+    }
+    setBusy(true);
+    try {
+      if (await flush()) setFinished(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveAndExit() {
     setBusy(true);
     try {
@@ -1097,7 +1158,7 @@ export function QuestionnaireRunner({
       const shown = visible.find((item) => item.id === currentRef.current);
       setPaused({
         section: "",
-        step: shown ? entryTitle(shown) : "the start",
+        step: !shown ? "the start" : (shownQuestions[0] && pick(shownQuestions[0].label)) || entryTitle(shown),
       });
     } finally {
       setBusy(false);
@@ -1175,7 +1236,7 @@ export function QuestionnaireRunner({
           {ui.progressRequired(state.progress.required_answered, state.progress.required_total, state.questionnaire.version)}
         </p>
       </div>
-      {welcome && resume ? (
+      {welcome && resume && !done ? (
         <div className="callout" role="status">
           <strong>{ui.welcomeBack}</strong>
           <p>
@@ -1215,48 +1276,73 @@ export function QuestionnaireRunner({
                 </div>
               </div>
             </>
-          ) : finished ? (
+          ) : done ? (
             <>
               <div className="panel-header">
-                <h2>{state.progress.complete ? ui.questionnaireComplete : ui.answersNeeded}</h2>
+                <h2>
+                  {locked
+                    ? lang === "es" ? "Sus documentos" : "Your documents"
+                    : state.progress.complete ? ui.questionnaireComplete : ui.answersNeeded}
+                </h2>
               </div>
               <div className="panel-body">
-                {state.progress.complete ? (
+                {locked || state.progress.complete ? (
                   <>
                     <p className="timeline-meta">
-                      Your required answers are saved on this case. The next step is review before any court forms are
-                      prepared.
+                      {locked
+                        ? lang === "es"
+                          ? "Sus respuestas están bloqueadas porque se generaron los formularios judiciales."
+                          : "Your answers are locked because the court forms were generated from them."
+                        : documentsEnabled
+                          ? lang === "es"
+                            ? "Todas sus respuestas obligatorias están guardadas. Revíselas y luego genere sus formularios judiciales."
+                            : "All your required answers are saved. Review them, then generate your court forms."
+                          : lang === "es"
+                            ? "Todas sus respuestas obligatorias están guardadas."
+                            : "All your required answers are saved."}
                     </p>
-                    <p className="timeline-meta">
-                      Generated forms will appear on this case when document preparation is connected to the portal. You
-                      can still use Back below to review or change an answer.
-                    </p>
+                    {documentsEnabled ? (
+                      <CaseDocuments
+                        matterId={matterId}
+                        locale={locale}
+                        status={matterStatus}
+                        showIntro={false}
+                        onLockChange={setDocumentsLocked}
+                      />
+                    ) : null}
                     <div className="qn-actions qn-actions--inline">
-                      <button type="button" className="btn btn--primary" onClick={() => router.push(exitHref)}>
-                        Back to this case
+                      <button type="button" className="btn btn--tab" onClick={() => router.push(exitHref)}>
+                        {lang === "es" ? "Volver a este caso" : "Back to this case"}
                       </button>
-                      <button
-                        type="button"
-                        className="btn"
-                        disabled={visible.length === 0}
-                        onClick={() => void go(visible[0]?.id ?? null)}
-                      >
-                        Review from the start
-                      </button>
+                      {locked ? null : (
+                        <button
+                          type="button"
+                          className="btn btn--tab"
+                          disabled={visible.length === 0}
+                          onClick={() => void go(visible[0]?.id ?? null, 0)}
+                        >
+                          {lang === "es" ? "Revisar respuestas" : "Review answers"}
+                        </button>
+                      )}
                     </div>
                   </>
                 ) : (
-                  <p className="timeline-meta">Use Back to finish the questions that still need an answer.</p>
+                  <div className="qn-actions qn-actions--inline">
+                    <button
+                      type="button"
+                      className="btn btn--primary"
+                      onClick={() => void go(state.first_incomplete ?? visible[0]?.id ?? null, 0)}
+                    >
+                      {lang === "es" ? "Ir a las preguntas pendientes" : "Go to the unanswered questions"}
+                    </button>
+                  </div>
                 )}
               </div>
             </>
           ) : entry ? (
             <>
               {(() => {
-                const singleField =
-                  entry.kind === "step" &&
-                  shownQuestions.length === 1 &&
-                  shownQuestions[0].type !== "info";
+                const heading = screenHeading(entry);
                 const introText = entry.section_intro ? pick(entry.section_intro) : "";
                 const showIntro = introText.length > 0;
                 const sectionTitle = pick(entry.section_title);
@@ -1267,7 +1353,7 @@ export function QuestionnaireRunner({
                         {sectionTitle ? <span className="qn-section">{sectionTitle}</span> : null}
                         <span className="qn-step">{ui.stepOf(flatIndex + 1, flatSteps.length)}</span>
                       </div>
-                      {!singleField ? <h2>{entryTitle(entry)}</h2> : null}
+                      {heading ? <h2>{heading}</h2> : null}
                       {showIntro ? <p className="qn-intro">{introText}</p> : null}
                     </div>
                   </div>
@@ -1301,7 +1387,7 @@ export function QuestionnaireRunner({
                     onRemove={(id) => void removeItem(id)}
                   />
                 ) : entry.kind === "step" ? (
-                  <div className={sideBySide(shownQuestions) ? "qn-fields qn-fields--pair" : "qn-fields"}>
+                  <div className="qn-fields">
                     {shownQuestions.map((question) => {
                       const key = fieldKey(question.key, entry.instance_id);
                       const problem = shownProblems.find((item) => item.key === key);
@@ -1340,21 +1426,24 @@ export function QuestionnaireRunner({
               </p>
             </div>
           )}
-          {paused ? null : (
+          {paused || done ? null : (
           <div className="qn-actions">
-            <button type="button" className="btn" onClick={() => void back()} disabled={busy || (index <= 0 && (entry?.kind !== "step" || subStep <= 0)) || finished}>
+            <button type="button" className="btn" onClick={() => void back()} disabled={busy || (index <= 0 && (entry?.kind !== "step" || subStep <= 0))}>
               {notices.actions.back}
             </button>
-            {!finished ? (
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={busy || status === "saving" || !entry}
-                aria-describedby={shownProblems.length > 1 ? "qn-step-summary" : undefined}
-                onClick={() => void next()}
-              >
-                {isLastStep ? notices.actions.finish : notices.actions.continue}
-                {isLastStep ? null : <span aria-hidden="true" className="qn-continue-arrow">→</span>}
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={busy || status === "saving" || !entry}
+              aria-describedby={shownProblems.length > 1 ? "qn-step-summary" : undefined}
+              onClick={() => void next()}
+            >
+              {isLastStep ? notices.actions.finish : notices.actions.continue}
+              {isLastStep ? null : <span aria-hidden="true" className="qn-continue-arrow">→</span>}
+            </button>
+            {documentsEnabled && state.progress.complete && !isLastStep ? (
+              <button type="button" className="btn btn--tab" onClick={() => void openDocuments()} disabled={busy}>
+                {lang === "es" ? "Ir a los PDF" : "Go to PDFs"}
               </button>
             ) : null}
             <button type="button" className="btn btn--quiet qn-save-later" onClick={() => void saveAndExit()} disabled={busy}>

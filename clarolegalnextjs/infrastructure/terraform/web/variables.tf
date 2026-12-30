@@ -67,6 +67,12 @@ variable "propelauth_auth_url" {
   }
 }
 
+variable "documents_api_url" {
+  description = "Documents API address (http://documents-api:8000). Empty hides PDFs in the app; set it only once the documents service is running."
+  type        = string
+  default     = ""
+}
+
 variable "web_cpu" {
   type    = number
   default = 512

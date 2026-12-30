@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { QuestionnaireRunner } from "@/components/questionnaire/QuestionnaireRunner";
 import { loadAccess } from "@/lib/access";
+import { documentsEnabled } from "@/lib/documentsEnabled";
 import { readInitialLocale } from "@/lib/initialLocale";
 import { clientLabel, resolveFirmMatter } from "@/lib/matters";
 import { firmNav } from "@/lib/portalNav";
@@ -45,7 +46,13 @@ export default async function FirmMatterQuestionnairePage({
         nav={firmNav(locale)}
         matterId={matter.id}
       >
-        <QuestionnaireRunner matterId={matter.id} locale={locale} exitHref={`/${locale}/firm/matters/${matter.id}`} />
+        <QuestionnaireRunner
+          matterId={matter.id}
+          locale={locale}
+          matterStatus={matter.status}
+          documentsEnabled={documentsEnabled()}
+          exitHref={`/${locale}/firm/matters/${matter.id}`}
+        />
       </DashboardShell>
     </QuestionnaireLocaleShell>
   );

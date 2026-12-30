@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { StatusPill } from "@/components/admin/StatusPill";
 import { Panel } from "@/components/dashboard/DashboardShell";
+import { CaseDocuments } from "@/components/matters/CaseDocuments";
 import { CaseGuide } from "@/components/matters/CaseGuide";
 import { caseKindLabel, questionnaireCta } from "@/modules/m4-locale/copy/matterDisplay";
 import { customerPortalCopy } from "@/modules/m4-locale/copy/customerPortal";
 import { clientLabel, placeName, type ClientMatter } from "@/lib/matters";
+import { documentsEnabled } from "@/lib/documentsEnabled";
 import { languageOf } from "@/lib/locale";
 
 export function CaseOverview({
@@ -45,6 +47,11 @@ export function CaseOverview({
           </Link>
         </div>
       </Panel>
+      {documentsEnabled() ? (
+        <Panel title={lang === "es" ? "Documentos" : "Documents"} hint="">
+          <CaseDocuments matterId={matter.id} locale={locale} status={matter.status} />
+        </Panel>
+      ) : null}
       <Panel title={c.matters.overviewPanel}>
         <CaseGuide audience={audience} locale={locale} />
       </Panel>

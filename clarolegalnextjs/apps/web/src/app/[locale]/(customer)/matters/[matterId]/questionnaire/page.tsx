@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { QuestionnaireRunner } from "@/components/questionnaire/QuestionnaireRunner";
 import { loadAccess } from "@/lib/access";
+import { documentsEnabled } from "@/lib/documentsEnabled";
 import { readInitialLocale } from "@/lib/initialLocale";
 import { clientLabel, resolveClientMatter } from "@/lib/matters";
 import { customerNav } from "@/lib/portalNav";
@@ -48,6 +49,8 @@ export default async function MatterQuestionnairePage({
         <QuestionnaireRunner
           matterId={matter.id}
           locale={locale}
+          matterStatus={matter.status}
+          documentsEnabled={documentsEnabled()}
           exitHref={`/${locale}/matters/${matter.id}/overview`}
         />
       </DashboardShell>

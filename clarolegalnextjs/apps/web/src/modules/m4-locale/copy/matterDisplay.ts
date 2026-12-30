@@ -11,6 +11,7 @@ export function questionnaireCta(status: string, language: AppLanguage): string 
   if (status === "draft") return c.startQuestionnaire;
   if (status === "in_progress") return c.continueQuestionnaire;
   if (status === "review_ready") return c.reviewQuestionnaire;
+  if (status === "complete") return language === "es" ? "Descargar PDF" : "Download PDFs";
   return c.openQuestionnaire;
 }
 

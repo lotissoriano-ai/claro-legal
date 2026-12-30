@@ -2391,13 +2391,6 @@ a.sidebar-footer-row:hover,
   margin-inline: auto;
 }
 
-.qn-fields--pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 1.25rem;
-  align-items: start;
-}
-
 .qn-save-later {
   margin-left: auto;
 }
@@ -2419,6 +2412,31 @@ a.sidebar-footer-row:hover,
 .qn-main .qn-actions {
   padding: 1rem 1.75rem;
   background: var(--cream-50);
+}
+
+/* Buttons inside the panel body, not the bar at the bottom of the panel. */
+.qn-main .panel-body .qn-actions--inline {
+  padding: 0;
+  margin-top: 1.25rem;
+  border-top: none;
+  background: transparent;
+  flex-wrap: wrap;
+}
+
+.qn-main .case-documents {
+  margin-top: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.case-documents .callout {
+  margin-top: 1rem;
+}
+
+.case-documents .portal-actions .btn {
+  min-height: 44px;
+  padding-inline: 1.5rem;
+  border-radius: 8px;
 }
 
 .qn-actions .btn {
@@ -2567,10 +2585,6 @@ a.sidebar-footer-row:hover,
   font-weight: 500;
   line-height: 1.3;
   color: var(--navy-900);
-}
-
-.qn-fields--pair .qn-label {
-  font-size: 1.08rem;
 }
 
 .qn-optional {
@@ -2997,9 +3011,6 @@ textarea.qn-input {
     margin-left: 0;
   }
 
-  .qn-fields--pair {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 520px) {
@@ -4177,4 +4188,30 @@ button.pager-link:disabled {
     right: 1rem;
     width: auto;
   }
+}
+
+.case-documents__all {
+  margin: 0 0 1rem;
+}
+
+.case-documents__list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-documents__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.case-documents__check {
+  margin: 0.25rem 0 0;
+  color: var(--warning);
+  font-size: 0.9rem;
 }

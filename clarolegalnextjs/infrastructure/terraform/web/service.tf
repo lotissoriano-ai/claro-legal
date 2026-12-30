@@ -36,14 +36,17 @@ resource "aws_ecs_task_definition" "web" {
       startPeriod = 30
     }
 
-    environment = [
+    environment = concat([
+      { name = "HOSTNAME", value = "0.0.0.0" },
       { name = "NEXT_PUBLIC_APP_URL", value = local.app_url },
       { name = "APP_PUBLIC_URL", value = local.app_url },
       { name = "NEXT_PUBLIC_AUTH_URL", value = var.propelauth_auth_url },
       { name = "PROPELAUTH_REDIRECT_URI", value = "${local.app_url}/api/auth/callback" },
       { name = "ACCESS_API_URL", value = "http://access-api:8000" },
       { name = "CASE_API_URL", value = "http://case-api:8000" },
-    ]
+      ], var.documents_api_url == "" ? [] : [
+      { name = "DOCUMENTS_API_URL", value = var.documents_api_url },
+    ])
 
     secrets = [
       { name = "PROPELAUTH_API_KEY", valueFrom = "${aws_secretsmanager_secret.web.arn}:PROPELAUTH_API_KEY::" },
