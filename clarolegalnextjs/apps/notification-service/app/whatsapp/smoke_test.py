@@ -4,6 +4,7 @@ Run inside notification-service container:
   python -m app.whatsapp.smoke_test
   python -m app.whatsapp.smoke_test --send hello_world
   python -m app.whatsapp.smoke_test --send questionnaire_reminder_incomplete --locale en
+  python -m app.whatsapp.smoke_test --send whatsapp_opt_in_request --locale en
 """
 
 from __future__ import annotations
@@ -45,7 +46,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="WhatsApp Meta smoke test")
     parser.add_argument(
         "--send",
-        choices=("hello_world", "questionnaire_reminder_incomplete"),
+        choices=("hello_world", "questionnaire_reminder_incomplete", "whatsapp_opt_in_request"),
         help="Send one template after token check",
     )
     parser.add_argument("--locale", default="en", help="en or es (for questionnaire template)")

@@ -44,3 +44,11 @@ def resolve_questionnaire_greeting(raw: str | None) -> tuple[bool, str]:
     if name:
         return True, f" {name}"
     return False, _EMPTY_NAME_BODY_PARAM
+
+
+def resolve_opt_in_greeting(raw: str | None) -> tuple[bool, str]:
+    """Opt-in {{1}}: real name when available; otherwise one space (never email)."""
+    name = sanitize_greeting_name(raw)
+    if name:
+        return True, name
+    return False, _EMPTY_NAME_BODY_PARAM

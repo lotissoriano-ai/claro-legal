@@ -74,6 +74,7 @@ export {
   type PortalSettingsAudience,
   type PortalSettingsCopy,
 } from "./copy/portalSettings";
+export { whatsappSettingsCopy, type WhatsappSettingsCopy } from "./copy/whatsappSettings";
 export { purchaseAddonsCopy } from "./copy/purchaseAddons";
 export { customerNav, firmNav, adminNavigationNav } from "@/lib/portalNav";
 export { PublicPortalHeader } from "./PublicPortalHeader";

@@ -91,10 +91,12 @@ def internal_send_whatsapp(request: Request, body: SendWhatsAppBody):
 
 
 @app.get("/api/v1/webhooks/whatsapp")
+@app.get("/api/webhooks/whatsapp")
 async def whatsapp_webhook_verify(request: Request):
     return await whatsapp_webhooks.meta_verify(request)
 
 
 @app.post("/api/v1/webhooks/whatsapp")
+@app.post("/api/webhooks/whatsapp")
 async def whatsapp_webhook_events(request: Request):
     return await whatsapp_webhooks.meta_events(request)

@@ -37,6 +37,8 @@ services:
       - "8004:8000"
     env_file:
       - ../../.env
+    environment:
+      <<: *api_on_host
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:

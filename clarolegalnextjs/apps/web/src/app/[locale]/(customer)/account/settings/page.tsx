@@ -40,7 +40,15 @@ export default async function AccountSettingsPage({
           />
         </Panel>
         <Panel title={s.communicationPanel}>
-          <PortalCommunicationPanel locale={locale} preferredLocale={preferredLocale} />
+          <PortalCommunicationPanel
+            locale={locale}
+            preferredLocale={preferredLocale}
+            showWhatsappLink={
+              access.ok &&
+              access.access.portals.client &&
+              access.access.notifications.questionnaire_reminder_whatsapp_enabled
+            }
+          />
         </Panel>
       </PortalSettingsGrid>
     </DashboardShell>

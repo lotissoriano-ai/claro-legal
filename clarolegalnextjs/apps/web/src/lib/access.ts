@@ -26,6 +26,9 @@ export type PortalAccess = {
     can_generate: boolean;
     can_download: boolean;
   };
+  notifications: {
+    questionnaire_reminder_whatsapp_enabled: boolean;
+  };
 };
 
 export type AccessResult =

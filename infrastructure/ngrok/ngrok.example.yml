@@ -1,0 +1,8 @@
+# Copy to ~/.ngrok2/ngrok.yml or merge into ngrok v3 config.
+# Reserve claro-dev.ngrok-free.app in https://dashboard.ngrok.com/domains
+version: "2"
+tunnels:
+  claro-whatsapp-webhook:
+    proto: http
+    addr: 8004
+    domain: claro-dev.ngrok-free.app

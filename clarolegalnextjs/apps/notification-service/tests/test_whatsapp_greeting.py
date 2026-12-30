@@ -1,6 +1,10 @@
 import unittest
 
-from app.whatsapp.greeting import resolve_questionnaire_greeting, sanitize_greeting_name
+from app.whatsapp.greeting import (
+    resolve_opt_in_greeting,
+    resolve_questionnaire_greeting,
+    sanitize_greeting_name,
+)
 
 
 class WhatsAppGreeting(unittest.TestCase):
@@ -18,6 +22,17 @@ class WhatsAppGreeting(unittest.TestCase):
         has_name, param = resolve_questionnaire_greeting("Sandip Biswas")
         self.assertTrue(has_name)
         self.assertEqual(param, " Sandip Biswas")
+
+    def test_opt_in_name_only_when_present(self) -> None:
+        has_name, param = resolve_opt_in_greeting("Sandip")
+        self.assertTrue(has_name)
+        self.assertEqual(param, "Sandip")
+        has_name2, param2 = resolve_opt_in_greeting("")
+        self.assertFalse(has_name2)
+        self.assertEqual(param2, " ")
+        has_name3, param3 = resolve_opt_in_greeting("sandip@example.com")
+        self.assertFalse(has_name3)
+        self.assertEqual(param3, " ")
 
 
 if __name__ == "__main__":

@@ -112,10 +112,12 @@ export function PortalAccountPanel({
 export function PortalCommunicationPanel({
   locale,
   preferredLocale,
+  showWhatsappLink,
 }: {
   locale: string;
   /** Saved account locale; falls back to URL locale so client, firm, and staff always get the toggle. */
   preferredLocale?: AppLanguage;
+  showWhatsappLink?: boolean;
 }) {
   const lang = languageOf(locale);
   const s = portalSettingsCopy(lang);
@@ -130,6 +132,14 @@ export function PortalCommunicationPanel({
         saved={s.communicationPreferredLanguageSaved}
         error={s.communicationPreferredLanguageError}
       />
+      {showWhatsappLink ? (
+        <div className="portal-settings-actions">
+          <Link className="btn btn--small" href={`/${locale}/account/whatsapp`}>
+            {s.communicationWhatsappLink}
+          </Link>
+          <p className="portal-settings-note">{s.communicationWhatsappHint}</p>
+        </div>
+      ) : null}
       <p className="portal-settings-notify__privacy">{s.communicationPrivacy}</p>
     </div>
   );

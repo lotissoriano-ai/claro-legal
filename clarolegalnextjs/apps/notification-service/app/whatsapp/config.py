@@ -13,6 +13,8 @@ class WhatsAppConfig:
     graph_version: str
     template_questionnaire_reminder: str
     template_questionnaire_reminder_no_name: str | None
+    template_whatsapp_opt_in: str
+    template_whatsapp_opt_in_no_name: str | None
     dev_override_to: str | None
 
 
@@ -39,6 +41,12 @@ def load_whatsapp_config() -> WhatsAppConfig:
         ).strip(),
         template_questionnaire_reminder_no_name=(
             (os.environ.get("WHATSAPP_TEMPLATE_QUESTIONNAIRE_REMINDER_NO_NAME") or "").strip() or None
+        ),
+        template_whatsapp_opt_in=(
+            os.environ.get("WHATSAPP_TEMPLATE_OPT_IN") or "claro_whatsapp_msg_opt_in"
+        ).strip(),
+        template_whatsapp_opt_in_no_name=(
+            (os.environ.get("WHATSAPP_TEMPLATE_OPT_IN_NO_NAME") or "").strip() or None
         ),
         dev_override_to=_digits_phone(os.environ.get("WHATSAPP_DEV_OVERRIDE_TO")),
     )

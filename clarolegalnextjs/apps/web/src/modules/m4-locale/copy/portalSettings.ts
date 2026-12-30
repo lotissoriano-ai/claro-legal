@@ -37,6 +37,8 @@ export type PortalSettingsCopy = {
   communicationComingSoon: string;
   communicationPrivacy: string;
   communicationSoonBadge: string;
+  communicationWhatsappLink: string;
+  communicationWhatsappHint: string;
 };
 
 const EN: PortalSettingsCopy = {
@@ -85,6 +87,8 @@ const EN: PortalSettingsCopy = {
     "Preference controls are not available in this build yet. You will be able to opt in and choose channels without putting case details in messages.",
   communicationPrivacy: "Messages include a sign-in link only—never answers or document contents.",
   communicationSoonBadge: "Coming soon",
+  communicationWhatsappLink: "Manage WhatsApp reminders",
+  communicationWhatsappHint: "Opens in this portal (paid accounts). Confirm opt-in on your phone after requesting.",
 };
 
 const ES: PortalSettingsCopy = {
@@ -133,6 +137,8 @@ const ES: PortalSettingsCopy = {
     "Los controles de preferencias aún no están disponibles en esta versión. Podrá optar por canal sin incluir detalles del caso en los mensajes.",
   communicationPrivacy: "Los mensajes solo incluyen un enlace para iniciar sesión, nunca respuestas ni documentos.",
   communicationSoonBadge: "Próximamente",
+  communicationWhatsappLink: "Gestionar recordatorios por WhatsApp",
+  communicationWhatsappHint: "Se abre en este portal (cuentas de pago). Confirme en su teléfono tras solicitar el mensaje.",
 };
 
 export function portalSettingsCopy(language: AppLanguage): PortalSettingsCopy {
